@@ -9,18 +9,45 @@
   var BOUNDS = [[5.4, 45.6], [11.0, 48.0]];
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var HEUTE_KARTE = { label: "heute", num: 9999, sub: "Landeskarte", layer: "ch.swisstopo.pixelkarte-farbe", time: "current", ext: "jpeg", maxz: 19 };
+  var HEUTE_KARTE = { label: "heute", num: 9999, subKey: "map_today", layer: "ch.swisstopo.pixelkarte-farbe", time: "current", ext: "jpeg", maxz: 19 };
+
+  /* ---------- Sprache (Deutsch, Französisch, Italienisch) ---------- */
+  var TX = window.ZR_TEXT;
+  function pickLang() {
+    try { var s = localStorage.getItem("zr-sprache"); if (TX[s]) return s; } catch (e) {}
+    var n = String(navigator.language || "de").slice(0, 2).toLowerCase();
+    return TX[n] ? n : "de";
+  }
+  var LANG = pickLang(), T = TX[LANG];
+
+  // Schrift wächst mit der Einstellung am iPhone (Textgrösse), aber höchstens bis 24 px
+  (function () {
+    if (!window.CSS || !CSS.supports || !CSS.supports("font", "-apple-system-body")) return;
+    var probe = document.createElement("span");
+    probe.style.font = "-apple-system-body";
+    probe.style.position = "absolute"; probe.style.visibility = "hidden";
+    document.body.appendChild(probe);
+    var px = parseFloat(getComputedStyle(probe).fontSize) || 17;
+    document.body.removeChild(probe);
+    document.documentElement.style.fontSize = Math.max(17, Math.min(24, px)) + "px";
+  })();
+
+  // Entdecken: geprüfte Orte mit grosser Veränderung (entdecken.js)
+  var PLACES = window.ZR_PLACES || [];
 
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     q: $("q"), form: $("searchForm"), hits: $("hits"),
     mReise: $("mReise"), mVergl: $("mVergl"), kK: $("kK"), kL: $("kL"),
     zoom: $("zoom"), zIn: $("zIn"), zOut: $("zOut"),
-    hint: $("hint"), reiseBox: $("reiseBox"), verglBox: $("verglBox"),
+    reiseBox: $("reiseBox"), verglBox: $("verglBox"),
     tI: $("tI"), tA: $("tA"), tB: $("tB"), tIval: $("tIval"), tAval: $("tAval"), tBval: $("tBval"),
     first: $("first"), last: $("last"), badgeL: $("badgeL"), badgeR: $("badgeR"),
     split: $("split"), knob: $("splitKnob"), mapB: $("mapB"), status: $("status"),
-    about: $("about"), aboutBtn: $("aboutBtn")
+    about: $("about"), aboutBtn: $("aboutBtn"), hideBtn: $("hideBtn"), showBtn: $("showBtn"),
+    startBox: $("startBox"), noData: $("noData"), here: $("here"), actions: $("actions"), kindSeg: $("kindSeg"),
+    playBtn: $("playBtn"), playTxt: $("playTxt"), shareBtn: $("shareBtn"), cleanBar: $("cleanBar"),
+    cPrev: $("cPrev"), cPlay: $("cPlay"), cNext: $("cNext"), geoBtn: $("geoBtn"), aboutBody: $("aboutBody"), story: $("story"), discover: $("discover"), discoverList: $("discoverList")
   };
 
   var state = {
@@ -30,6 +57,7 @@
     i: 0, a: 0, b: 0,
     split: 50,
     place: null,            // [lon, lat] des geladenen Orts
+    here: "",               // Name des gewählten Orts, für «Sie sind hier»
     loading: false
   };
 
@@ -44,41 +72,197 @@
   }
 
   var mapA, mapB = null;
-  var layersA = [], layersB = [], seq = 0;
+  var poolA = {}, poolB = {}, seq = 0;
+  var FADE = REDUCED ? 0 : 160;
+  var HIDDEN = 0.001; // nicht ganz 0: bei 0 lädt MapLibre die Kacheln einer Ebene gar nicht
 
   try {
     mapA = new maplibregl.Map({
       container: "map", style: baseStyle(), center: CH.center, zoom: CH.zoom,
       minZoom: 6.5, maxZoom: 19, maxBounds: BOUNDS, attributionControl: false,
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false,
+      fadeDuration: 0, refreshExpiredTiles: false, maxTileCacheZoomLevels: 3
     });
     mapA.touchZoomRotate.disableRotation();
     mapA.keyboard.disableRotation();
   } catch (err) {
-    say("Ihr Browser kann die Karte leider nicht anzeigen.");
+    say(T.noMap);
     return;
   }
 
-  // Neues Bild als oberste Ebene hinlegen. Das alte bleibt sichtbar, bis das neue geladen ist (kein weisses Blitzen).
-  function showOn(map, store, entry) {
-    if (!map || !entry || !map.isStyleLoaded()) return false;
+  // Jedes Jahr bekommt eine eigene Kartenebene. Die Nachbarjahre liegen unsichtbar bereit (ihre Kacheln laden schon),
+  // damit der nächste Schritt sofort da ist. Ein neues Jahr wird erst weich eingeblendet, wenn seine Kacheln geladen sind.
+  function keyOf(e) { return e.layer + "/" + e.time; }
+  var lubisMeta = {}; // id -> { e, cover, res, ready: Promise }
+  function ensureLayer(map, pool, e) {
+    var k = keyOf(e);
+    if (pool[k] && (map.getLayer(pool[k]) || lubisMeta[pool[k]])) return pool[k];
     var id = "y" + (++seq);
-    map.addSource(id, { type: "raster", tiles: [tileUrl(entry)], tileSize: 256, minzoom: 0, maxzoom: entry.maxz });
-    map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-fade-duration": 0 } });
-    store.push(id);
-    while (store.length > 3) drop(map, store.shift());
-    map.once("idle", function () {
-      while (store.length > 1 && store[0] !== id && store.indexOf(id) > 0) drop(map, store.shift());
+    pool[k] = id;
+    if (e.src === "lubis") { lubisDraw(map, id, e); return id; }
+    map.addSource(id, { type: "raster", tiles: [tileUrl(e)], tileSize: 256, minzoom: 0, maxzoom: e.maxz });
+    map.addLayer({ id: id, type: "raster", source: id, layout: { visibility: map._moving ? "none" : "visible" }, paint: {
+      "raster-opacity": HIDDEN, "raster-opacity-transition": { duration: FADE, delay: 0 }, "raster-fade-duration": 0 } });
+    return id;
+  }
+
+  // Einzelfoto (LUBIS): nur den sichtbaren Ausschnitt in passender Auflösung lesen und als Bild auf die Karte legen
+  function viewBounds(map) { var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
+  function lubisDraw(map, id, e) {
+    var meta = lubisMeta[id] = { e: e };
+    meta.ready = window.ZR_LUBIS.render(e.url, viewBounds(map), map.getCanvas().width).then(function (r) {
+      if (!r || !map.getStyle() || lubisMeta[id] !== meta) return false;
+      meta.cover = r.cover; meta.res = r.res;
+      map.addSource(id, { type: "canvas", canvas: r.canvas, coordinates: r.coordinates, animate: false });
+      map.addLayer({ id: id, type: "raster", source: id, paint: {
+        "raster-opacity": HIDDEN, "raster-opacity-transition": { duration: FADE, delay: 0 }, "raster-fade-duration": 0 } });
+      return true;
+    }).catch(function () { return false; });
+    return meta.ready;
+  }
+  // Nach dem Verschieben: reicht der gezeichnete Ausschnitt nicht mehr, neu zeichnen und austauschen
+  function lubisRefresh(map, pool) {
+    var id = pool._shown, meta = lubisMeta[id];
+    if (!meta || !meta.cover) return;
+    var b = viewBounds(map), L = window.ZR_LUBIS;
+    var c = [L.toLV95(b[0], b[1]), L.toLV95(b[2], b[3])];
+    var need = (c[1][0] - c[0][0]) / Math.min(2600, map.getCanvas().width * 1.5);
+    var inside = c[0][0] >= meta.cover[0] && c[0][1] >= meta.cover[1] && c[1][0] <= meta.cover[2] && c[1][1] <= meta.cover[3];
+    if (inside && meta.res <= need * 1.6) return;
+    var k = keyOf(meta.e), nid = "y" + (++seq);
+    lubisDraw(map, nid, meta.e).then(function (ok) {
+      if (!ok) return;
+      if (pool._shown !== id) { drop(map, nid); delete lubisMeta[nid]; return; }
+      map.setPaintProperty(nid, "raster-opacity", 1);
+      pool[k] = nid; pool._shown = nid; if (pool._want === id) pool._want = nid;
+      setTimeout(function () { drop(map, id); }, FADE + 60);
     });
+  }
+  function showOn(map, pool, entry, keep) {
+    // nicht isStyleLoaded(): das meldet «nicht bereit», solange irgendein Bild lädt (zum Beispiel im Flug)
+    if (!map || !entry || !map._zrReady) return false;
+    var id = ensureLayer(map, pool, entry);
+    keep = keep || [];
+    keep.forEach(function (e) { ensureLayer(map, pool, e); });
+    pool._want = id;
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible"); // das gewünschte Bild lädt immer, auch während einer Bewegung
+    var done = false;
+    function reveal() {
+      if (done || pool._want !== id || !map.getLayer(id)) return;
+      done = true;
+      map.moveLayer(id);
+      pool._shown = id;
+      map.setLayoutProperty(id, "visibility", "visible");
+      map.setPaintProperty(id, "raster-opacity", 1);
+      setTimeout(function () {
+        if (pool._want !== id) return;
+        var keepIds = {}; keepIds[id] = true;
+        keep.forEach(function (e) { keepIds[pool[keyOf(e)]] = true; });
+        Object.keys(pool).forEach(function (k) {
+          if (k.charAt(0) === "_") return;
+          var o = pool[k];
+          if (o === id) return;
+          if (!keepIds[o]) { drop(map, o); delete pool[k]; }
+          else if (map.getLayer(o)) {
+            map.setPaintProperty(o, "raster-opacity", HIDDEN);
+            if (map._moving) map.setLayoutProperty(o, "visibility", "none");
+          }
+        });
+      }, FADE + 60);
+    }
+    if (lubisMeta[id]) {
+      if (lubisMeta[id].ready) lubisMeta[id].ready.then(function (ok) { if (ok) reveal(); else if (pool._want === id) sayFor(T.photoFail, 4000); });
+      return true;
+    }
+    if (map.isSourceLoaded(id)) { reveal(); return true; }
+    function onData(ev) {
+      if (ev.sourceId === id && map.isSourceLoaded(id)) { map.off("sourcedata", onData); reveal(); }
+    }
+    map.on("sourcedata", onData);
+    setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 3000);
     return true;
   }
   function drop(map, id) {
     if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(id)) map.removeSource(id);
+    delete lubisMeta[id];
+  }
+  var lastDir = -1; // man schiebt meist zurück in die Vergangenheit
+  function neighbours(n) {
+    var list = state.lists[state.kind], out = [];
+    [n + lastDir, n - lastDir, n + 2 * lastDir].forEach(function (k) { if (list[k] && list[k].src !== "lubis") out.push(list[k]); });
+    return out;
+  }
+  // Während die Karte sich bewegt, laden nur die sichtbaren Bilder. Die unsichtbaren Nachbarjahre warten,
+  // damit sie dem sichtbaren Bild keine Leitung wegnehmen.
+  function quietWhileMoving(map, pool) {
+    function setAll(vis) {
+      map._moving = vis === "none";
+      Object.keys(pool).forEach(function (k) {
+        if (k.charAt(0) === "_") return;
+        var id = pool[k];
+        if (id !== pool._want && id !== pool._shown && map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
+      });
+    }
+    map.on("movestart", function () { setAll("none"); });
+    map.on("moveend", function () { setAll("visible"); lubisRefresh(map, pool); });
   }
 
+  // Im Hintergrund die Kacheln aller Jahre für den aktuellen Ausschnitt holen (der Browser behält sie eine Stunde).
+  // Nächste Jahre zuerst, höchstens 240 Kacheln pro Ausschnitt, nicht bei «Daten sparen» oder langsamer Verbindung.
+  var warmGen = 0, warmed = {};
+  function tilesFor(e) {
+    if (e.src === "lubis") return [];
+    var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1)));
+    var n = Math.pow(2, z), b = mapA.getBounds();
+    var tx = function (lon) { return Math.floor((lon + 180) / 360 * n); };
+    var ty = function (lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+    var urls = [], base = tileUrl(e);
+    for (var x = tx(b.getWest()); x <= tx(b.getEast()); x++)
+      for (var y = ty(b.getNorth()); y <= ty(b.getSouth()); y++)
+        urls.push(base.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+    return urls;
+  }
+  function warm() {
+    var gen = ++warmGen;
+    var c = navigator.connection;
+    if (c && (c.saveData || /2g$/.test(c.effectiveType || ""))) return;
+    var budget = c && c.effectiveType === "3g" ? 100 : 300;
+    var list = state.lists[state.kind];
+    if (!list.length || mapA.getZoom() < 11) return;
+    var center = state.mode === "vergl" ? state.a : state.i;
+    var order = list.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - center) - Math.abs(q - center); });
+    var queue = [];
+    order.forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(list[n])); });
+    // danach die andere Art (Karten oder Luftbilder), damit auch der Wechsel sofort geht
+    var other = state.lists[state.kind === "k" ? "l" : "k"];
+    var oc = nearest(other, (list[center] || {}).num || 0);
+    other.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - oc) - Math.abs(q - oc); })
+      .forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(other[n])); });
+    queue = queue.slice(0, budget);
+    var active = 0;
+    function next() {
+      while (gen === warmGen && !mapA._moving && active < 6 && queue.length) {
+        var u = queue.shift();
+        if (warmed[u]) continue;
+        warmed[u] = true;
+        active++;
+        fetch(u, { mode: "cors", credentials: "same-origin" }).catch(function () {}).then(function () { active--; next(); });
+      }
+    }
+    next();
+  }
+  var warmSoon = debounce(warm, 250);
+
+  quietWhileMoving(mapA, poolA);
+  if (/[?&]debug/.test(location.search)) window.__zr = { mapA: mapA, poolA: poolA, poolB: poolB, getB: function () { return mapB; }, state: state };
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  maplibregl.setMaxParallelImageRequests && maplibregl.setMaxParallelImageRequests(24);
   mapA.on("load", function () {
-    showOn(mapA, layersA, HEUTE_KARTE);
+    mapA._zrReady = true;
+    showOn(mapA, poolA, HEUTE_KARTE);
     restoreFromHash();
   });
 
@@ -122,7 +306,7 @@
       if (!y || y !== f || seen[y]) return;
       seen[y] = true;
       out.push({
-        label: String(f), num: f, sub: a.colormode === "RGB" ? "Luftbild, farbig" : "Luftbild, schwarz-weiss",
+        label: String(f), num: f, subKey: a.colormode === "RGB" ? "air_rgb" : "air_bw",
         layer: "ch.swisstopo.swissimage-product", time: String(y), ext: "jpeg", maxz: 20
       });
     });
@@ -136,9 +320,9 @@
     return n <= 25 ? 1 : n <= 50 ? 2 : n <= 100 ? 3 : 4;
   }
   function mapName(p) {
-    if (/^ta/.test(p)) return "Siegfriedkarte";
-    if (/^lk/.test(p)) return "Landeskarte";
-    return "Topographische Karte";
+    if (/^ta/.test(p)) return "map_ta";
+    if (/^lk/.test(p)) return "map_lk";
+    return "map_topo";
   }
   function mapYears(rows) {
     var byYear = {};
@@ -155,34 +339,76 @@
       var c = byYear[y], key = c.p + "/" + c.rel;
       if (key === lastKey || !c.rel) return;
       lastKey = key;
-      out.push({ label: String(c.rel), num: c.rel, sub: mapName(c.p), layer: "ch.swisstopo.zeitreihen", time: y + "1231", ext: "png", maxz: 18 });
+      out.push({ label: String(c.rel), num: c.rel, subKey: mapName(c.p), layer: "ch.swisstopo.zeitreihen", time: y + "1231", ext: "png", maxz: 18 });
     });
     // gleiche Ausgabe nur einmal, die erste behalten
     var seen = {};
-    out = out.filter(function (e) { var k = e.sub + e.label; if (seen[k]) return false; seen[k] = true; return true; });
+    out = out.filter(function (e) { var k = e.subKey + e.label; if (seen[k]) return false; seen[k] = true; return true; });
     out.push(HEUTE_KARTE);
     return out;
   }
 
-  function loadYears(lon, lat) {
+  // Jahreslisten auch über Besuche hinweg merken (eine Woche), dann ist ein bekannter Ort sofort da
+  var STORE = "zr-jahre-v2", WEEK = 7 * 864e5;
+  function readStore() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function remember(key, lists) {
+    try {
+      var all = readStore();
+      all[key] = { t: Date.now(), d: lists };
+      var keys = Object.keys(all).sort(function (p, q) { return all[q].t - all[p].t; });
+      keys.slice(60).forEach(function (k) { delete all[k]; });
+      localStorage.setItem(STORE, JSON.stringify(all));
+    } catch (e) {}
+  }
+  function fetchYears(lon, lat) {
     var key = lon.toFixed(3) + "," + lat.toFixed(3);
-    state.place = [lon, lat];
-    if (cache[key]) { applyLists(cache[key]); return; }
+    if (!cache[key]) {
+      var hit = readStore()[key];
+      if (hit && Date.now() - hit.t < WEEK && hit.d && hit.d.k && hit.d.v === 3) { cache[key] = Promise.resolve(hit.d); return cache[key]; }
+      cache[key] = Promise.all([
+        identifyAll("ch.swisstopo.zeitreihen", lon, lat, 2),
+        identifyAll("ch.swisstopo.swissimage-product.metadata", lon, lat)
+      ]).then(function (res) {
+        var lists = { k: mapYears(res[0]), l: airYears(res[1]), v: 3 };
+        return lists;
+      });
+      cache[key].catch(function () { delete cache[key]; });
+    }
+    return cache[key];
+  }
+
+  function loadYears(lon, lat) {
+    var place = [lon, lat];
+    state.place = place;
     state.loading = true;
-    say("Jahre werden geladen …");
-    Promise.all([
-      identifyAll("ch.swisstopo.zeitreihen", lon, lat, 2),
-      identifyAll("ch.swisstopo.swissimage-product.metadata", lon, lat)
-    ]).then(function (res) {
-      var lists = { k: mapYears(res[0]), l: airYears(res[1]) };
-      cache[key] = lists;
+    var slow = setTimeout(function () { say(T.loading); }, 400);
+    fetchYears(lon, lat).then(function (lists) {
+      clearTimeout(slow);
+      if (state.place !== place) return;
       state.loading = false;
       say("");
       applyLists(lists);
+      addPhotos(lon, lat, lists, place);
     }).catch(function () {
+      clearTimeout(slow);
       state.loading = false;
-      say("Die Jahre konnten nicht geladen werden. Bitte später nochmals versuchen.");
+      say(T.yearsFail);
     });
+  }
+
+  // Einzelfotos (LUBIS) kommen etwas später dazu: nur Jahre, die es als Luftbild-Mosaik noch nicht gibt
+  function addPhotos(lon, lat, lists, place) {
+    var key = lon.toFixed(3) + "," + lat.toFixed(3);
+    if (lists.lubis || !window.ZR_LUBIS) return;
+    window.ZR_LUBIS.find(lon, lat).then(function (photos) {
+      var have = {};
+      lists.l.forEach(function (e) { have[e.num] = true; });
+      var add = photos.filter(function (e) { return !have[e.num]; });
+      lists.l = lists.l.concat(add).sort(function (p, q) { return p.num - q.num; });
+      lists.lubis = true;
+      remember(key, lists);
+      if (state.place === place && add.length) applyLists(lists);
+    }).catch(function () { remember(key, lists); });
   }
 
   function nearest(list, num) {
@@ -197,6 +423,7 @@
     state.lists = lists;
     var list = lists[state.kind];
     if (pendingHash) { useHashSelection(); return; }
+    if (state.hashAgain && lists.lubis) { pendingHash = state.hashAgain; state.hashAgain = null; useHashSelection(); return; }
     state.i = old ? nearest(list, old.num) : Math.max(0, list.length - (state.kind === "k" ? 4 : 6));
     state.a = oldA ? nearest(list, oldA.num) : 0;
     state.b = oldB ? nearest(list, oldB.num) : list.length - 1;
@@ -219,12 +446,23 @@
     var has = list.length > 0;
     var vergl = state.mode === "vergl";
 
-    el.hint.hidden = has;
-    if (!has) {
-      el.hint.textContent = state.place
-        ? (state.kind === "k" ? "Für diesen Ort gibt es hier keine alten Karten." : "Für diesen Ort gibt es hier keine Luftbilder.")
-        : "Geben Sie oben Ihre Adresse ein. Dann schieben Sie hier durch die Zeit.";
+    var started = !!state.place;
+    el.startBox.hidden = started;
+    el.noData.hidden = !started || has;
+    if (started && !has) el.noData.textContent = state.kind === "k" ? T.noMaps : T.noAir;
+    el.kindSeg.hidden = !started;
+    el.actions.hidden = !has;
+    el.playBtn.hidden = vergl;
+    el.cPlay.hidden = vergl;
+    el.here.hidden = !state.here || !!state.story;
+    el.story.hidden = !state.story;
+    if (state.story) {
+      el.story.textContent = "";
+      var sb = document.createElement("b"); sb.textContent = state.story.name[LANG] + ": ";
+      el.story.appendChild(sb); el.story.appendChild(document.createTextNode(state.story.text[LANG]));
     }
+    if (state.here) el.here.textContent = T.here + " " + state.here;
+    if (!has) { setClean(false); stopPlay(); }
     el.reiseBox.hidden = !has || vergl;
     el.verglBox.hidden = !has || !vergl;
     el.split.hidden = !has || !vergl;
@@ -236,30 +474,34 @@
     if (!has) { setHash(); return; }
 
     el.tI.value = state.i; el.tA.value = state.a; el.tB.value = state.b;
-    el.first.textContent = list[0].label;
-    el.last.textContent = list[list.length - 1].label;
+    el.first.textContent = disp(list[0]);
+    el.last.textContent = disp(list[list.length - 1]);
 
     var ei = cur(), ea = cur("a"), eb = cur("b");
-    el.tIval.textContent = ei.label; el.tI.setAttribute("aria-valuetext", ei.label + ", " + ei.sub);
-    el.tAval.textContent = ea.label; el.tA.setAttribute("aria-valuetext", ea.label + ", " + ea.sub);
-    el.tBval.textContent = eb.label; el.tB.setAttribute("aria-valuetext", eb.label + ", " + eb.sub);
+    el.tIval.textContent = disp(ei); el.tI.setAttribute("aria-valuetext", disp(ei) + ", " + subText(ei));
+    el.tAval.textContent = disp(ea); el.tA.setAttribute("aria-valuetext", disp(ea) + ", " + subText(ea));
+    el.tBval.textContent = disp(eb); el.tB.setAttribute("aria-valuetext", disp(eb) + ", " + subText(eb));
 
     var right = vergl ? eb : ei;
     badge(el.badgeR, right);
     if (vergl) {
       badge(el.badgeL, ea);
       ensureMapB();
-      if ((force || shown.b !== ea) && showOn(mapB, layersB, ea)) shown.b = ea;
+      if ((force || shown.b !== ea) && showOn(mapB, poolB, ea, neighbours(state.a))) shown.b = ea;
       applySplit();
     }
-    if ((force || shown.a !== right) && showOn(mapA, layersA, right)) shown.a = right;
+    if ((force || shown.a !== right) && showOn(mapA, poolA, right, neighbours(vergl ? state.b : state.i))) shown.a = right;
     setHash();
+    warmSoon();
   }
 
+  function disp(e) { return e.num === 9999 ? T.today : e.label; }
+  function subRaw(e) { return String(T[e.subKey] || "").replace("{d}", e.date || ""); }
+  function subText(e) { return subRaw(e).replace("\n", ", "); }
   function badge(node, e) {
-    node.textContent = e.label;
+    node.textContent = disp(e);
     var s = document.createElement("small");
-    s.textContent = e.sub;
+    s.textContent = subRaw(e);
     node.appendChild(s);
   }
 
@@ -268,9 +510,11 @@
     el.mapB.hidden = false;
     mapB = new maplibregl.Map({
       container: "mapB", style: baseStyle(), center: mapA.getCenter(), zoom: mapA.getZoom(),
-      interactive: false, attributionControl: false, renderWorldCopies: false
+      interactive: false, attributionControl: false, renderWorldCopies: false,
+      fadeDuration: 0, refreshExpiredTiles: false, maxTileCacheZoomLevels: 3
     });
-    mapB.on("load", function () { shown.b = null; render(true); });
+    mapB.on("load", function () { mapB._zrReady = true; shown.b = null; Object.keys(poolB).forEach(function (k) { delete poolB[k]; }); render(true); });
+    quietWhileMoving(mapB, poolB);
     if (markerA) markerB = new maplibregl.Marker({ color: "#1673BD" }).setLngLat(markerA.getLngLat()).addTo(mapB);
   }
   function syncB() {
@@ -284,20 +528,91 @@
     el.knob.setAttribute("aria-valuenow", String(Math.round(state.split)));
   }
 
-  function say(t) { el.status.textContent = t; }
+  var sayTimer = null;
+  function say(t) { clearTimeout(sayTimer); el.status.textContent = t; }
+  function sayFor(t, ms) { say(t); sayTimer = setTimeout(function () { if (el.status.textContent === t) say(""); }, ms); }
 
   /* ---------- Bedienung ---------- */
 
   function debounce(fn, ms) {
     var t; return function () { var a = arguments, self = this; clearTimeout(t); t = setTimeout(function () { fn.apply(self, a); }, ms); };
   }
-  var renderSoon = debounce(function () { render(false); }, 90);
+  // Bedienung wegklappen, damit auf dem Handy das ganze Bild frei ist
+  function setClean(on) {
+    document.body.classList.toggle("clean", on);
+    el.cleanBar.hidden = !on;
+    if (on) el.showBtn.focus(); else if (document.activeElement === el.showBtn) el.hideBtn.focus();
+  }
+  el.hideBtn.addEventListener("click", function () { setClean(true); });
+  el.showBtn.addEventListener("click", function () { setClean(false); });
 
-  el.tI.addEventListener("input", function () { state.i = Number(el.tI.value); el.tIval.textContent = cur().label; renderSoon(); });
-  el.tA.addEventListener("input", function () { state.a = Number(el.tA.value); el.tAval.textContent = cur("a").label; renderSoon(); });
-  el.tB.addEventListener("input", function () { state.b = Number(el.tB.value); el.tBval.textContent = cur("b").label; renderSoon(); });
+  var renderSoon = debounce(function () { render(false); }, 30);
+
+  el.tI.addEventListener("input", function () { var v = Number(el.tI.value); if (v !== state.i) lastDir = v > state.i ? 1 : -1; state.i = v; stopPlay(); el.tIval.textContent = disp(cur()); renderSoon(); });
+  el.tA.addEventListener("input", function () { var v = Number(el.tA.value); if (v !== state.a) lastDir = v > state.a ? 1 : -1; state.a = v; el.tAval.textContent = disp(cur("a")); renderSoon(); });
+  el.tB.addEventListener("input", function () { var v = Number(el.tB.value); if (v !== state.b) lastDir = v > state.b ? 1 : -1; state.b = v; el.tBval.textContent = disp(cur("b")); renderSoon(); });
+
+  // Pfeile: genau ein Jahr zurück oder vor
+  function stepBy(which, d) {
+    var list = state.lists[state.kind];
+    if (!list.length) return;
+    var v = Math.max(0, Math.min(list.length - 1, state[which] + d));
+    if (v === state[which]) return;
+    lastDir = d > 0 ? 1 : -1;
+    state[which] = v;
+    render(false);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".step"), function (b) {
+    b.addEventListener("click", function () { stopPlay(); stepBy(b.getAttribute("data-t"), Number(b.getAttribute("data-d"))); });
+  });
+  function cleanTarget() { return state.mode === "vergl" ? "a" : "i"; }
+  el.cPrev.addEventListener("click", function () { stopPlay(); stepBy(cleanTarget(), -1); });
+  el.cNext.addEventListener("click", function () { stopPlay(); stepBy(cleanTarget(), 1); });
+
+  // Abspielen: alle Jahre nacheinander, jedes erst, wenn sein Bild ganz geladen ist
+  var playing = false, playTimer = null, PLAY_MS = 1500;
+  function setPlayUi() {
+    document.body.classList.toggle("playing", playing);
+    el.playTxt.textContent = playing ? T.pause : T.play;
+    el.cPlay.setAttribute("aria-label", playing ? T.pause : T.play);
+  }
+  function stopPlay() {
+    if (!playing) return;
+    playing = false; clearTimeout(playTimer); setPlayUi();
+  }
+  function startPlay() {
+    var list = state.lists[state.kind];
+    if (!list.length || state.mode === "vergl") return;
+    playing = true; setPlayUi();
+    lastDir = 1;
+    if (state.i >= list.length - 1) { state.i = 0; render(false); }
+    playTimer = setTimeout(tick, PLAY_MS);
+  }
+  function tick() {
+    if (!playing) return;
+    if (poolA._want && poolA._shown !== poolA._want) { playTimer = setTimeout(tick, 150); return; }
+    var list = state.lists[state.kind];
+    if (state.i >= list.length - 1) { stopPlay(); return; }
+    state.i++; render(false);
+    playTimer = setTimeout(tick, PLAY_MS);
+  }
+  function togglePlay() { if (playing) stopPlay(); else startPlay(); }
+  el.playBtn.addEventListener("click", togglePlay);
+  el.cPlay.addEventListener("click", togglePlay);
+
+  // Teilen: am Handy das normale Teilen-Menü, sonst Link kopieren
+  el.shareBtn.addEventListener("click", function () {
+    setHash();
+    var e = state.mode === "vergl" ? cur("a") : cur();
+    var data = { title: T.title, text: T.shareText.replace("{y}", e ? disp(e) : ""), url: location.href };
+    if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+    var done = function () { sayFor(T.copied, 3000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, function () { window.prompt("", location.href); });
+    else window.prompt("", location.href);
+  });
 
   function setMode(m) {
+    stopPlay();
     state.mode = m;
     el.mReise.setAttribute("aria-pressed", String(m === "reise"));
     el.mVergl.setAttribute("aria-pressed", String(m === "vergl"));
@@ -308,6 +623,7 @@
 
   function setKind(k) {
     if (state.kind === k) return;
+    stopPlay();
     var oi = cur(), oa = cur("a"), ob = cur("b");
     state.kind = k;
     el.kK.setAttribute("aria-pressed", String(k === "k"));
@@ -331,11 +647,16 @@
   el.zIn.addEventListener("click", function () { mapA.easeTo({ zoom: Math.min(19, mapA.getZoom() + 1), duration: REDUCED ? 0 : 300 }); });
   el.zOut.addEventListener("click", function () { mapA.easeTo({ zoom: Math.max(6.5, mapA.getZoom() - 1), duration: REDUCED ? 0 : 300 }); });
   function sizeZoom() {
-    var tr = el.zoom.parentNode;
+    var tr = el.zoom.parentNode, box = tr.parentNode, card = $("card");
+    if (window.innerWidth < 900 && !window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && card.offsetParent) {
+      var room = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+      box.style.height = Math.max(120, Math.min(360, room)) + "px";
+    } else box.style.height = "";
     el.zoom.style.setProperty("--len", Math.max(80, tr.clientHeight - 4) + "px");
   }
   window.addEventListener("resize", function () { sizeZoom(); if (mapB) mapB.resize(); });
   sizeZoom();
+  if (window.ResizeObserver) new ResizeObserver(function () { sizeZoom(); }).observe($("card"));
 
   // Trennlinie ziehen
   var dragging = false;
@@ -359,9 +680,13 @@
   var markerA = null, markerB = null;
   mapA.on("moveend", debounce(function () {
     setHash();
+    warmSoon();
     if (mapA.getZoom() < 12) return;
     var c = mapA.getCenter();
-    if (!state.place || dist(state.place, [c.lng, c.lat]) > 1500) loadYears(c.lng, c.lat);
+    if (!state.place || dist(state.place, [c.lng, c.lat]) > 1500) {
+      if (state.place) { state.here = ""; state.story = null; }
+      loadYears(c.lng, c.lat);
+    }
   }, 600));
   function dist(p, q) {
     var dx = (p[0] - q[0]) * 111320 * Math.cos(p[1] * Math.PI / 180), dy = (p[1] - q[1]) * 110540;
@@ -370,7 +695,6 @@
 
   /* ---------- Adresssuche ---------- */
 
-  var TYPES = { address: "Adresse", gg25: "Gemeinde", zipcode: "Postleitzahl", gazetteer: "Ort oder Flurname", district: "Bezirk", kantone: "Kanton", parcel: "Grundstück" };
   var ZOOMS = { address: 16.3, parcel: 16.3, gazetteer: 15, zipcode: 14, gg25: 13.5, district: 11, kantone: 9 };
   var hits = [], active = -1, lastQ = "";
 
@@ -382,13 +706,13 @@
     var q = el.q.value.trim();
     if (q.length < 2) { showHits([]); return; }
     lastQ = q;
-    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=de")
+    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=" + LANG)
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (q !== lastQ) return;
         showHits((j.results || []).map(function (h) { return h.attrs; }));
       })
-      .catch(function () { say("Die Suche geht gerade nicht. Bitte später nochmals versuchen."); });
+      .catch(function () { sayFor(T.searchFail, 5000); });
   }, 220);
 
   function showHits(list) {
@@ -398,11 +722,15 @@
       var li = document.createElement("li");
       li.id = "hit" + n; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
       li.textContent = plain(h.label);
-      var s = document.createElement("small"); s.textContent = TYPES[h.origin] || ""; li.appendChild(s);
+      var s = document.createElement("small"); s.textContent = T.types[h.origin] || ""; li.appendChild(s);
       li.addEventListener("click", function () { choose(n); });
       el.hits.appendChild(li);
     });
     el.hits.hidden = !list.length;
+    if (list[0]) {
+      fetchYears(Number(list[0].lon), Number(list[0].lat)).catch(function () {});
+      if (window.ZR_LUBIS) window.ZR_LUBIS.find(Number(list[0].lon), Number(list[0].lat)).catch(function () {});
+    }
     el.q.setAttribute("aria-expanded", String(!!list.length));
   }
 
@@ -412,15 +740,76 @@
     el.q.value = plain(h.label);
     showHits([]);
     el.q.blur();
-    var ll = [Number(h.lon), Number(h.lat)];
-    var z = ZOOMS[h.origin] || 15;
-    mapA.flyTo({ center: ll, zoom: z, duration: REDUCED ? 0 : 1400 });
+    goTo([Number(h.lon), Number(h.lat)], ZOOMS[h.origin] || 15, plain(h.label), h.origin === "address" || h.origin === "parcel");
+  }
+
+  // Zu einem Ort fliegen, Nadel setzen, «Sie sind hier» zeigen, Jahre laden
+  function goTo(ll, z, name, pin, preset, story) {
+    stopPlay();
+    state.story = story || null;
+    mapA.flyTo({ center: ll, zoom: z, duration: REDUCED ? 0 : 900 });
     if (markerA) markerA.remove();
     if (markerB) markerB.remove();
-    markerA = h.origin === "address" || h.origin === "parcel" ? new maplibregl.Marker({ color: "#1673BD" }).setLngLat(ll).addTo(mapA) : null;
+    markerA = pin ? new maplibregl.Marker({ color: "#1673BD", className: "pin-new" }).setLngLat(ll).addTo(mapA) : null;
     markerB = markerA && mapB ? new maplibregl.Marker({ color: "#1673BD" }).setLngLat(ll).addTo(mapB) : null;
+    state.here = name || "";
+    if (preset) pendingHash = preset;
     loadYears(ll[0], ll[1]);
+    render(false);
   }
+
+  // Mein Standort
+  el.geoBtn.addEventListener("click", function () {
+    if (!navigator.geolocation) { sayFor(T.geoFail, 5000); return; }
+    say(T.geoWait);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      say("");
+      var ll = [pos.coords.longitude, pos.coords.latitude];
+      if (ll[0] < BOUNDS[0][0] || ll[0] > BOUNDS[1][0] || ll[1] < BOUNDS[0][1] || ll[1] > BOUNDS[1][1]) { sayFor(T.geoOutside, 5000); return; }
+      goTo(ll, 16.3, T.myPos, true);
+    }, function () { sayFor(T.geoFail, 5000); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
+
+  // Entdecken und «Überrasch mich»
+  function openPlace(p) {
+    if (el.discover.open) el.discover.close();
+    state.kind = p.kind;
+    el.kK.setAttribute("aria-pressed", String(p.kind === "k"));
+    el.kL.setAttribute("aria-pressed", String(p.kind === "l"));
+    setMode("vergl");
+    goTo([p.lon, p.lat], p.zoom, p.name[LANG], false, new URLSearchParams("vergleich=" + p.a + "," + p.b), p);
+  }
+  var lastSurprise = -1;
+  function surprise() {
+    if (!PLACES.length) return;
+    var n;
+    do { n = Math.floor(Math.random() * PLACES.length); } while (PLACES.length > 1 && n === lastSurprise);
+    lastSurprise = n;
+    openPlace(PLACES[n]);
+  }
+  function renderDiscover() {
+    el.discoverList.innerHTML = "";
+    var cats = [];
+    PLACES.forEach(function (p) { if (cats.indexOf(p.cat) < 0) cats.push(p.cat); });
+    cats.forEach(function (c) {
+      var h = document.createElement("h3"); h.className = "cat"; h.textContent = T.cats[c] || c;
+      el.discoverList.appendChild(h);
+      PLACES.filter(function (p) { return p.cat === c; }).forEach(function (p) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "place";
+        var t = document.createElement("b"); t.textContent = p.name[LANG];
+        var y = document.createElement("span"); y.textContent = (p.a === "heute" ? T.today : p.a) + " / " + (p.b === "heute" ? T.today : p.b) + ". " + p.text[LANG];
+        b.appendChild(t); b.appendChild(y);
+        b.addEventListener("click", function () { openPlace(p); });
+        el.discoverList.appendChild(b);
+      });
+    });
+  }
+  function openDiscover() { stopPlay(); if (el.discover.showModal) el.discover.showModal(); else el.discover.setAttribute("open", ""); }
+  $("discoverBtn").addEventListener("click", openDiscover);
+  $("discoverBtn2").addEventListener("click", openDiscover);
+  $("surpriseBtn").addEventListener("click", surprise);
+  $("surpriseBtn2").addEventListener("click", surprise);
+  if (!PLACES.length) { $("discoverBtn").hidden = true; $("surpriseBtn").hidden = true; $("discoverBtn2").hidden = true; }
 
   el.q.addEventListener("input", search);
   el.q.addEventListener("keydown", function (ev) {
@@ -437,11 +826,11 @@
     if (hits.length) { choose(active >= 0 ? active : 0); return; }
     var q = el.q.value.trim();
     if (q.length < 2) return;
-    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=de")
+    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=" + LANG)
       .then(function (r) { return r.json(); })
       .then(function (j) {
         hits = (j.results || []).map(function (h) { return h.attrs; });
-        if (hits.length) choose(0); else say("Diese Adresse haben wir nicht gefunden. Bitte mit Ort versuchen.");
+        if (hits.length) choose(0); else sayFor(T.notFound, 5000);
       });
   });
   document.addEventListener("click", function (ev) { if (!el.form.contains(ev.target)) showHits([]); });
@@ -450,7 +839,7 @@
 
   var pendingHash = null;
   function setHash() {
-    if (!mapA.isStyleLoaded()) return;
+    if (!mapA._zrReady) return;
     var c = mapA.getCenter(), p = new URLSearchParams();
     p.set("z", mapA.getZoom().toFixed(1)); p.set("lat", c.lat.toFixed(5)); p.set("lon", c.lng.toFixed(5));
     p.set("art", state.kind === "k" ? "karte" : "luftbild");
@@ -473,12 +862,42 @@
   function useHashSelection() {
     var p = pendingHash; pendingHash = null;
     var list = state.lists[state.kind];
-    var byLabel = function (l, d) { var n = list.findIndex(function (e) { return e.label === l; }); return n >= 0 ? n : d; };
+    var byLabel = function (l, d) {
+      var n = list.findIndex(function (e) { return e.label === l; });
+      if (n >= 0) return n;
+      return /^\d{4}$/.test(l || "") ? nearest(list, Number(l)) : d; // Jahr gibt es hier nicht: das nächste nehmen
+    };
     state.i = byLabel(p.get("jahr"), list.length - 1);
+    if (!state.lists.lubis) state.hashAgain = p;
     var v = (p.get("vergleich") || "").split(",");
     state.a = byLabel(v[0], 0); state.b = byLabel(v[1], list.length - 1);
     render(true);
   }
+
+  /* ---------- Sprache anwenden ---------- */
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.title = T.title;
+    var md = document.querySelector('meta[name="description"]'); if (md) md.setAttribute("content", T.desc);
+    var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+    each("[data-i18n]", function (n) { var v = T[n.getAttribute("data-i18n")]; if (v) n.textContent = v; });
+    each("[data-i18n-html]", function (n) { var v = T[n.getAttribute("data-i18n-html")]; if (v) n.innerHTML = v; });
+    each("[data-i18n-aria]", function (n) { var v = T[n.getAttribute("data-i18n-aria")]; if (v) n.setAttribute("aria-label", v); });
+    each("[data-i18n-ph]", function (n) { var v = T[n.getAttribute("data-i18n-ph")]; if (v) n.setAttribute("placeholder", v); });
+    each("[data-lang]", function (n) { n.setAttribute("aria-pressed", String(n.getAttribute("data-lang") === LANG)); });
+    el.aboutBody.innerHTML = T.about;
+    if (state.here === TX.de.myPos || state.here === TX.fr.myPos || state.here === TX.it.myPos) state.here = T.myPos;
+    renderDiscover();
+    setPlayUi();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (b) {
+    b.addEventListener("click", function () {
+      LANG = b.getAttribute("data-lang"); T = TX[LANG];
+      try { localStorage.setItem("zr-sprache", LANG); } catch (e) {}
+      applyLang(); render(false);
+    });
+  });
+  applyLang();
 
   /* ---------- Über diese Seite ---------- */
   el.aboutBtn.addEventListener("click", function () {
