@@ -39,7 +39,10 @@
     var url = STAC + "?collections=" + COLLECTIONS.join(",") + "&bbox=" + [lon - d, lat - d, lon + d, lat + d].join(",") + "&limit=100";
     var items = [];
     function page(u, n) {
-      return fetch(u).then(function (r) { if (!r.ok) throw new Error("STAC " + r.status); return r.json(); }).then(function (j) {
+      // swisstopo antwortet manchmal sehr langsam: nach 15 s aufgeben, die Seite läuft ohne Einzelfotos weiter
+      var ac = window.AbortController ? new AbortController() : null;
+      var timer = ac && setTimeout(function () { ac.abort(); }, 15000);
+      return fetch(u, ac ? { signal: ac.signal } : {}).then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("STAC " + r.status); return r.json(); }).then(function (j) {
         items = items.concat(j.features || []);
         var next = (j.links || []).filter(function (l) { return l.rel === "next"; })[0];
         if (next && n < 8) return page(next.href, n + 1);

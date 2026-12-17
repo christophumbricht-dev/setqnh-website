@@ -58,8 +58,8 @@
     </button>
   </div>
 
-  <div class="badge badge-r" id="badgeR" hidden></div>
-  <div class="badge badge-l" id="badgeL" hidden></div>
+  <button type="button" class="badge badge-r" id="badgeR" hidden></button>
+  <button type="button" class="badge badge-l" id="badgeL" hidden></button>
 
   <section class="card" id="card" data-i18n-aria="cardLabel" aria-label="Zeit wählen">
     <div id="startBox">
@@ -124,10 +124,10 @@
   </section>
 
   <div class="cleanbar" id="cleanBar" hidden>
-    <button type="button" class="round" id="cPrev" data-i18n-aria="prev" aria-label="Ein Jahr zurück"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5L7 12l9 7z" fill="currentColor"/></svg></button>
-    <button type="button" class="round" id="cPlay" aria-label="Abspielen"><svg class="i-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><svg class="i-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
-    <button type="button" class="round" id="cNext" data-i18n-aria="next" aria-label="Ein Jahr vor"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l9 7-9 7z" fill="currentColor"/></svg></button>
-    <button type="button" class="show-btn" id="showBtn">
+    <button type="button" class="round" id="cPrev" data-i18n-aria="prev" aria-label="Ein Jahr zurück"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="round play" id="cPlay" aria-label="Abspielen"><svg class="i-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><svg class="i-pause" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+    <button type="button" class="round" id="cNext" data-i18n-aria="next" aria-label="Ein Jahr vor"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" class="show-btn" id="showBtn" data-i18n-aria="show" aria-label="Bedienung">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
       <span data-i18n="show">Bedienung</span>
     </button>
@@ -145,6 +145,12 @@
     <span data-i18n="surprise">Überrasch mich</span>
   </button>
   <div id="discoverList"></div>
+  <form method="dialog"><button class="close" data-i18n="close">Schliessen</button></form>
+</dialog>
+
+<dialog id="pick" class="sheet" aria-labelledby="pickTitle">
+  <h2 id="pickTitle">Jahr wählen</h2>
+  <div class="years" id="pickList"></div>
   <form method="dialog"><button class="close" data-i18n="close">Schliessen</button></form>
 </dialog>
 

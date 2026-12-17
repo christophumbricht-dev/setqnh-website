@@ -215,9 +215,11 @@
       if (lubisMeta[id].ready) lubisMeta[id].ready.then(function (ok) { if (ok) reveal(); else if (pool._want === id) sayFor(T.photoFail, 4000); });
       return true;
     }
-    if (map.isSourceLoaded(id)) { reveal(); return true; }
+    if (map.getSource(id) && map.isSourceLoaded(id)) { reveal(); return true; }
     function onData(ev) {
-      if (ev.sourceId === id && map.isSourceLoaded(id)) { map.off("sourcedata", onData); reveal(); }
+      if (ev.sourceId !== id) return;
+      if (!map.getSource(id)) { map.off("sourcedata", onData); return; } // schon wieder entfernt (schnelles Klicken)
+      if (map.isSourceLoaded(id)) { map.off("sourcedata", onData); reveal(); }
     }
     map.on("sourcedata", onData);
     setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 3000);
@@ -264,6 +266,14 @@
         urls.push(base.replace("{z}", z).replace("{x}", x).replace("{y}", y));
     return urls;
   }
+  // Fair Use von swisstopo: höchstens 1200 Kachel-Anfragen pro Minute. Das Vorladen nimmt sich höchstens 250 davon,
+  // damit für das Anschauen selbst genug Luft bleibt.
+  var warmLog = [];
+  function warmRoom() {
+    var now = Date.now();
+    while (warmLog.length && now - warmLog[0] > 60000) warmLog.shift();
+    return 250 - warmLog.length;
+  }
   function warm() {
     var gen = ++warmGen;
     var c = navigator.connection;
@@ -284,9 +294,11 @@
     var active = 0;
     function next() {
       while (gen === warmGen && !mapA._moving && active < 6 && queue.length) {
+        if (warmRoom() <= 0) { setTimeout(next, 5000); return; }
         var u = queue.shift();
         if (warmed[u]) continue;
         warmed[u] = true;
+        warmLog.push(Date.now());
         active++;
         fetch(u, { mode: "cors", credentials: "same-origin" }).catch(function () {}).then(function () { active--; next(); });
       }
@@ -403,6 +415,7 @@
   }
   function fetchYears(lon, lat) {
     var key = lon.toFixed(3) + "," + lat.toFixed(3);
+    if (lon < BOUNDS[0][0] || lon > BOUNDS[1][0] || lat < BOUNDS[0][1] || lat > BOUNDS[1][1]) return Promise.resolve({ k: [], l: [], v: 3, lubis: true });
     if (!cache[key]) {
       var hit = readStore()[key];
       if (hit && Date.now() - hit.t < WEEK && hit.d && hit.d.k && hit.d.v === 3) { cache[key] = Promise.resolve(hit.d); return cache[key]; }
@@ -510,6 +523,7 @@
     el.mapB.hidden = !has || !vergl;
     el.badgeL.hidden = !has || !vergl;
     el.badgeR.hidden = !has;
+    fitButtons();
 
     [el.tI, el.tA, el.tB].forEach(function (s) { s.max = Math.max(0, list.length - 1); });
     if (!has) { setHash(); return; }
@@ -544,7 +558,44 @@
     var s = document.createElement("small");
     s.textContent = subRaw(e);
     node.appendChild(s);
+    node.setAttribute("aria-label", T.pickTitle + ", " + disp(e) + ", " + subText(e));
   }
+
+  // Tippen aufs Jahres-Schild: alle Jahre zur Auswahl
+  var pickFor = "i";
+  function openPick(which) {
+    var list = state.lists[state.kind];
+    if (!list.length) return;
+    stopPlay();
+    pickFor = which;
+    $("pickTitle").textContent = state.mode === "vergl" ? (which === "a" ? T.pickLeft : T.pickRight) : T.pickTitle;
+    var box = $("pickList");
+    box.innerHTML = "";
+    list.forEach(function (e, n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = disp(e);
+      var s = document.createElement("small");
+      s.textContent = subRaw(e).split("\n")[0];
+      b.appendChild(s);
+      b.setAttribute("aria-label", disp(e) + ", " + subText(e));
+      if (n === state[which]) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", function () {
+        $("pick").close();
+        if (n === state[pickFor]) return;
+        lastDir = n > state[pickFor] ? 1 : -1;
+        state[pickFor] = n;
+        render(false);
+      });
+      box.appendChild(b);
+    });
+    var d = $("pick");
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    var cur = box.querySelector("[aria-current]");
+    if (cur) d.scrollTop = Math.max(0, cur.offsetTop - d.clientHeight / 2);
+  }
+  el.badgeR.addEventListener("click", function () { openPick(state.mode === "vergl" ? "b" : "i"); });
+  el.badgeL.addEventListener("click", function () { openPick("a"); });
 
   function ensureMapB() {
     if (mapB) { mapB.resize(); syncB(); return; }
@@ -582,6 +633,7 @@
   function setClean(on) {
     document.body.classList.toggle("clean", on);
     el.cleanBar.hidden = !on;
+    if (on) fitButtons();
     if (on) el.showBtn.focus(); else if (document.activeElement === el.showBtn) el.hideBtn.focus();
   }
   el.hideBtn.addEventListener("click", function () { setClean(true); });
@@ -691,13 +743,30 @@
     var tr = el.zoom.parentNode, box = tr.parentNode, card = $("card");
     if (window.innerWidth < 900 && !window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && card.offsetParent) {
       var room = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
-      box.style.height = Math.max(120, Math.min(360, room)) + "px";
-    } else box.style.height = "";
+      // Wenig Platz (grosse Schrift): nur Plus und Minus, ohne Schieber, damit nichts übereinander liegt
+      box.classList.toggle("short", room < 170);
+      box.style.height = room < 170 ? "" : Math.min(360, room) + "px";
+    } else { box.style.height = ""; box.classList.remove("short"); }
     el.zoom.style.setProperty("--len", Math.max(80, tr.clientHeight - 4) + "px");
   }
   window.addEventListener("resize", function () { sizeZoom(); if (mapB) mapB.resize(); });
   sizeZoom();
-  if (window.ResizeObserver) new ResizeObserver(function () { sizeZoom(); }).observe($("card"));
+  if (window.ResizeObserver) new ResizeObserver(function () { sizeZoom(); fitButtons(); }).observe($("card"));
+
+  // Knopftexte nie abschneiden: passt einer nicht, ordnen wir die Knöpfe anders an (zwei pro Zeile oder untereinander)
+  function fitButtons() {
+    var cb = el.cleanBar;
+    if (cb && !cb.hidden) { cb.classList.remove("tight"); cb.classList.toggle("tight", cb.scrollWidth > window.innerWidth - 24); }
+    var a = el.actions;
+    if (a && !a.hidden) {
+      a.classList.remove("tight");
+      var over = Array.prototype.some.call(a.querySelectorAll(".act span"), function (s) { return s.offsetParent && s.scrollWidth > s.clientWidth + 1; });
+      a.classList.toggle("tight", over);
+    }
+  }
+  window.addEventListener("resize", fitButtons);
+  // Die Seite selbst rollt nie (iOS verschiebt sie sonst manchmal nach oben)
+  window.addEventListener("scroll", function () { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); });
 
   // Trennlinie ziehen
   var dragging = false;
@@ -895,11 +964,14 @@
     var lat = Number(p.get("lat")), lon = Number(p.get("lon")), z = Number(p.get("z"));
     if (!lat || !lon) return;
     pendingHash = p;
-    if (p.get("art") === "luftbild") { state.kind = "l"; el.kK.setAttribute("aria-pressed", "false"); el.kL.setAttribute("aria-pressed", "true"); }
-    if (p.get("vergleich")) setMode("vergl");
+    state.kind = p.get("art") === "luftbild" ? "l" : "k";
+    el.kK.setAttribute("aria-pressed", String(state.kind === "k")); el.kL.setAttribute("aria-pressed", String(state.kind === "l"));
+    if (p.get("vergleich")) setMode("vergl"); else if (state.mode === "vergl") setMode("reise");
     mapA.jumpTo({ center: [lon, lat], zoom: z || 16 });
     loadYears(lon, lat);
   }
+  // Ein neuer Link im gleichen Fenster (nur die Angaben nach # ändern sich)
+  window.addEventListener("hashchange", function () { if (mapA._zrReady) restoreFromHash(); });
   function useHashSelection() {
     var p = pendingHash; pendingHash = null;
     var list = state.lists[state.kind];
@@ -917,6 +989,7 @@
 
   /* ---------- Sprache anwenden ---------- */
   function applyLang() {
+    setTimeout(function () { fitButtons(); }, 0);
     document.documentElement.lang = LANG;
     document.title = T.title;
     var md = document.querySelector('meta[name="description"]'); if (md) md.setAttribute("content", T.desc);

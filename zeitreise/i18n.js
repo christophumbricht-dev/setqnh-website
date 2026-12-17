@@ -23,6 +23,7 @@ window.ZR_TEXT = {
     map_ta: "Siegfriedkarte\nAusgabe", map_lk: "Landeskarte\nAusgabe", map_topo: "Topogr. Karte\nAusgabe", map_today: "Landeskarte\naktuell",
     photo_bw: "Einzelfoto s/w\nvom {d}", photo_rgb: "Einzelfoto farbig\nvom {d}", photoFail: "Dieses Einzelfoto konnte nicht geladen werden.",
     discover: "Entdecken", surprise: "Überrasch mich", discoverLead: "Orte, an denen sich viel verändert hat. Ein Tipp, und Sie sehen damals neben heute.", cats: { gletscher: "Gletscher", stausee: "Stauseen", bergsturz: "Bergstürze", stadt: "Städte wachsen", fliegerei: "Fliegerei", anderes: "Und sonst" },
+    pickTitle: "Jahr wählen", pickLeft: "Linkes Bild: Jahr wählen", pickRight: "Rechtes Bild: Jahr wählen",
     here: "Sie sind hier:", myPos: "Ihr Standort",
     loading: "Jahre werden geladen …", yearsFail: "Die Jahre konnten nicht geladen werden. Bitte später nochmals versuchen.",
     noMaps: "Für diesen Ort gibt es hier keine alten Karten.", noAir: "Für diesen Ort gibt es hier keine Luftbilder.",
@@ -41,7 +42,7 @@ window.ZR_TEXT = {
       "<p><b>Welche Jahre?</b> Wir zeigen nur Jahre, in denen an diesem Ort wirklich geflogen oder eine neue Karte gedruckt wurde. Bei Luftbildern steht das Flugjahr, bei Karten das Jahr der Ausgabe. Dazu kommen Einzelfotos aus dem Luftbildarchiv von swisstopo (LUBIS), mit dem genauen Flugtag. Sie erscheinen, wenn es für ein Jahr kein ganzes Luftbild gibt.</p>" +
       "<p><b>Quellen:</b> Karten und Luftbilder, Adresssuche: Bundesamt für Landestopografie swisstopo. Mehr Ebenen gibt es auf <a href=\"https://map.geo.admin.ch\" target=\"_blank\" rel=\"noopener\">map.geo.admin.ch</a>.</p>" +
       "<p><b>Datenschutz:</b> keine Cookies, keine Werbung, kein Tracking. Die Adresse, Ihr Standort und die Kartenbilder gehen direkt an die Server des Bundes (geo.admin.ch), nicht an uns. Damit es schneller geht, speichert Ihr Browser Kartenbilder und Jahreslisten auf Ihrem Gerät.</p>" +
-      "<p>Ein Projekt der QNH GmbH (in Gründung), <a href=\"https://setqnh.ch\">setqnh.ch</a>.</p>"
+      "<p>Ein Projekt der QNH GmbH (in Gründung), <a href=\"https://setqnh.ch\">setqnh.ch</a>. Kein Angebot von swisstopo oder des Bundes. Die Daten stammen von swisstopo.</p>"
   },
   fr: {
     title: "Voyage dans le temps Suisse : votre rue autrefois et aujourd'hui",
@@ -65,6 +66,7 @@ window.ZR_TEXT = {
     map_ta: "Carte Siegfried\nédition", map_lk: "Carte nationale\nédition", map_topo: "Carte topogr.\nédition", map_today: "Carte nationale\nactuelle",
     photo_bw: "Cliché n/b\ndu {d}", photo_rgb: "Cliché couleur\ndu {d}", photoFail: "Cette photo n'a pas pu être chargée.",
     discover: "Découvrir", surprise: "Surprenez-moi", discoverLead: "Des lieux qui ont beaucoup changé. Un clic, et vous voyez autrefois à côté d'aujourd'hui.", cats: { gletscher: "Glaciers", stausee: "Lacs de barrage", bergsturz: "Éboulements", stadt: "Villes qui grandissent", fliegerei: "Aviation", anderes: "Et encore" },
+    pickTitle: "Choisir l'année", pickLeft: "Image de gauche : choisir l'année", pickRight: "Image de droite : choisir l'année",
     here: "Vous êtes ici :", myPos: "Votre position",
     loading: "Chargement des années …", yearsFail: "Les années n'ont pas pu être chargées. Veuillez réessayer plus tard.",
     noMaps: "Il n'y a pas de cartes anciennes pour ce lieu.", noAir: "Il n'y a pas de photos aériennes pour ce lieu.",
@@ -83,7 +85,7 @@ window.ZR_TEXT = {
       "<p><b>Quelles années ?</b> Seulement les années où un vol a vraiment eu lieu à cet endroit ou où une nouvelle carte a été imprimée. Pour les photos, l'année de vol, pour les cartes, l'année d'édition. S'y ajoutent des photos isolées des archives aériennes de swisstopo (LUBIS), avec la date exacte du vol, pour les années sans photo aérienne complète.</p>" +
       "<p><b>Sources :</b> cartes, photos aériennes et recherche d'adresses : Office fédéral de topographie swisstopo. Plus de couches sur <a href=\"https://map.geo.admin.ch\" target=\"_blank\" rel=\"noopener\">map.geo.admin.ch</a>.</p>" +
       "<p><b>Protection des données :</b> pas de cookies, pas de publicité, pas de suivi. L'adresse, votre position et les images vont directement aux serveurs de la Confédération (geo.admin.ch), pas chez nous. Pour aller plus vite, votre navigateur garde des images et des listes d'années sur votre appareil.</p>" +
-      "<p>Un projet de QNH GmbH (en cours de fondation), <a href=\"https://setqnh.ch\">setqnh.ch</a>.</p>"
+      "<p>Un projet de QNH GmbH (en cours de fondation), <a href=\"https://setqnh.ch\">setqnh.ch</a>. Ce n'est pas un service de swisstopo ni de la Confédération. Les données proviennent de swisstopo.</p>"
   },
   it: {
     title: "Viaggio nel tempo Svizzera: la tua via ieri e oggi",
@@ -107,6 +109,7 @@ window.ZR_TEXT = {
     map_ta: "Carta Siegfried\nedizione", map_lk: "Carta nazionale\nedizione", map_topo: "Carta topogr.\nedizione", map_today: "Carta nazionale\nattuale",
     photo_bw: "Scatto b/n\ndel {d}", photo_rgb: "Scatto a colori\ndel {d}", photoFail: "Non è stato possibile caricare questa foto.",
     discover: "Scopri", surprise: "Sorprendimi", discoverLead: "Luoghi che sono cambiati molto. Un tocco, e vede allora accanto a oggi.", cats: { gletscher: "Ghiacciai", stausee: "Laghi artificiali", bergsturz: "Frane", stadt: "Città che crescono", fliegerei: "Aviazione", anderes: "E ancora" },
+    pickTitle: "Scegli l'anno", pickLeft: "Immagine a sinistra: scegli l'anno", pickRight: "Immagine a destra: scegli l'anno",
     here: "Lei si trova qui:", myPos: "La sua posizione",
     loading: "Caricamento degli anni …", yearsFail: "Non è stato possibile caricare gli anni. Riprovi più tardi.",
     noMaps: "Per questo luogo non ci sono carte storiche.", noAir: "Per questo luogo non ci sono foto aeree.",
@@ -125,6 +128,6 @@ window.ZR_TEXT = {
       "<p><b>Quali anni?</b> Solo gli anni in cui in questo luogo c'è stato davvero un volo o è stata stampata una nuova carta. Per le foto l'anno di volo, per le carte l'anno di edizione. Si aggiungono foto singole dall'archivio aereo di swisstopo (LUBIS), con la data esatta del volo, per gli anni senza foto aerea completa.</p>" +
       "<p><b>Fonti:</b> carte, foto aeree e ricerca indirizzi: Ufficio federale di topografia swisstopo. Altri livelli su <a href=\"https://map.geo.admin.ch\" target=\"_blank\" rel=\"noopener\">map.geo.admin.ch</a>.</p>" +
       "<p><b>Protezione dei dati:</b> niente cookie, niente pubblicità, nessun tracciamento. L'indirizzo, la sua posizione e le immagini vanno direttamente ai server della Confederazione (geo.admin.ch), non a noi. Per essere più veloce, il suo browser conserva immagini e liste di anni sul suo dispositivo.</p>" +
-      "<p>Un progetto di QNH GmbH (in fondazione), <a href=\"https://setqnh.ch\">setqnh.ch</a>.</p>"
+      "<p>Un progetto di QNH GmbH (in fondazione), <a href=\"https://setqnh.ch\">setqnh.ch</a>. Non è un servizio di swisstopo né della Confederazione. I dati provengono da swisstopo.</p>"
   }
 };
