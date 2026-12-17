@@ -24,6 +24,7 @@ p { margin: 0; color: var(--muted); }
 .login a { display: inline-block; margin-top: 14px; background: var(--accent); color: #fff; text-decoration: none; font-size: 15px; padding: 8px 16px; border-radius: 6px; }
 .login a:hover, .login a:focus-visible { filter: brightness(1.1); }
 .login a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.login + .login { margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -31,6 +32,11 @@ p { margin: 0; color: var(--muted); }
   <img src="/assets/qnh-symbol.svg" alt="">
   <h1>QNH</h1>
   <p>Hier entsteht etwas. Bald mehr.</p>
+  <section class="login" aria-labelledby="zeit-h">
+    <h2 id="zeit-h">Zeitreise Schweiz</h2>
+    <p>Ihre Strasse früher und heute: alte Landeskarten und Luftbilder für jeden Ort der Schweiz.</p>
+    <a href="/zeitreise/">Öffnen →</a>
+  </section>
   <section class="login" aria-labelledby="login-h">
     <h2 id="login-h">Briefing</h2>
     <p>Interner Bereich. Anmeldung mit einem Code per E-Mail.</p>

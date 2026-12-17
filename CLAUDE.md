@@ -22,3 +22,8 @@ Christoph asked to hide the site until the GmbH is founded. `main` serves a plac
   https://setqnh-briefing.pages.dev/ (Cloudflare Access, e-mail code). The full site in `volle-website` does not have it
   yet — add it to `build.mjs` before going live. Tool source: `C:\QNH\01_Firma\briefing`.
 - SecondSeat: link and privacy policy once it is released. Downwind: App Store link from January 2027.
+
+## Zeitreise Schweiz (seit 17.12.2026)
+
+- `zeitreise/` is a copy of `C:\QNH\02_Apps\Zeitreise-Web\site` (source of truth there, owner chat «Zeitreise-Web»). Do not edit here; re-copy with `robocopy ... /MIR` (see that project's README).
+- The placeholder (index.html and 404.html) has a second box «Zeitreise Schweiz» linking to `/zeitreise/`.
