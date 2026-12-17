@@ -66,6 +66,47 @@
   function tileUrl(e) {
     return WMTS.replace("{layer}", e.layer).replace("{time}", e.time).replace("{ext}", e.ext);
   }
+  // Für die Karte: Luftbilder laufen über «zrt://», damit fehlende Kacheln ersetzt werden können (siehe unten)
+  function mapTileUrl(e) {
+    var u = tileUrl(e);
+    return e.layer === "ch.swisstopo.swissimage-product" ? u.replace("https://", "zrt://") : u;
+  }
+
+  // swisstopo liefert bei manchen Schwarzweiss-Jahrgängen in einzelnen Zoomstufen einen Fehler (HTTP 501) statt eines Bildes.
+  // Dann nehmen wir die gröbere Kachel darüber (bis drei Stufen) und vergrössern den passenden Viertel. So bleibt kein Loch.
+  function fetchTile(url, signal) {
+    return fetch(url, { signal: signal }).then(function (r) {
+      if (r.ok) return r.arrayBuffer();
+      var err = new Error("HTTP " + r.status); err.status = r.status; throw err;
+    });
+  }
+  function parentTile(url, signal, depth) {
+    var m = /\/(\d+)\/(\d+)\/(\d+)\.(jpeg|png)$/.exec(url);
+    if (!m || depth > 3 || Number(m[1]) < 9) return Promise.reject(new Error("kein Ersatz"));
+    var z = Number(m[1]), x = Number(m[2]), y = Number(m[3]);
+    var up = url.replace(/\/\d+\/\d+\/\d+\.(jpeg|png)$/, "/" + (z - 1) + "/" + (x >> 1) + "/" + (y >> 1) + "." + m[4]);
+    return fetchTile(up, signal).catch(function (e) {
+      if (e.status !== 501) throw e;
+      return parentTile(up, signal, depth + 1).then(function (buf) { return buf; });
+    }).then(function (buf) {
+      return createImageBitmap(new Blob([buf])).then(function (bmp) {
+        var c = document.createElement("canvas"); c.width = 256; c.height = 256;
+        var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+        var h = bmp.width / 2;
+        g.drawImage(bmp, (x & 1) * h, (y & 1) * h, h, h, 0, 0, 256, 256);
+        return new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.9); });
+      }).then(function (blob) { return blob.arrayBuffer(); });
+    });
+  }
+  if (maplibregl.addProtocol) {
+    maplibregl.addProtocol("zrt", function (params, abort) {
+      var url = params.url.replace("zrt://", "https://");
+      return fetchTile(url, abort && abort.signal).catch(function (e) {
+        if (e.status !== 501) throw e;
+        return parentTile(url, abort && abort.signal, 1);
+      }).then(function (buf) { return { data: buf }; });
+    });
+  }
 
   function baseStyle() {
     return { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#EEF5FC" } }] };
@@ -100,7 +141,7 @@
     var id = "y" + (++seq);
     pool[k] = id;
     if (e.src === "lubis") { lubisDraw(map, id, e); return id; }
-    map.addSource(id, { type: "raster", tiles: [tileUrl(e)], tileSize: 256, minzoom: 0, maxzoom: e.maxz });
+    map.addSource(id, { type: "raster", tiles: [maplibregl.addProtocol ? mapTileUrl(e) : tileUrl(e)], tileSize: 256, minzoom: 0, maxzoom: e.maxz });
     map.addLayer({ id: id, type: "raster", source: id, layout: { visibility: map._moving ? "none" : "visible" }, paint: {
       "raster-opacity": HIDDEN, "raster-opacity-transition": { duration: FADE, delay: 0 }, "raster-fade-duration": 0 } });
     return id;
