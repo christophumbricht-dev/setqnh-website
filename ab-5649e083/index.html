@@ -145,7 +145,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
 <header class="glass" id="top">
   <strong>Ausbildung</strong>
   <span class="lbl">PPL · Testkapitel</span>
-  <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tFlug">Flug</button><button id="tPost">De-Briefing</button></div>
+  <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tFlug">Flug</button><button id="tPost">Post-Briefing</button></div>
   <input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off">
 </header>
 
@@ -156,10 +156,10 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <div class="facts"><div class="fact"><small>Flugzeit</small><b>01:10</b></div><div class="fact"><small>Landungen</small><b>4</b></div><div class="fact"><small>Ziel</small><b>Bern LSZB</b></div></div>
 
     <div class="carry">
-      <span class="lbl" style="color:var(--warn-ink,#6E4508)">Aus dem letzten Debriefing</span>
+      <span class="lbl" style="color:var(--warn-ink,#6E4508)">Aus dem letzten Post-Briefing</span>
       <b>Diesmal besonders üben</b>
       <div class="tags" id="carryTags"></div>
-      <span class="note">Beispiel: so käme der Pfeil aus dem Debriefing von 7.1 an den Anfang von Flug 7.2.</span>
+      <span class="note">Beispiel: so käme der Pfeil aus dem Post-Briefing von 7.1 an den Anfang von Flug 7.2.</span>
     </div>
 
     <div class="bgrid">
@@ -222,7 +222,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
         <label class="ck"><input type="checkbox" id="sOther"> Anderen Flug blass zeigen</label>
         <label class="ck"><input type="checkbox" id="sPlan"> Geplante Strecke (gestrichelt)</label>
         <label class="ck"><input type="checkbox" id="sLabels"> Ortsnamen der Strecke</label>
-        <label class="ck"><input type="checkbox" id="sProb"> Marker Hauptproblem (De-Briefing)</label></div>
+        <label class="ck"><input type="checkbox" id="sProb"> Marker Hauptproblem (Post-Briefing)</label></div>
       <div class="row"><span>Flugzeug</span><div class="seg"><button data-plane="0.8">klein</button><button data-plane="1">mittel</button><button data-plane="1.4">gross</button></div></div>
       <div class="row"><span>Wiedergabe</span><div class="seg"><button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="120">120×</button></div></div>
       <button id="sReset" style="align-self:flex-start">Zurücksetzen</button>
@@ -232,7 +232,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <div class="attr" id="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
   </div>
   <aside class="glass" id="dbLeft">
-    <span class="lbl">De-Briefing · Flug 7.1</span>
+    <span class="lbl">Post-Briefing · Flug 7.1</span>
     <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
     <span class="step">1 · Zuerst der Schüler</span>
     <label class="note" for="dbSelf">Wie ist es gelaufen? Was ist dir aufgefallen?</label>
@@ -277,12 +277,12 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   </aside>
   <aside class="glass" id="dbRight">
     <h2>Themen über alle Flüge</h2>
-    <p class="note">Wie oft ein Thema im Debriefing vorkam. Das häufigste offene Thema kommt zuerst ins nächste Pre-Briefing.</p>
+    <p class="note">Wie oft ein Thema im Post-Briefing vorkam. Das häufigste offene Thema kommt zuerst ins nächste Pre-Briefing.</p>
     <div id="themes" style="display:flex;flex-direction:column;gap:6px"></div>
     <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
   <section class="glass" id="dbBottom">
-    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><button id="bFlugDone" class="primary">Zum De-Briefing</button></div>
+    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
     <span id="dbNow">lade Flug …</span>
     <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg>
     <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo">Aufzeichnung mit Downwind.</span><span class="lbl">Antippen im Profil springt dorthin.</span></div>
