@@ -1074,13 +1074,23 @@ function draw3d(){
       /* a flat disc lying on the airspace surface: on the wall it stands upright along the edge, on floor or ceiling it lies flat */
       const disc = R => { g.beginPath(); for (let k = 0; k <= 32; k++){ const t = k / 32 * Math.PI * 2, cs = Math.cos(t) * R, sn = Math.sin(t) * R;
         const q = c.ex !== undefined ? pr(c.x + c.ex*cs, c.y + c.ey*cs, z0 + sn) : pr(c.x + cs, c.y + sn, z0); k ? g.lineTo(...q) : g.moveTo(...q); } g.closePath(); };
-      if (discs){ disc(V.crossR); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = `rgb(${rgb})`; g.stroke();
-      disc(V.crossR * .4); g.fillStyle = `rgb(${rgb})`; g.fill(); continue; }
+      if (discs){ disc(V.crossR); g.fillStyle = "rgba(255,255,255,.62)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = `rgb(${rgb})`; g.stroke();
+      disc(V.crossR * .4); g.fillStyle = `rgba(${rgb},.75)`; g.fill(); continue; }
       const t = c.enter ? "ein" : "aus"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(t, x + 10, y - 8); g.fillStyle = `rgb(${rgb})`; g.fillText(t, x + 10, y - 8); } } };
-  crossDraw(true);
   const col = S.col === "auto" ? "#1673BD" : S.col;
   for (const run of runs){ g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.strokeStyle = "#fff"; g.lineWidth = 7; g.stroke(); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); }
+  /* the track pierces the disc: the disc is half transparent over the far part, the near part is drawn again on top */
+  crossDraw(true);
+  if (showAs && V.cross) for (const c of V.cross){
+    const n = c.ex !== undefined ? [-c.ey, c.ex] : null, side = q => n ? (q.x - c.x)*n[0] + (q.y - c.y)*n[1] : q.alt - c.alt;
+    const near = n ? Math.sign(-(sa*n[0] + ca*n[1])) : 1, P = V.P3;
+    for (const [from, step] of [[c.idx - 1, -1], [c.idx, 1]]){
+      if (!P[from] || Math.sign(side(P[from])) !== near) continue;
+      const pts = [[c.x, c.y, c.alt]]; let j = from, k = 0;
+      while (P[j] && k < 6){ pts.push([P[j].x, P[j].y, P[j].alt]); if (Math.hypot(P[j].x - c.x, P[j].y - c.y) > V.crossR * 1.6) break; j += step; k++; }
+      g.beginPath(); pts.forEach(([x, y, a], i) => { const q = pr(x, y, zf(a)); i ? g.lineTo(...q) : g.moveTo(...q); });
+      g.strokeStyle = col; g.lineWidth = 4; g.stroke(); } }
   const dot = (p, c) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); g.fillStyle = c; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.stroke(); };
   asPass(true);
   /* labels: one per airspace name, no overlaps; the one the aircraft is in comes first */
