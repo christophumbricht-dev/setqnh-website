@@ -82,7 +82,7 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 .tl input[type=range]{flex:1;accent-color:#1673BD;height:28px}
 #dbPlay{width:44px;padding:0;font-size:16px}
 #dbNow{font:500 13px var(--f-mono);color:var(--muted);white-space:nowrap}
-#dbSvg{display:block;width:100%;height:84px;background:var(--soft);border-radius:8px}
+#dbSvg{display:block;width:100%;height:84px;margin-bottom:6px;background:var(--soft);border-radius:8px}
 #dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
@@ -107,7 +107,26 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 #prof{position:relative;cursor:ew-resize;touch-action:none}
 #pLine{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#A86B12;pointer-events:none}
 #pKnob{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #A86B12;box-shadow:var(--shadow);pointer-events:none}
+#pThumb,#v3Thumb{position:absolute;bottom:-7px;width:26px;height:14px;margin-left:-13px;border-radius:7px;background:#A86B12;border:2px solid #fff;box-shadow:var(--shadow);pointer-events:none}
 #pTip{position:absolute;top:4px;transform:translateX(-50%);font:500 11.5px var(--f-mono);background:var(--ink);color:#fff;padding:2px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#b3d{font:700 14px var(--f-display)}
+#selHint{top:150px;left:50%;transform:translateX(-50%);padding:8px 10px 8px 14px;z-index:6;display:flex;gap:10px;align-items:center;font-size:14px}
+#selHint button{min-height:32px;padding:3px 10px}
+#mapwrap.selecting{cursor:crosshair}
+#selBox{position:absolute;border:2px solid #A86B12;background:rgba(168,107,18,.12);border-radius:4px;pointer-events:none;z-index:3}
+#v3d{position:fixed;top:94px;left:16px;right:16px;bottom:16px;z-index:8;display:flex;flex-direction:column;padding:12px 14px;gap:8px}
+#v3d .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#v3d .bar h2{font-size:24px;margin-right:auto}
+#v3d canvas{flex:1;min-height:0;width:100%;border-radius:10px;background:#E9EEF3;cursor:grab;touch-action:none}
+#v3d canvas:active{cursor:grabbing}
+#v3d input[type=range]{accent-color:#1673BD}
+#v3prof{position:relative;flex:1;min-width:160px;cursor:ew-resize;touch-action:none}
+#v3svg{display:block;width:100%;height:60px;background:var(--soft);border-radius:8px;margin-bottom:6px}
+#v3Line{position:absolute;top:0;bottom:6px;width:2px;margin-left:-1px;background:#A86B12;pointer-events:none}
+#v3Knob{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid #A86B12;pointer-events:none}
+#v3now{font:500 13px var(--f-mono);color:var(--muted)}
+#v3now b{color:var(--ink)}
+@media (max-width:1000px){#v3d{top:0;left:0;right:0;bottom:0;border-radius:0}#selHint{top:12px}}
 .mainprob{padding:10px 12px;border-radius:10px;background:#FBECEA;border-left:4px solid var(--bad)}
 .mainprob b{display:block;color:var(--bad)}
 @media (max-width:1000px){
@@ -233,7 +252,9 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="b3d" title="Ausschnitt in 3D: Rechteck um einen Teil des Flugs ziehen">3D</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass" id="selHint" hidden>Rechteck um den Teil des Flugs ziehen <button id="selCancel">Abbrechen</button></div>
+    <div id="selBox" hidden></div>
     <div class="glass" id="setBox" hidden>
       <div class="brow"><h3>Einstellungen</h3><button id="setClose" title="Schliessen" style="min-height:32px;padding:2px 10px">✕</button></div>
       <label class="ck"><input type="checkbox" id="sGrey"> Landeskarte grau</label>
@@ -291,10 +312,18 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <div id="themes" style="display:flex;flex-direction:column;gap:6px"></div>
     <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
+  <section class="glass" id="v3d" hidden>
+    <div class="bar"><h2 id="v3title">3D-Ansicht</h2>
+      <label class="lbl" for="v3ex">Überhöhung <b id="v3exv">3×</b></label><input type="range" id="v3ex" min="1" max="6" step="0.5" value="3" style="width:110px">
+      <button id="v3reset">Ansicht zurück</button><button id="v3close" class="primary">Schliessen</button></div>
+    <canvas id="v3c"></canvas>
+    <div class="bar"><button id="v3play" title="Abspielen" style="width:44px;padding:0">▶</button><div id="v3prof" role="slider" tabindex="0" aria-label="Position im Ausschnitt, Höhenprofil"><svg id="v3svg" viewBox="0 0 900 60" preserveAspectRatio="none" aria-hidden="true"></svg><div id="v3Line"></div><div id="v3Knob"></div><div id="v3Thumb"></div></div><span id="v3now"></span></div>
+    <p class="note" id="v3info"></p>
+  </section>
   <section class="glass" id="dbBottom">
     <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" hidden aria-hidden="true"><span style="flex:1"></span><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
     <span id="dbNow">lade Flug …</span>
-    <div id="prof" role="slider" tabindex="0" aria-label="Position im Flug, Höhenprofil"><svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pLine"></div><div id="pKnob"></div><div id="pTip"></div></div>
+    <div id="prof" role="slider" tabindex="0" aria-label="Position im Flug, Höhenprofil"><svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pLine"></div><div id="pKnob"></div><div id="pThumb"></div><div id="pTip"></div></div>
     <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo"></span></div>
   </section>
 </section>
@@ -459,7 +488,7 @@ function profile(){
   $("dbSvg").innerHTML = `<polyline points="${pg}" fill="none" stroke="#1673BD" stroke-width="1.4" vector-effect="non-scaling-stroke"/><polyline points="${pa}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
   const pc = pts[Math.min(idx, pts.length-1)], xp = pc[0] / T * 100, yp = ya(pc[3]) / 80 * 100;
   $("pLine").style.left = $("pKnob").style.left = $("pTip").style.left = `clamp(48px, ${xp}%, calc(100% - 48px))`;
-  $("pLine").style.left = $("pKnob").style.left = xp + "%"; $("pKnob").style.top = yp + "%";
+  $("pLine").style.left = $("pKnob").style.left = $("pThumb").style.left = xp + "%"; $("pKnob").style.top = yp + "%";
   $("pTip").style.top = yp < 45 ? "auto" : "4px"; $("pTip").style.bottom = yp < 45 ? "4px" : "auto";
   $("pTip").textContent = `${hm(TR[cur].start, pc[0]).slice(0, 5)} · ${pc[3]} ft`;
 }
@@ -562,12 +591,14 @@ let drag = null;
 const ptrs = new Map(); let pinch = null;
 const rel = e => { const r = wrap.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
 wrap.addEventListener("pointerdown", e => {
-  if (e.target.closest("button, #setBox")) return;
+  if (e.target.closest("button, #setBox, #selHint")) return;
+  if (selecting){ const p = rel(e); sel = {x0:p.x, y0:p.y, x1:p.x, y1:p.y}; wrap.setPointerCapture(e.pointerId); drawSel(); return; }
   ptrs.set(e.pointerId, rel(e)); wrap.setPointerCapture(e.pointerId);
   if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:Z}; drag = null; unfollow(); }
   else if (ptrs.size === 1){ drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; }
 });
 wrap.addEventListener("pointermove", e => {
+  if (selecting && sel){ const p = rel(e); sel.x1 = p.x; sel.y1 = p.y; drawSel(); return; }
   if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, rel(e));
   if (pinch && ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch.d > 10) zoomAt(pinch.z + Math.log2(d / pinch.d), (a.x + b.x)/2, (a.y + b.y)/2); return; }
@@ -575,13 +606,137 @@ wrap.addEventListener("pointermove", e => {
   if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) unfollow();
   center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); drawTiles();
 });
-const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
+const up = e => { if (selecting && sel){ finishSel(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
   else if (ptrs.size === 1){ const [id] = ptrs.keys(); drag = null; } };
 wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
 wrap.addEventListener("dblclick", e => { if (e.target.closest("button, #setBox")) return; const p = rel(e); zoomAt(Math.round(Z) + 1, p.x, p.y); });
 wrap.addEventListener("wheel", e => { if (e.target.closest("#setBox")) return; e.preventDefault(); const p = rel(e);
   zoomAt(Z - e.deltaY * (e.ctrlKey ? 0.01 : 0.002), p.x, p.y); }, {passive:false});
 let rsz; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (view !== "pre" && !follow) fit(); drawTiles(); }, 150); });
+/* ---------- 3D view of a part of the flight ---------- */
+let selecting = false, sel = null, V = null;
+function drawSel(){ const b = $("selBox"); if (!sel){ b.hidden = true; return; }
+  b.hidden = false; b.style.left = Math.min(sel.x0, sel.x1) + "px"; b.style.top = Math.min(sel.y0, sel.y1) + "px";
+  b.style.width = Math.abs(sel.x1 - sel.x0) + "px"; b.style.height = Math.abs(sel.y1 - sel.y0) + "px"; }
+function selMode(on){ selecting = on; sel = null; drawSel(); $("selHint").hidden = !on; wrap.classList.toggle("selecting", on); $("b3d").classList.toggle("on", on); }
+$("b3d").onclick = () => { if (!TR) return; stop(); selMode(!selecting); };
+$("selCancel").onclick = () => selMode(false);
+function finishSel(){
+  const W = wrap.clientWidth, H = wrap.clientHeight, c = px(center.lat, center.lon, Z), s0 = sel; selMode(false);
+  if (Math.abs(s0.x1 - s0.x0) < 12 || Math.abs(s0.y1 - s0.y0) < 12) return;
+  const a = ll(c.x - W/2 + Math.min(s0.x0, s0.x1), c.y - H/2 + Math.min(s0.y0, s0.y1), Z), b = ll(c.x - W/2 + Math.max(s0.x0, s0.x1), c.y - H/2 + Math.max(s0.y0, s0.y1), Z);
+  const box = {n:a.lat, s:b.lat, w:a.lon, e:b.lon}, inb = p => p[1] <= box.n && p[1] >= box.s && p[2] >= box.w && p[2] <= box.e;
+  let k = view === "post" ? null : cur, pts = [];
+  for (const kk of (k ? [k] : ["hin", "rueck"])) TR[kk].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:kk}); });
+  if (!pts.length && k){ const o = k === "hin" ? "rueck" : "hin"; TR[o].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:o}); }); }
+  if (pts.length < 3){ alert("In diesem Rechteck liegt kein Stück vom Flug."); return; }
+  open3d(box, pts);
+}
+/* Swiss LV95 from WGS84 (swisstopo approximation, about 1 m) for the terrain height service */
+function lv95(lat, lon){ const f = (lat*3600 - 169028.66)/10000, l = (lon*3600 - 26782.5)/10000;
+  return {e:2600072.37 + 211455.93*l - 10938.51*l*f - 0.36*l*f*f - 44.54*l**3, n:1200147.07 + 308807.95*f + 3745.25*l*l + 76.63*f*f - 194.56*l*l*f + 119.79*f**3}; }
+async function terrainFt(box){
+  const spots = [[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]].map(([u, v]) => lv95(box.s + (box.n - box.s)*v, box.w + (box.e - box.w)*u));
+  const hs = await Promise.all(spots.map(q => fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${q.e.toFixed(1)}&northing=${q.n.toFixed(1)}&sr=2056`).then(r => r.json()).then(j => +j.height).catch(() => NaN)));
+  const ok = hs.filter(h => isFinite(h)).sort((a, b) => a - b); return ok.length ? ok[ok.length >> 1] / 0.3048 : null;
+}
+function open3d(box, pts){
+  const tz = Math.max(8, Math.min(LAYERS[layer].max, 16)), lat0 = (box.n + box.s)/2;
+  let fitZ = tz; for (; fitZ > 8; fitZ--){ const a = px(box.n, box.w, fitZ), b = px(box.s, box.e, fitZ); if (Math.max(b.x - a.x, b.y - a.y) <= 1400) break; }
+  const z = Math.min(fitZ, LAYERS[layer].max), A = px(box.n, box.w, z), B = px(box.s, box.e, z), m0 = {x:(A.x + B.x)/2, y:(A.y + B.y)/2};
+  const mpp = 156543.03 * Math.cos(lat0*Math.PI/180) / 2 ** z;
+  const P3 = pts.map(o => { const q = px(o.p[1], o.p[2], z); return {x:(q.x - m0.x)*mpp, y:-(q.y - m0.y)*mpp, alt:o.p[3], t:o.p[0], gs:o.p[4], i:o.i, k:o.k}; });
+  const minA = Math.min(...P3.map(p => p.alt)), maxA = Math.max(...P3.map(p => p.alt));
+  const imgs = [];
+  for (let tx = Math.floor(A.x/256); tx <= Math.floor(B.x/256); tx++) for (let ty = Math.floor(A.y/256); ty <= Math.floor(B.y/256); ty++){
+    const im = new Image(); im.onload = () => draw3d(); im.src = LAYERS[layer].url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty); imgs.push({im, ox:tx*256 - m0.x, oy:ty*256 - m0.y}); }
+  V = {box, P3, A, B, m0, mpp, imgs, ground:minA - 30, gNote:"", minA, maxA, az:-0.5, tilt:0.6, zoom:1, ex:+$("v3ex").value, pos:0, play:null, grey:layer === "lk" && S.grey};
+  const k0 = P3[0].k, t0 = TR[k0].start;
+  $("v3title").textContent = `3D-Ansicht · ${k0 === "hin" ? "Hinflug" : "Rückflug"} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
+  { const lo = minA, hi = Math.max(maxA, minA + 1), T0 = P3[0].t, T1 = Math.max(P3[P3.length-1].t, T0 + 1);
+    V.px = P3.map(p => (p.t - T0) / (T1 - T0) * 100);
+    $("v3svg").innerHTML = `<polyline points="${P3.map((p, i) => (V.px[i]*9).toFixed(1) + "," + (56 - (p.alt - lo) / (hi - lo) * 50).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
+  $("v3info").textContent = `${P3.length} Punkte im Ausschnitt, ${minA} bis ${maxA} ft. Ziehen dreht und kippt, Mausrad oder zwei Finger zoomen. Höhe überhöht dargestellt.`;
+  $("v3d").hidden = false; v3pos(0);
+  terrainFt(box).then(g => { if (!V) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; draw3d(); v3pos(V.pos); });
+}
+function draw3d(){
+  if (!V) return; const cv = $("v3c"), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
+  cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const bw = (V.B.x - V.A.x)*V.mpp, bh = (V.B.y - V.A.y)*V.mpp, top = (V.maxA - V.ground)*0.3048*V.ex;
+  const s = 0.78 * Math.min(W, H) / Math.max(bw, bh, top*0.8) * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
+  const CX = W/2, CY = H/2 + top*s*ct*0.45;
+  const pr = (x, y, zm) => [CX + s*(x*ca - y*sa), CY - s*(zm*ct + (x*sa + y*ca)*st)];
+  const zf = a => (a - V.ground)*0.3048*V.ex;
+  /* ground: map tiles, mapped with the same projection (exact for this parallel view) */
+  const k = s*V.mpp; g.save();
+  const c4 = [[-bw/2, bh/2], [bw/2, bh/2], [bw/2, -bh/2], [-bw/2, -bh/2]].map(([x, y]) => pr(x, y, 0));
+  g.beginPath(); c4.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.clip();
+  if (V.grey) g.filter = "grayscale(1) contrast(.9) brightness(1.08)";
+  for (const t of V.imgs){ if (!t.im.complete || !t.im.naturalWidth) continue;
+    const X0 = CX + k*(t.ox*ca + t.oy*sa), Y0 = CY - k*st*(t.ox*sa - t.oy*ca);
+    g.setTransform(dpr*k*ca, dpr*(-k*st*sa), dpr*k*sa, dpr*(k*st*ca), dpr*X0, dpr*Y0); g.drawImage(t.im, 0, 0, 256, 256); }
+  g.restore(); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.strokeStyle = "rgba(18,36,61,.5)"; g.lineWidth = 1; g.beginPath(); c4.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
+  /* altitude scale at the nearest corner */
+  const near = c4.reduce((m, q, i) => q[1] > c4[m][1] ? i : m, 0), cc = [[-bw/2, bh/2], [bw/2, bh/2], [bw/2, -bh/2], [-bw/2, -bh/2]][(near + 1) % 4];
+  const step = V.maxA - V.ground > 2500 ? 1000 : 500; g.font = "500 11px 'IBM Plex Mono',monospace";
+  const [bx, by] = pr(cc[0], cc[1], 0), [tx_, ty_] = pr(cc[0], cc[1], zf(Math.ceil(V.maxA/step)*step));
+  g.strokeStyle = "rgba(18,36,61,.6)"; g.beginPath(); g.moveTo(bx, by); g.lineTo(tx_, ty_); g.stroke();
+  for (let a = Math.ceil(V.ground/step)*step; a <= Math.ceil(V.maxA/step)*step; a += step){ const [x, y] = pr(cc[0], cc[1], zf(a));
+    g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.stroke(); g.fillStyle = "#12243D"; g.fillText(a + " ft", x + 7, y + 4); }
+  /* shadow, drop lines, track */
+  const runs = []; let r = [];
+  V.P3.forEach((p, i) => { if (i && (p.i !== V.P3[i-1].i + 1 || p.k !== V.P3[i-1].k)){ runs.push(r); r = []; } r.push(p); }); runs.push(r);
+  g.lineCap = g.lineJoin = "round";
+  for (const run of runs){ g.strokeStyle = "rgba(18,36,61,.28)"; g.lineWidth = 3; g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, 0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  g.strokeStyle = "rgba(18,36,61,.22)"; g.lineWidth = 1; const every = Math.max(1, Math.round(V.P3.length / 60));
+  V.P3.forEach((p, i) => { if (i % every) return; const [x0, y0] = pr(p.x, p.y, 0), [x1, y1] = pr(p.x, p.y, zf(p.alt)); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
+  const col = S.col === "auto" ? "#1673BD" : S.col;
+  for (const run of runs){ g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.strokeStyle = "#fff"; g.lineWidth = 7; g.stroke(); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); }
+  const dot = (p, c) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); g.fillStyle = c; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.stroke(); };
+  dot(V.P3[0], "#2E7D4F"); dot(V.P3[V.P3.length - 1], "#B8362A");
+  const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
+    g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
+    g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
+  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + " · Norden", 10, H - 10);
+  /* north arrow */
+  const [nx0, ny0] = pr(0, 0, 0), [nx1, ny1] = pr(0, 60/s/1, 0), ang = Math.atan2(nx1 - nx0, -(ny1 - ny0));
+  g.save(); g.translate(W - 34, 34); g.rotate(ang); g.fillStyle = "#12243D"; g.beginPath(); g.moveTo(0, -14); g.lineTo(7, 8); g.lineTo(0, 3); g.lineTo(-7, 8); g.closePath(); g.fill(); g.restore();
+  g.fillStyle = "#12243D"; g.font = "700 12px 'IBM Plex Sans',sans-serif"; g.fillText("N", W - 38, 62);
+}
+function v3pos(i){ if (!V) return; V.pos = Math.max(0, Math.min(V.P3.length - 1, i)); const p = V.P3[V.pos];
+  $("v3Line").style.left = $("v3Knob").style.left = $("v3Thumb").style.left = V.px[V.pos] + "%"; $("v3Knob").style.top = `calc(${V.py[V.pos]}% * 60 / 66)`;
+  const agl = Math.round(p.alt - V.ground);
+  $("v3now").innerHTML = `${hm(TR[p.k].start, p.t)} · <b>${p.alt}</b> ft · <b>${agl}</b> ft über Boden · <b>${p.gs}</b> kt`; draw3d(); }
+function v3stop(){ if (V && V.play){ clearInterval(V.play); V.play = null; } $("v3play").textContent = "▶"; }
+{ let sc = false; const pr3 = $("v3prof");
+  const to = e => { const r = pr3.getBoundingClientRect(), x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); let best = 0;
+    V.px.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(V.px[best] - x)) best = i; }); v3pos(best); };
+  pr3.addEventListener("pointerdown", e => { if (!V) return; v3stop(); sc = true; pr3.setPointerCapture(e.pointerId); to(e); });
+  pr3.addEventListener("pointermove", e => { if (sc && V) to(e); });
+  pr3.addEventListener("pointerup", () => sc = false);
+  pr3.addEventListener("keydown", e => { const k = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (k && V){ e.preventDefault(); v3stop(); v3pos(V.pos + k); } }); }
+$("v3play").onclick = () => { if (!V) return; if (V.play) return v3stop(); if (V.pos >= V.P3.length - 1) V.pos = 0;
+  $("v3play").textContent = "❚❚"; V.play = setInterval(() => { if (V.pos >= V.P3.length - 1) return v3stop(); v3pos(V.pos + 1); }, 60); };
+$("v3ex").oninput = e => { if (!V) return; V.ex = +e.target.value; $("v3exv").textContent = V.ex + "×"; draw3d(); };
+$("v3reset").onclick = () => { if (!V) return; Object.assign(V, {az:-0.5, tilt:0.6, zoom:1}); draw3d(); };
+$("v3close").onclick = () => { v3stop(); V = null; $("v3d").hidden = true; };
+{ const cv = $("v3c"), pp = new Map(); let d0 = null, rot = null;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pp.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pp.size === 2){ const [a, b] = [...pp.values()]; d0 = {d:Math.hypot(a.x - b.x, a.y - b.y), z:V.zoom}; rot = null; }
+    else rot = {x:e.clientX, y:e.clientY, az:V.az, tilt:V.tilt}; });
+  cv.addEventListener("pointermove", e => { if (!V || !pp.has(e.pointerId)) return; pp.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (d0 && pp.size === 2){ const [a, b] = [...pp.values()]; V.zoom = Math.max(.3, Math.min(8, d0.z * Math.hypot(a.x - b.x, a.y - b.y) / d0.d)); draw3d(); return; }
+    if (rot){ V.az = rot.az + (e.clientX - rot.x) * 0.008; V.tilt = Math.max(0.08, Math.min(Math.PI/2, rot.tilt + (e.clientY - rot.y) * 0.006)); draw3d(); } });
+  const end = e => { pp.delete(e.pointerId); if (pp.size < 2) d0 = null; if (!pp.size) rot = null; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  cv.addEventListener("wheel", e => { if (!V) return; e.preventDefault(); V.zoom = Math.max(.3, Math.min(8, V.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); draw3d(); }, {passive:false});
+  addEventListener("resize", () => draw3d());
+  addEventListener("keydown", e => { if (e.key === "Escape"){ if (selecting) selMode(false); else if (V) $("v3close").click(); } });
+}
 show(viewOf());
 </script>
 </body>
