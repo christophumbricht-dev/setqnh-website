@@ -60,9 +60,9 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 .mapbtn{right:16px;bottom:16px;display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
 .mapbtn button{width:40px;padding:0;font:500 18px var(--f-mono)}
 #dbLeft{top:94px;left:16px;width:min(860px,62vw);bottom:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
-body.v-flug .mapbtn{right:16px;bottom:228px;transform:translateY(-12px)}
+body.v-flug .mapbtn{right:16px;bottom:246px;transform:translateY(-12px)}
 #setBox{right:72px;bottom:16px;width:290px;padding:14px;z-index:5;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 120px);overflow:auto}
-body.v-flug #setBox{bottom:228px}
+body.v-flug #setBox{bottom:246px}
 #setBox .row{display:flex;flex-direction:column;gap:5px}
 #setBox .row > span{font:500 12px var(--f-mono);color:var(--muted)}
 #setBox input[type=range]{width:100%;accent-color:#1673BD}
@@ -77,15 +77,23 @@ body.v-flug #setBox{bottom:228px}
 body.v-post #layers{left:auto;right:16px;transform:none;top:94px}
 body.v-post .attr{top:auto;bottom:4px;right:72px}
 #layers button{min-height:34px;padding:5px 12px;font-size:13px;white-space:nowrap}
-#dbBottom{left:16px;right:16px;bottom:16px;height:196px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
+#dbBottom{left:16px;right:16px;bottom:16px;height:214px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .tl{display:flex;align-items:center;gap:12px}
 .tl input[type=range]{flex:1;accent-color:#1673BD;height:28px}
 #dbPlay{width:44px;padding:0;font-size:16px}
 #dbNow{font:500 13px var(--f-mono);color:var(--muted);white-space:nowrap}
-#dbSvg{display:block;width:100%;height:84px;margin-bottom:6px;background:var(--soft);border-radius:8px}
+#dbSvg{display:block;width:100%;height:76px;margin-bottom:6px;background:var(--soft);border-radius:8px}
 #dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
 #flights{flex-wrap:wrap}
+#spT{min-width:52px}
+#bProb{color:var(--bad);border-color:#EBC3BD}
+#toast{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:20;padding:10px 16px;font-size:14.5px;max-width:min(560px,92vw)}
+#revealRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+body:not(.reveal) #dbLeft .fi{display:none}
+body:not(.reveal) .pair{grid-template-columns:1fr}
+body:not(.reveal) .pair.head{display:none}
+body.reveal #revealRow{display:none}
 #bLoad{border-style:dashed;color:var(--accent-text)}
 #mapwrap.drop::after{content:"GPX hier ablegen";position:absolute;inset:12px;border:3px dashed var(--accent);border-radius:14px;background:rgba(228,243,254,.6);display:flex;align-items:center;justify-content:center;font:700 26px var(--f-display);color:var(--accent-text);z-index:7}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
@@ -109,7 +117,7 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 .next b{font:700 18px var(--f-display)}
 #prof{position:relative;cursor:ew-resize;touch-action:none}
 #pLine{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#A86B12;pointer-events:none}
-#pKnob{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #A86B12;box-shadow:var(--shadow);pointer-events:none}
+#pKnob{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;border:3px solid #A86B12;box-shadow:var(--shadow);pointer-events:none}
 #pThumb,#v3Thumb{position:absolute;bottom:-7px;width:26px;height:14px;margin-left:-13px;border-radius:7px;background:#A86B12;border:2px solid #fff;box-shadow:var(--shadow);pointer-events:none}
 #pTip{position:absolute;top:4px;transform:translateX(-50%);font:500 11.5px var(--f-mono);background:var(--ink);color:#fff;padding:2px 7px;border-radius:6px;white-space:nowrap;pointer-events:none}
 #b3d{font:700 14px var(--f-display)}
@@ -130,7 +138,7 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 #v3Knob{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid #A86B12;pointer-events:none}
 #v3now{font:500 13px var(--f-mono);color:var(--muted)}
 #v3now b{color:var(--ink)}
-@media (max-width:1000px){#v3d{top:0;left:0;right:0;bottom:0;border-radius:0}#selHint{top:12px}}
+@media (max-width:1000px){#v3d{top:0;left:0;right:0;bottom:0;border-radius:0}#selHint{top:12px}#v3in,#v3out,#v3d .lbl[for=v3ex]{display:none}#v3d .bar h2{font-size:19px;flex-basis:100%}#v3d .bar{gap:6px}#v3d .bar button{min-height:38px;padding:4px 10px}}
 .mainprob{padding:10px 12px;border-radius:10px;background:#FBECEA;border-left:4px solid var(--bad)}
 .mainprob b{display:block;color:var(--bad)}
 @media (max-width:1000px){
@@ -141,16 +149,27 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
  .sheet h2.big{font-size:34px}
  .bgrid{grid-template-columns:1fr}
  #post{position:static;display:flex;flex-direction:column}
- #mapwrap{position:relative;height:56vh}
+ #mapwrap{position:relative;height:46vh}
+ body.v-post #dbLeft{order:-1}
+ body.v-flug{overflow:hidden}
+ body.v-flug #post{position:fixed;left:0;right:0;bottom:0;top:var(--hh,58px)}
+ body.v-flug #mapwrap{height:auto;flex:1;min-height:0}
+ body.v-flug #dbBottom{margin:0;border-radius:14px 14px 0 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:6px}
+ body.v-flug .legend,#bFlugDone{display:none}
+ #flights{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+ #flights button{flex:none}
+ .seg button{min-height:40px}
+ #dbSvg{height:62px;margin-bottom:8px}
+ #toast{top:auto;bottom:24px}
  body .mapbtn,body.v-flug .mapbtn,body.v-post .mapbtn{bottom:12px;right:12px;transform:none}
  .attr{top:auto;bottom:4px;left:4px;right:auto}
- #dbNow{white-space:normal}
+ #dbNow{flex-basis:100%;overflow:hidden;text-overflow:ellipsis}
  #layers,body.v-post #layers{top:12px;left:50%;right:auto;transform:translateX(-50%)}
  body.v-post .attr{bottom:4px;left:4px;right:auto}
  #setBox,body.v-post #setBox,body.v-flug #setBox{right:64px;bottom:12px;top:auto}
  .pair{grid-template-columns:1fr}.pair.head{display:none}
  #dbLeft,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
- .tl{flex-wrap:wrap}
+ .tl{flex-wrap:wrap;gap:8px}
 }
 /* lesson content */
 .bblock ul,.bblock ol{margin:0;padding-left:22px;font-size:16px;line-height:1.5}
@@ -184,7 +203,7 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 .rl li.no{background:#FBECEA}.rl li.no b{color:var(--bad)}
 a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--accent);white-space:nowrap}a.guv:hover{background:var(--accent-soft)}
 .unsure{border-bottom:1px dotted var(--warn);color:var(--warn)}
-#overlay{position:absolute;inset:0;pointer-events:none}
+#overlay{position:absolute;inset:0;pointer-events:none;z-index:1}
 .theme{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:13.5px}
 .theme b{font:600 13px var(--f-mono);color:var(--accent-text)}
 </style>
@@ -247,11 +266,12 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease">Freigeben</button><span class="stamp" id="flStamp"></span></div>
       <span class="note" id="flHint">Am besten erst nach bestandenem Test.</span>
     </div>
-    <p class="note">Nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testversion: keine Ausbildungszeit, nichts wird gespeichert.</p>
+    <p class="note">Nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testversion: keine Ausbildungszeit. Eingaben werden nicht gespeichert, nur die Karten-Einstellungen bleiben in diesem Browser. Eigene GPX-Dateien bleiben im Browser. Karten, Geländehöhen und Lufträume lädt die Seite von geo.admin.ch (nur der Kartenausschnitt). Nur zur Nachbesprechung, nicht für die Navigation.</p>
     <div class="brow"><span class="note">Fragen klären, dann fliegen.</span><button class="primary go" id="bPreDone">Pre-Briefing fertig, zum Flug</button></div>
   </div>
 </main>
 
+<div class="glass" id="toast" hidden role="status"></div>
 <section id="post" hidden>
   <div id="mapwrap" class="grey">
     <div id="map"></div>
@@ -266,9 +286,8 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <div class="row"><span>Farbe der Flugspur</span><div class="sw" id="sCol"></div></div>
       <div class="row"><span>Auf der Karte zeigen</span>
         <label class="ck"><input type="checkbox" id="sOther"> Anderen Flug blass zeigen</label>
-        <label class="ck"><input type="checkbox" id="sPlan"> Geplante Strecke (gestrichelt)</label>
-        <label class="ck"><input type="checkbox" id="sLabels"> Ortsnamen der Strecke</label>
-        <label class="ck"><input type="checkbox" id="sProb"> Marker Hauptproblem (Post-Briefing)</label></div>
+        <label class="ck"><input type="checkbox" id="sPlan"> Geplante Strecke, vereinfacht (nicht die VAC-Route)</label>
+        <label class="ck"><input type="checkbox" id="sLabels"> Ortsnamen der Strecke</label></div>
       <div class="row"><span>Flugzeug</span><div class="seg"><button data-plane="0.8">klein</button><button data-plane="1">mittel</button><button data-plane="1.4">gross</button></div></div>
       <button id="sReset" style="align-self:flex-start">Zurücksetzen</button>
       <p class="note">Bleibt in diesem Browser.</p>
@@ -279,6 +298,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <aside class="glass" id="dbLeft">
     <span class="lbl">Post-Briefing · Flug 7.1</span>
     <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
+    <div id="revealRow"><span class="note">Zuerst selbst einschätzen. Danach zeigt die App das Feedback des Fluglehrers daneben.</span><button id="bReveal" class="primary">Fertig, Feedback Fluglehrer zeigen</button></div>
     <div class="pair head"><span>Schüler</span><span>Fluglehrer</span></div>
     <span class="step">1 · Ziele</span>
       <div class="pair"><div class="me"><b>Ziel 1</b> Selbständig navigieren<div class="seg gsel" data-goal="1"><button data-v="ok">erfüllt</button><button data-v="no">nicht erfüllt</button></div><input class="gc" placeholder="Kommentar zu Ziel 1" aria-label="Kommentar zu Ziel 1"></div><div class="fi no"><b>Nicht erreicht</b>siehe Bemerkung *</div></div>
@@ -307,14 +327,9 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <b>Flug 7.2: diesmal besonders üben</b>
       <div class="tags" id="nextTags"></div>
       <span class="note">Kommt als «Diesmal besonders üben» ins nächste Pre-Briefing.</span>
+      <input class="gc" id="myGoal" placeholder="Mein Ziel für Flug 7.2, in einem Satz" aria-label="Mein Ziel für Flug 7.2">
       <div class="rel"><input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off"><button id="bAck" class="primary">Gelesen</button></div><span class="stamp" id="ackStamp"></span>
     </div>
-  </aside>
-  <aside class="glass" id="dbRight">
-    <h2>Themen über alle Flüge</h2>
-    <p class="note">Wie oft ein Thema im Post-Briefing vorkam. Das häufigste offene Thema kommt zuerst ins nächste Pre-Briefing.</p>
-    <div id="themes" style="display:flex;flex-direction:column;gap:6px"></div>
-    <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
   <section class="glass" id="v3d" hidden>
     <div class="bar"><h2 id="v3title">3D-Ansicht</h2>
@@ -328,29 +343,28 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <p class="note" id="v3info"></p>
   </section>
   <section class="glass" id="dbBottom">
-    <div class="tl"><div class="seg" id="flights"><button data-k="hin" class="on">Hinflug LSZF–LSZB</button><button data-k="rueck">Rückflug LSZB–LSZF</button><button id="bLoad" title="GPX-Datei laden, zum Beispiel aus Downwind. Bleibt nur in diesem Browser.">+ Flug laden</button></div><input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" hidden aria-hidden="true"><span style="flex:1"></span><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
-    <span id="dbNow">lade Flug …</span>
+    <div class="tl"><div class="seg" id="flights"><button data-k="hin" class="on">Hinflug LSZF–LSZB</button><button data-k="rueck">Rückflug LSZB–LSZF</button><button id="bLoad" title="GPX-Datei laden, zum Beispiel aus Downwind. Bleibt nur in diesem Browser.">+ Flug laden</button></div><input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden><span style="flex:1"></span><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
+    <div class="tl"><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="spT" title="Tempo beim Abspielen umschalten">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button><button id="bProb" hidden title="Zur Stelle des Hauptproblems springen">Hauptproblem</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" hidden aria-hidden="true"><span id="dbNow">lade Flug …</span></div>
     <div id="prof" role="slider" tabindex="0" aria-label="Position im Flug, Höhenprofil"><svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pLine"></div><div id="pKnob"></div><div id="pThumb"></div><div id="pTip"></div></div>
-    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo"></span></div>
+    <div class="legend"><span class="lbl" style="color:var(--ink)">— GPS-Höhe, nicht Höhenmesser</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit, nicht Fahrt</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke, vereinfacht</span><span class="lbl" id="dbInfo"></span></div>
   </section>
 </section>
 
 <script>
 const $ = id => document.getElementById(id);
+const mnmx = (arr, f) => { let lo = Infinity, hi = -Infinity; for (const x of arr){ const v = f(x); if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; };
+let toastT; function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000); }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* arrow from the handwritten debriefing: next flight */
 const NEXT = ["ATIS", "Approach Briefing", "Descent Check", "Approach Check", "ATC"];
 $("carryTags").innerHTML = $("nextTags").innerHTML = NEXT.map(t => `<span class="tag">${esc(t)}</span>`).join("");
-/* themes from this debriefing (one flight so far) */
-const THEMES = [["Navigation in der CTR", 1], ["Trimmung", 1], ["Windkorrektur", 1], ["An- und Abflug planen", 1], ["Fernrichtpunkt", 1], ["Funk vorausdenken", 1]];
-$("themes").innerHTML = THEMES.map(([t, n]) => `<div class="theme"><span>${esc(t)}</span><b>${n}×</b></div>`).join("");
 
 /* short test: computed answers, check with a flight instructor before real use */
 const Q = [
-  {q:"Bern, Piste 14. Wind 170° mit 20 kt. Wie gross ist die Seitenwindkomponente?", o:["5 kt","10 kt","17 kt","20 kt"], a:1, why:"30° Unterschied, sin 30° = 0,5, also 10 kt."},
-  {q:"Birrfeld, Piste 26. Wind 320° mit 16 kt. Wie gross ist die Gegenwindkomponente?", o:["4 kt","8 kt","14 kt","16 kt"], a:1, why:"60° Unterschied, cos 60° = 0,5, also 8 kt."},
-  {q:"Basisfaktor 0,6. Wie lange dauert eine Strecke von 25 NM?", o:["10 min","15 min","25 min","42 min"], a:1, why:"25 × 0,6 = 15 Minuten."},
+  {q:"Bern, Piste 14. Wind laut ATIS 170° mit 20 kt. Wie gross ist die Seitenwindkomponente?", o:["5 kt","10 kt","17 kt","20 kt"], a:1, why:"30° Unterschied, sin 30° = 0,5, also 10 kt."},
+  {q:"Birrfeld, Piste 26. Wind 320° (magnetisch) mit 16 kt. Wie gross ist die Gegenwindkomponente?", o:["4 kt","8 kt","14 kt","16 kt"], a:1, why:"60° Unterschied, cos 60° = 0,5, also 8 kt."},
+  {q:"Basisfaktor 0,6 (100 kt über Grund). Wie lange dauert eine Strecke von 25 NM?", o:["10 min","15 min","25 min","42 min"], a:1, why:"25 × 0,6 = 15 Minuten."},
   {q:"Über welchen Sektor verlässt du Bern laut Flugprogramm auf dem Rückflug?", o:["Sektor N","Sektor E","Sektor S","Sektor W"], a:0, why:"Rückflug: LSZB Sektor N, dann Olten und Aarau."},
 ];
 let answers = [];
@@ -372,6 +386,7 @@ $("bRelease").onclick = () => {
 $("bPreDone").onclick = () => { location.hash = "flug"; };
 document.querySelectorAll(".gsel").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (!b) return;
   const was = b.classList.contains("on"); g.querySelectorAll("button").forEach(x => x.className = ""); if (!was) b.className = "on " + b.dataset.v; });
+$("bReveal").onclick = () => document.body.classList.add("reveal");
 $("bAck").onclick = () => { $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; };
 quiz();
 
@@ -380,9 +395,10 @@ quiz();
 let view = "pre";
 const viewOf = () => ["#flug", "#post"].includes(location.hash) ? location.hash.slice(1) : "pre";
 function show(v){
-  view = v; document.body.className = "v-" + v;
+  view = v; const rv = document.body.classList.contains("reveal"); document.body.className = "v-" + v + (rv ? " reveal" : ""); userMoved = false;
+  document.documentElement.style.setProperty("--hh", $("top").offsetHeight + "px");
   $("pre").hidden = v !== "pre"; $("post").hidden = v === "pre";
-  $("dbLeft").hidden = v !== "post"; $("dbRight").hidden = true; $("dbBottom").hidden = v !== "flug";
+  $("dbLeft").hidden = v !== "post"; $("dbBottom").hidden = v !== "flug";
   $("tPre").classList.toggle("on", v === "pre"); $("tFlug").classList.toggle("on", v === "flug"); $("tPost").classList.toggle("on", v === "post");
   if (v === "pre"){ stop(); scrollTo(0, 0); return; }
   if (v === "post") stop();
@@ -402,8 +418,8 @@ const PROBLEM = {lat:46.93, lon:7.56, t:"Hauptproblem"};
 /* map: swisstopo tiles, web mercator */
 /* base maps: national map, or ICAO chart 1:500 000 (tiles up to zoom 12, scaled up beyond) */
 const LAYERS = {
-  lk: {url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", max:17, attr:"© swisstopo"},
-  icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"ICAO-Karte © BAZL, swisstopo · nicht für die Navigation"}
+  lk: {url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", max:17, attr:"© swisstopo · nur zur Nachbesprechung"},
+  icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"ICAO-Karte © BAZL, skyguide, swisstopo · nicht für die Navigation"}
 };
 let layer = "lk";
 /* settings, kept in this browser */
@@ -419,6 +435,8 @@ function px(lat, lon, z){ const n = 256 * 2 ** z, s = Math.sin(lat*Math.PI/180);
 function ll(x, y, z){ const n = 256 * 2 ** z, lon = x/n*360-180, k = Math.PI - 2*Math.PI*y/n;
   return {lat:180/Math.PI*Math.atan(0.5*(Math.exp(k)-Math.exp(-k))), lon}; }
 let rafT = 0; const reTiles = () => { if (!rafT) rafT = requestAnimationFrame(() => { rafT = 0; drawTiles(); }); };
+const failed = new Map();
+const zMax = () => Math.min(17, LAYERS[layer].max + 2);
 function drawTiles(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
   const Lr = LAYERS[layer], tz = Math.min(Math.round(Z), Lr.max), sz = 256 * 2 ** (Z - tz);
@@ -427,23 +445,27 @@ function drawTiles(){
     for (let ty = Math.floor(y0/sz); ty <= Math.floor((y0+H)/sz); ty++){
       const k = `${layer}/${tz}/${tx}/${ty}`; want.add(k);
       let im = tiles.get(k);
-      if (!im){ im = new Image(); im.alt = ""; im.className = layer; Object.assign(im.dataset, {z:tz, x:tx, y:ty, l:layer});
-        im.onload = im.onerror = reTiles; im.src = Lr.url.replace("{z}",tz).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
+      if (!im){ if (Date.now() - (failed.get(k) || 0) < 8000) continue;
+        im = new Image(); im.alt = ""; im.className = layer; Object.assign(im.dataset, {z:tz, x:tx, y:ty, l:layer});
+        im.onload = reTiles; im.onerror = () => { failed.set(k, Date.now()); tiles.delete(k); im.remove(); reTiles(); };
+        im.src = Lr.url.replace("{z}",tz).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
       if (!im.complete) pending++;
     }
   for (const [k, im] of tiles){
     const tzz = +im.dataset.z, s2 = 256 * 2 ** (Z - tzz), keep = want.has(k);
-    if (!keep && !(pending && im.dataset.l === layer && im.complete && im.naturalWidth)){ im.remove(); tiles.delete(k); continue; }
+    const l = +im.dataset.x*s2 - x0, t = +im.dataset.y*s2 - y0, vis = l < W && t < H && l + s2 > 0 && t + s2 > 0;
+    if (!keep && !(pending && vis && Math.abs(tzz - tz) <= 3 && im.complete && im.naturalWidth)){ im.remove(); tiles.delete(k); continue; }
     im.style.zIndex = keep ? 1 : 0;
-    im.style.left = Math.floor(+im.dataset.x*s2 - x0) + "px"; im.style.top = Math.floor(+im.dataset.y*s2 - y0) + "px"; im.style.width = im.style.height = Math.ceil(s2) + 1 + "px";
+    im.style.left = Math.floor(l) + "px"; im.style.top = Math.floor(t) + "px"; im.style.width = im.style.height = Math.ceil(s2) + 1 + "px";
   }
   drawOverlay();
 }
 function drawOverlay(){
-  const W = wrap.clientWidth, H = wrap.clientHeight, dpr = devicePixelRatio || 1;
-  ov.width = W*dpr; ov.height = H*dpr; ov.style.width = W+"px"; ov.style.height = H+"px";
-  const g = ov.getContext("2d"); g.scale(dpr, dpr);
-  const c = px(center.lat, center.lon, Z), P = (la, lo) => { const p = px(la, lo, Z); return [p.x - c.x + W/2, p.y - c.y + H/2]; };
+  const W = wrap.clientWidth, H = wrap.clientHeight, dpr = Math.min(3, devicePixelRatio || 1);
+  if (ov.width !== Math.round(W*dpr) || ov.height !== Math.round(H*dpr)){ ov.width = Math.round(W*dpr); ov.height = Math.round(H*dpr); ov.style.width = W+"px"; ov.style.height = H+"px"; }
+  const g = ov.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const c = px(center.lat, center.lon, Z), kz = 2 ** Z, P = (la, lo) => { const p = px(la, lo, Z); return [p.x - c.x + W/2, p.y - c.y + H/2]; };
+  const PT = q => { const m = q.m || (q.m = px(q[1], q[2], 0)); return [m.x*kz - c.x + W/2, m.y*kz - c.y + H/2]; };
   const line = (pts, col) => { g.strokeStyle = col; g.lineWidth = 3.5; g.setLineDash([10, 7]); g.lineCap = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
   const lineP = (pts, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([7, 6]); g.lineCap = "round"; g.beginPath();
@@ -455,7 +477,7 @@ function drawOverlay(){
     const sel = k === cur, pts = TR[k].pts;
     const hi = sel || view === "post", icao = layer === "icao";
     g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
-    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    pts.forEach((q, i) => { const [x, y] = PT(q); (i && q[0] - pts[i-1][0] <= 120) ? g.lineTo(x, y) : g.moveTo(x, y); });
     const col = S.col === "auto" ? (icao ? "#12243D" : "#1673BD") : S.col, w = hi ? S.w : Math.max(2, Math.round(S.w * 0.6));
     g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = w + 4; g.stroke();
     g.globalAlpha = hi ? 1 : 0.55; g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1;
@@ -466,7 +488,7 @@ function drawOverlay(){
     g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
     if (S.labels){ g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4); }
   }
-  if (view === "post" && S.prob){
+  if (view === "post" || (view === "flug" && probIdx() >= 0)){
   const [px_, py_] = P(PROBLEM.lat, PROBLEM.lon);
   g.fillStyle = "rgba(184,54,42,.18)"; g.beginPath(); g.arc(px_, py_, 22, 0, 7); g.fill();
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
@@ -474,7 +496,7 @@ function drawOverlay(){
   g.strokeText(PROBLEM.t, px_ + 14, py_ - 12); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ + 14, py_ - 12);
   }
   if (TR && view === "flug"){ const pts = TR[cur].pts, i = Math.min(idx, pts.length - 1), a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)];
-    const [x, y] = P(pts[i][1], pts[i][2]), [xa, ya] = P(a[1], a[2]), [xb, yb] = P(b[1], b[2]);
+    const [x, y] = PT(pts[i]), [xa, ya] = PT(a), [xb, yb] = PT(b);
     drawPlane(g, x, y, (xb === xa && yb === ya) ? 0 : Math.atan2(xb - xa, -(yb - ya)) * 180 / Math.PI); }
 }
 function drawPlane(g, x, y, hdg){
@@ -489,7 +511,7 @@ const isLesson = k => k === "hin" || k === "rueck";
 const fname = k => k === "hin" ? "Hinflug" : k === "rueck" ? "Rückflug" : (TR[k].name || "Eigener Flug");
 let TR = null, cur = "hin", idx = 0, playing = null, speed = 60, follow = false;
 const hm = (iso, s) => new Date(Date.parse(iso) + s*1000).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Europe/Zurich"});
-/* vertical speed and track over ground from the neighbouring points (plus or minus 2 points, about 4 s) */
+/* vertical speed and track over ground from the neighbouring points (plus or minus 2 points, about 4 to 8 s) */
 function derived(pts, i){
   const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)], dt = b[0] - a[0];
   const vs = dt ? Math.round((b[3] - a[3]) / dt * 60 / 10) * 10 : 0;
@@ -497,33 +519,47 @@ function derived(pts, i){
   const trk = (Math.atan2(Math.sin(dl)*Math.cos(f2), Math.cos(f1)*Math.sin(f2) - Math.sin(f1)*Math.cos(f2)*Math.cos(dl)) * 180/Math.PI + 360) % 360;
   return {vs, trk: Math.round(trk)};
 }
+/* main problem of the example lesson: nearest point of the flight, if it passes within 3 km */
+function probIdx(){
+  if (!TR || !isLesson(cur)) return -1; const pts = TR[cur].pts;
+  if (pts._prob === undefined){ let best = -1, bd = 3000; pts.forEach((p, i) => { const d = hav({lat:p[1], lon:p[2]}, PROBLEM); if (d < bd){ bd = d; best = i; } }); pts._prob = best; }
+  return pts._prob;
+}
+const ya = (a, lo, A) => (76 - (a - lo) / ((A - lo) || 1) * 68);
+function buildProfile(){
+  const fl = TR[cur], pts = fl.pts, T = pts[pts.length-1][0] || 1, [lo, A] = mnmx(pts, p => p[3]);
+  const step = Math.max(1, Math.ceil(pts.length / 1500)), thin = pts.filter((p, i) => i % step === 0 || i === pts.length - 1);
+  const xs = t => (t / T * 900).toFixed(1), yg = v => (76 - v / 120 * 68).toFixed(1);
+  const pa = fl.noEle ? "" : `<polyline points="${thin.map(p => xs(p[0]) + "," + ya(p[3], lo, A).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  const pg = fl.noTime ? "" : `<polyline points="${thin.map(p => xs(p[0]) + "," + yg(p[4])).join(" ")}" fill="none" stroke="#1673BD" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+  const pi = probIdx(), pm = pi < 0 ? "" : `<line x1="${xs(pts[pi][0])}" x2="${xs(pts[pi][0])}" y1="0" y2="80" stroke="#B8362A" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  $("dbSvg").innerHTML = pm + pg + pa; fl.lo = lo; fl.A = A; $("bProb").hidden = pi < 0;
+}
 function profile(){
-  const pts = TR[cur].pts, T = pts[pts.length-1][0], A = Math.max(...pts.map(p => p[3])), lo = Math.min(...pts.map(p => p[3]));
-  const xs = t => (t / T * 900).toFixed(1), ya = a => (76 - (a - lo) / (A - lo) * 68).toFixed(1), yg = v => (76 - v / 120 * 68).toFixed(1);
-  const pa = pts.map(p => xs(p[0]) + "," + ya(p[3])).join(" "), pg = pts.map(p => xs(p[0]) + "," + yg(p[4])).join(" ");
-  const cx = xs(pts[Math.min(idx, pts.length-1)][0]);
-  $("dbSvg").innerHTML = `<polyline points="${pg}" fill="none" stroke="#1673BD" stroke-width="1.4" vector-effect="non-scaling-stroke"/><polyline points="${pa}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
-  const pc = pts[Math.min(idx, pts.length-1)], xp = pc[0] / T * 100, yp = ya(pc[3]) / 80 * 100;
-  $("pLine").style.left = $("pKnob").style.left = $("pTip").style.left = `clamp(48px, ${xp}%, calc(100% - 48px))`;
+  const fl = TR[cur], pts = fl.pts, T = pts[pts.length-1][0] || 1;
+  const pc = pts[Math.min(idx, pts.length-1)], xp = pc[0] / T * 100, yp = fl.noEle ? 50 : ya(pc[3], fl.lo, fl.A) / 80 * 100;
   $("pLine").style.left = $("pKnob").style.left = $("pThumb").style.left = xp + "%"; $("pKnob").style.top = yp + "%";
+  $("pTip").style.left = `clamp(48px, ${xp}%, calc(100% - 48px))`;
   $("pTip").style.top = yp < 45 ? "auto" : "4px"; $("pTip").style.bottom = yp < 45 ? "4px" : "auto";
-  $("pTip").textContent = `${hm(TR[cur].start, pc[0]).slice(0, 5)} · ${pc[3]} ft`;
+  $("pTip").textContent = `${fl.noTime ? "–" : hm(fl.start, pc[0]).slice(0, 5)} · ${fl.noEle ? "–" : pc[3] + " ft"}`;
 }
 function setIdx(i){
   if (!TR) return; const pts = TR[cur].pts; idx = Math.max(0, Math.min(pts.length - 1, i)); $("dbT").value = idx;
   const p = pts[idx];
   const d = derived(pts, idx);
-  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} · <b>${p[3]}</b> ft · <b>${p[4]}</b> kt · <b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · Kurs über Grund <b>${String(d.trk).padStart(3, "0")}°</b>`;
+  const fl = TR[cur], mw = String((d.trk - 3 + 360) % 360).padStart(3, "0");
+  $("dbNow").innerHTML = `${fl.noTime ? "" : `${hm(fl.start, p[0])} · `}${fl.noEle ? "" : `<b>${p[3]}</b> ft GPS · `}${fl.noTime ? "" : `<b>${p[4]}</b> kt über Grund · `}${fl.noTime || fl.noEle ? "" : `<b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · `}<span title="Kurs über Grund, magnetisch: rechtweisend minus 3° Missweisung (Schweiz 2026, gerundet)">mwK <b>${mw}°</b></span>`;
   profile();
-  if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; drawTiles(); } else drawOverlay();
+  if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; reTiles(); } else drawOverlay();
 }
 function pick(k){ cur = k; document.querySelectorAll("#flights [data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === k));
   stop(); $("dbT").max = TR[cur].pts.length - 1;
   const pts = TR[cur].pts, gaps = pts.slice(1).map((p, i) => p[0] - pts[i][0]).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
-  $("dbInfo").textContent = `${TR[cur].src || "Downwind"} · ${pts.length} Punkte, alle ${med} s`;
-  setIdx(0); }
+  $("dbInfo").textContent = `${TR[cur].src || "Downwind"} · ${pts.length} Punkte${TR[cur].noTime ? ", ohne Zeit" : `, alle ${med} s`}${TR[cur].noEle ? ", ohne Höhe" : ""}`;
+  buildProfile(); setIdx(0); }
 function stop(){ if (playing){ clearInterval(playing); playing = null; } $("dbPlay").textContent = "▶"; }
-$("flights").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && TR){ pick(b.dataset.k); if (view !== "pre"){ fit(); drawTiles(); } } });
+$("flights").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && TR){ pick(b.dataset.k); userMoved = false; if (view !== "pre"){ if (!follow) fit(); drawTiles(); } } });
+$("bProb").onclick = () => { const i = probIdx(); if (i < 0) return; stop(); follow = true; $("dbFollow").classList.add("on"); const fz = layer === "icao" ? 11 : 13; if (Z < fz) Z = fz; setIdx(i); };
 $("dbT").oninput = e => { stop(); setIdx(+e.target.value); };
 /* drag along the altitude profile */
 let scrub = false;
@@ -531,12 +567,11 @@ const scrubTo = e => { const r = $("prof").getBoundingClientRect(), pts = TR[cur
   setIdx(pts.findIndex(p => p[0] >= t)); };
 $("prof").addEventListener("pointerdown", e => { if (!TR) return; stop(); scrub = true; $("prof").setPointerCapture(e.pointerId); scrubTo(e); });
 $("prof").addEventListener("pointermove", e => { if (scrub) scrubTo(e); });
-$("prof").addEventListener("pointerup", () => scrub = false);
+$("prof").addEventListener("pointerup", () => scrub = false); $("prof").addEventListener("pointercancel", () => scrub = false);
 $("prof").addEventListener("keydown", e => { if (!TR) return; const k = {ArrowLeft:-1, ArrowRight:1, PageDown:-30, PageUp:30}[e.key]; if (k){ e.preventDefault(); stop(); setIdx(idx + k); } });
 $("dbBack").onclick = () => { stop(); setIdx(idx - 1); };
 $("dbFwd").onclick = () => { stop(); setIdx(idx + 1); };
-$("sp10").onclick = () => setS({sp:10});
-$("sp60").onclick = () => setS({sp:60});
+$("spT").onclick = () => setS({sp:S.sp === 60 ? 10 : 60});
 $("dbFollow").onclick = () => { follow = !follow; $("dbFollow").classList.toggle("on", follow); if (follow && TR){ const fz = layer === "icao" ? 11 : 13; if (Z < fz) Z = fz; setIdx(idx); } };
 $("dbPlay").onclick = () => {
   if (!TR) return; if (playing) return stop();
@@ -550,77 +585,86 @@ function hav(a, b){ const R = 6371000, r = Math.PI/180, dl = (b.lat - a.lat)*r, 
   const h = Math.sin(dl/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 function parseGpx(text, file){
   const doc = new DOMParser().parseFromString(text, "application/xml");
-  let nodes = [...doc.getElementsByTagName("trkpt")]; if (nodes.length < 2) nodes = [...doc.getElementsByTagName("rtept")];
-  const raw = nodes.map(n => { const e = n.getElementsByTagName("ele")[0], t = n.getElementsByTagName("time")[0];
-    return {lat:+n.getAttribute("lat"), lon:+n.getAttribute("lon"), ele:e ? +e.textContent : NaN, t:t ? Date.parse(t.textContent) : NaN}; })
-    .filter(p => isFinite(p.lat) && isFinite(p.lon));
-  if (raw.length < 2) throw new Error("In dieser Datei ist keine Flugspur.");
-  const timed = raw.every(p => isFinite(p.t)); if (!timed) raw.forEach((p, i) => p.t = i * 1000);
-  raw.sort((a, b) => a.t - b.t);
-  const gs = raw.map((p, i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(raw.length - 1, i + 1)], dt = (b.t - a.t) / 1000; return dt > 0 ? hav(a, b) / dt * 1.943844 : 0; });
-  const sm = gs.map((v, i) => { const w = gs.slice(Math.max(0, i - 2), i + 3); return w.reduce((x, y) => x + y, 0) / w.length; });
-  const t0 = raw[0].t, nm = doc.getElementsByTagName("name")[0];
-  const day = timed ? new Date(t0).toLocaleDateString("de-CH", {day:"2-digit", month:"2-digit"}) : "";
-  return {start:new Date(timed ? t0 : Date.now()).toISOString(), src:"GPX", name:`${day ? day + " " : ""}${(nm && nm.textContent.trim()) || file.replace(/\.gpx$/i, "")}`.slice(0, 32),
-    pts:raw.map((p, i) => [Math.round((p.t - t0) / 1000), +p.lat.toFixed(5), +p.lon.toFixed(5), isFinite(p.ele) ? Math.round(p.ele / 0.3048) : 0, Math.round(sm[i])])};
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("Die Datei ist keine lesbare GPX-Datei.");
+  let groups = [...doc.getElementsByTagName("trk")].map(t => ({nm:[...t.children].find(c => c.localName === "name"), nodes:[...t.getElementsByTagName("trkpt")]})).filter(g => g.nodes.length > 1);
+  if (!groups.length) groups = [...doc.getElementsByTagName("rte")].map(t => ({nm:[...t.children].find(c => c.localName === "name"), nodes:[...t.getElementsByTagName("rtept")]})).filter(g => g.nodes.length > 1);
+  if (!groups.length) throw new Error("In dieser Datei ist keine Flugspur.");
+  return groups.map(({nm, nodes}) => {
+    const raw = nodes.map(n => { const e = n.getElementsByTagName("ele")[0], t = n.getElementsByTagName("time")[0];
+      return {lat:+n.getAttribute("lat"), lon:+n.getAttribute("lon"), ele:e ? +e.textContent : NaN, t:t ? Date.parse(t.textContent) : NaN}; })
+      .filter(p => isFinite(p.lat) && isFinite(p.lon));
+    if (raw.length < 2) throw new Error("In dieser Datei ist keine Flugspur.");
+    const timed = raw.every(p => isFinite(p.t)), hasEle = raw.some(p => isFinite(p.ele));
+    if (!timed) raw.forEach((p, i) => p.t = i * 1000); else raw.sort((a, b) => a.t - b.t);
+    const gs = raw.map((p, i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(raw.length - 1, i + 1)], dt = (b.t - a.t) / 1000; return timed && dt > 0 ? hav(a, b) / dt * 1.943844 : 0; });
+    const sm = gs.map((v, i) => { let n = 0, sum = 0; for (let j = Math.max(0, i - 2); j <= Math.min(gs.length - 1, i + 2); j++){ sum += gs[j]; n++; } return sum / n; });
+    let last = 0; const t0 = raw[0].t, day = timed ? new Date(t0).toLocaleDateString("de-CH", {day:"2-digit", month:"2-digit"}) : "";
+    return {start:new Date(timed ? t0 : 0).toISOString(), src:"GPX", noTime:!timed, noEle:!hasEle,
+      name:`${day ? day + " " : ""}${(nm && nm.textContent.trim()) || file.replace(/\.gpx$/i, "")}`.slice(0, 32),
+      pts:raw.map((p, i) => [Math.round((p.t - t0) / 1000), +p.lat.toFixed(5), +p.lon.toFixed(5), isFinite(p.ele) ? (last = Math.round(p.ele / 0.3048)) : last, Math.round(sm[i])])};
+  });
 }
 async function loadFiles(files){
   if (!TR) return; let last = null;
   for (const f of files){
-    try { const fl = parseGpx(await f.text(), f.name), k = "f" + (++nOwn); TR[k] = fl; last = k;
-      const b = document.createElement("button"); b.dataset.k = k; b.textContent = fl.name; b.title = f.name + " · nur in diesem Browser"; $("flights").insertBefore(b, $("bLoad")); }
-    catch (e){ alert(`${f.name}: ${e.message || "Datei konnte nicht gelesen werden."}`); }
+    try { for (const fl of parseGpx(await f.text(), f.name)){ const k = "f" + (++nOwn); TR[k] = fl; last = k;
+        const b = document.createElement("button"); b.dataset.k = k; b.textContent = fl.name; b.title = f.name + " · nur in diesem Browser"; $("flights").insertBefore(b, $("bLoad")); } }
+    catch (e){ toast(`${f.name}: ${e.message || "Datei konnte nicht gelesen werden."}`); }
   }
-  if (last){ if (view === "pre") location.hash = "flug"; pick(last); fit(); drawTiles(); }
+  if (!last) return;
+  try { if (view === "pre") location.hash = "flug"; pick(last); userMoved = false; fit(); drawTiles();
+    const fl = TR[last]; if (fl.noTime || fl.noEle) toast(`Datei ${fl.noTime ? "ohne Zeit" : ""}${fl.noTime && fl.noEle ? " und " : ""}${fl.noEle ? "ohne Höhe" : ""}: diese Werte zeigt die App nicht.`); }
+  catch (e){ toast("Der Flug konnte nicht gezeigt werden."); }
 }
 $("bLoad").onclick = () => $("gpxIn").click();
 $("gpxIn").onchange = e => { loadFiles([...e.target.files]); e.target.value = ""; };
 wrap.addEventListener("dragover", e => { e.preventDefault(); wrap.classList.add("drop"); });
 wrap.addEventListener("dragleave", e => { if (e.target === wrap || !wrap.contains(e.relatedTarget)) wrap.classList.remove("drop"); });
 wrap.addEventListener("drop", e => { e.preventDefault(); wrap.classList.remove("drop"); loadFiles([...e.dataTransfer.files].filter(f => /\.gpx$/i.test(f.name) || /xml/.test(f.type))); });
-fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (view !== "pre"){ fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
+fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (view !== "pre"){ if (!userMoved) fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
 /* fit the whole route into the map area not covered by the panels */
 function fit(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
   const pts = (!TR || view === "post" || isLesson(cur)) ? [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])] : TR[cur].pts, small = innerWidth <= 1000, db = view === "post";
-  const L = small ? 20 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 70 : W - 80;
-  const T = small ? 60 : 150, B = small ? H - 20 : db ? H - 30 : $("dbBottom").getBoundingClientRect().top - 30;
-  let ok = false;
-  for (Z = 13; Z > 7; Z--){
-    const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
-    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
-    if (w + 90 <= R - L && h <= B - T){
-      const cx = (Math.max(...xs) + Math.min(...xs))/2 - ((L + R)/2 - W/2), cy = (Math.max(...ys) + Math.min(...ys))/2 - ((T + B)/2 - H/2);
-      center = ll(cx, cy, Z); ok = true; break;
-    }
-  }
-  if (!ok){ Z = 8; const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
-    center = ll((Math.max(...xs) + Math.min(...xs))/2, (Math.max(...ys) + Math.min(...ys))/2, Z); }
+  const L = small ? 14 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 62 : W - 80;
+  const T = small ? 58 : 150, B = small ? H - 22 : db ? H - 30 : $("dbBottom").getBoundingClientRect().top - wrap.getBoundingClientRect().top - 24;
+  const [x0, x1] = mnmx(pts, p => px(p[1], p[2], 0).x), [y0, y1] = mnmx(pts, p => px(p[1], p[2], 0).y);
+  const w0 = (x1 - x0) || 1e-9, h0 = (y1 - y0) || 1e-9, aw = Math.max(80, R - L), ah = Math.max(80, B - T);
+  Z = Math.max(7, Math.min(13, Math.floor(4 * Math.log2(Math.min(aw / w0, ah / h0))) / 4));
+  const k = 2 ** Z, cx = (x0 + x1) / 2 * k - ((L + R) / 2 - W / 2), cy = (y0 + y1) / 2 * k - ((T + B) / 2 - H / 2);
+  center = ll(cx, cy, Z);
 }
 /* zoom around a screen point: the place under the fingers or the mouse stays put */
+let userMoved = false, anim = null;
 function zoomAt(nz, fx, fy){
-  nz = Math.max(7, Math.min(17, nz)); const W = wrap.clientWidth, H = wrap.clientHeight;
-  if (fx === undefined){ fx = W/2; fy = H/2; }
+  nz = Math.max(7, Math.min(zMax(), nz)); const W = wrap.clientWidth, H = wrap.clientHeight;
+  if (fx === undefined || follow){ fx = W/2; fy = H/2; }
   const c = px(center.lat, center.lon, Z), p = ll(c.x - W/2 + fx, c.y - H/2 + fy, Z), q = px(p.lat, p.lon, nz);
   Z = nz; center = ll(q.x - fx + W/2, q.y - fy + H/2, Z); reTiles();
 }
+/* smooth zoom: buttons, double tap, and the snap to a sharp level after a gesture */
+function animZoom(nz, fx, fy, ms = 240){
+  cancelAnimationFrame(anim); nz = Math.max(7, Math.min(zMax(), nz)); const z0 = Z, t0 = performance.now(); userMoved = true;
+  const stepA = t => { const u = Math.min(1, (t - t0) / ms), e = 1 - (1 - u) ** 3; zoomAt(z0 + (nz - z0) * e, fx, fy); if (u < 1) anim = requestAnimationFrame(stepA); };
+  anim = requestAnimationFrame(stepA);
+}
 const unfollow = () => { if (follow){ follow = false; $("dbFollow").classList.remove("on"); } };
-$("zin").onclick = () => zoomAt(Math.round(Z) + 1);
-$("zout").onclick = () => zoomAt(Math.round(Z) - 1);
+$("zin").onclick = () => animZoom(Math.floor(Z + 0.01) + 1);
+$("zout").onclick = () => animZoom(Math.ceil(Z - 0.01) - 1);
 function setLayer(k){
   layer = k; $("lLk").classList.toggle("on", k === "lk"); $("lIcao").classList.toggle("on", k === "icao");
   $("sGrey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr;
-  for (const im of tiles.values()) im.remove(); tiles.clear(); drawTiles();
+  drawTiles();
 }
 $("lLk").onclick = () => setS({layer:"lk"});
 $("lIcao").onclick = () => setS({layer:"icao"});
 $("sCol").innerHTML = COLS.map(c => c === "auto" ? `<button class="auto" data-col="auto" title="Blau auf der Landeskarte, dunkel auf der ICAO-Karte">Auto</button>` : `<button data-col="${c}" style="background:${c}" title="${c}"></button>`).join("");
 function applyS(){
   speed = S.sp;
-  $("sp10").classList.toggle("on", S.sp === 10); $("sp60").classList.toggle("on", S.sp === 60);
+  $("spT").textContent = S.sp + "×";
   wrap.classList.toggle("grey", S.grey); $("sGrey").checked = S.grey;
   $("sW").value = S.w; $("sWv").textContent = S.w;
-  for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"],["sProb","prob"]]) $(id).checked = S[k];
+  for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"]]) $(id).checked = S[k];
   document.querySelectorAll("#setBox [data-col]").forEach(b => b.classList.toggle("on", b.dataset.col === S.col));
   document.querySelectorAll("#setBox [data-plane]").forEach(b => b.classList.toggle("on", +b.dataset.plane === S.plane));
   if (S.layer !== layer) setLayer(S.layer); else if (view !== "pre") drawOverlay();
@@ -630,41 +674,56 @@ $("setBox").addEventListener("click", e => { const b = e.target.closest("button"
   else if (b.dataset.plane) setS({plane:+b.dataset.plane}); else if (b.dataset.sp) setS({sp:+b.dataset.sp}); });
 $("sW").oninput = e => setS({w:+e.target.value});
 $("sGrey").onchange = e => setS({grey:e.target.checked});
-for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"],["sProb","prob"]]) $(id).onchange = e => setS({[k]:e.target.checked});
+for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"]]) $(id).onchange = e => setS({[k]:e.target.checked});
 $("sReset").onclick = () => setS({...DEF});
 const toggleSet = open => { $("setBox").hidden = !open; $("bSet").classList.toggle("on", open); $("bSet").setAttribute("aria-expanded", open); };
 $("bSet").onclick = () => toggleSet($("setBox").hidden);
 $("setClose").onclick = () => toggleSet(false);
 addEventListener("keydown", e => { if (e.key === "Escape") toggleSet(false); });
 applyS();
-let drag = null;
+let drag = null, lastType = "mouse", tap = {t:0, x:0, y:0}, wheelSnap = 0, pinchMid = null;
 const ptrs = new Map(); let pinch = null;
 const rel = e => { const r = wrap.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+const startDrag = (x, y) => { drag = {x, y, c:px(center.lat, center.lon, Z)}; };
+wrap.addEventListener("gesturestart", e => e.preventDefault());
 wrap.addEventListener("pointerdown", e => {
   if (e.target.closest("button, #setBox, #selHint")) return;
+  lastType = e.pointerType; cancelAnimationFrame(anim);
   if (selecting){ const p = rel(e); sel = {x0:p.x, y0:p.y, x1:p.x, y1:p.y}; wrap.setPointerCapture(e.pointerId); drawSel(); return; }
-  ptrs.set(e.pointerId, rel(e)); wrap.setPointerCapture(e.pointerId);
+  const p = rel(e); ptrs.set(e.pointerId, p); wrap.setPointerCapture(e.pointerId);
+  if (ptrs.size === 1 && e.pointerType !== "mouse"){
+    if (e.timeStamp - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30){ tap.t = 0; ptrs.delete(e.pointerId); animZoom(Math.floor(Z + 0.01) + 1, p.x, p.y); return; }
+    tap = {t:e.timeStamp, x:p.x, y:p.y};
+  }
   if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; const W = wrap.clientWidth, H = wrap.clientHeight, c = px(center.lat, center.lon, Z), mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
-    pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:Z, at:ll(c.x - W/2 + mx, c.y - H/2 + my, Z)}; drag = null; unfollow(); }
-  else if (ptrs.size === 1){ drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; }
+    pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:Z, at:ll(c.x - W/2 + mx, c.y - H/2 + my, Z)}; pinchMid = {x:mx, y:my}; drag = null; unfollow(); userMoved = true; }
+  else if (ptrs.size === 1) startDrag(e.clientX, e.clientY);
 });
 wrap.addEventListener("pointermove", e => {
   if (selecting && sel){ const p = rel(e); sel.x1 = p.x; sel.y1 = p.y; drawSel(); return; }
   if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, rel(e));
   if (pinch && ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch.d > 10){ const W = wrap.clientWidth, H = wrap.clientHeight; Z = Math.max(7, Math.min(17, pinch.z + Math.log2(d / pinch.d)));
-      const q = px(pinch.at.lat, pinch.at.lon, Z); center = ll(q.x - (a.x + b.x)/2 + W/2, q.y - (a.y + b.y)/2 + H/2, Z); reTiles(); } return; }
+    if (pinch.d > 10){ const W = wrap.clientWidth, H = wrap.clientHeight; Z = Math.max(7, Math.min(zMax(), pinch.z + Math.log2(d / pinch.d)));
+      pinchMid = {x:(a.x + b.x)/2, y:(a.y + b.y)/2};
+      const q = px(pinch.at.lat, pinch.at.lon, Z); center = ll(q.x - pinchMid.x + W/2, q.y - pinchMid.y + H/2, Z); reTiles(); } return; }
   if (!drag) return;
-  if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) unfollow();
+  if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3){ unfollow(); userMoved = true; tap.t = 0; }
   center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); reTiles();
 });
-const up = e => { if (selecting && sel){ finishSel(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
-  else if (ptrs.size === 1){ const [id] = ptrs.keys(); drag = null; } };
+const up = e => { if (selecting && sel){ finishSel(); return; } if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if (pinch && ptrs.size < 2){ pinch = null; if (Math.abs(Z - Math.round(Z)) > 0.04) animZoom(Math.round(Z), pinchMid.x, pinchMid.y, 180); }
+  if (!ptrs.size) drag = null;
+  else if (ptrs.size === 1){ const [q] = ptrs.values(), r = wrap.getBoundingClientRect(); startDrag(q.x + r.left, q.y + r.top); } };
 wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
-wrap.addEventListener("dblclick", e => { if (e.target.closest("button, #setBox")) return; const p = rel(e); zoomAt(Math.round(Z) + 1, p.x, p.y); });
-wrap.addEventListener("wheel", e => { if (e.target.closest("#setBox")) return; e.preventDefault(); const p = rel(e);
-  zoomAt(Z - e.deltaY * (e.ctrlKey ? 0.01 : 0.002), p.x, p.y); }, {passive:false});
-let rsz; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (view !== "pre" && !follow) fit(); drawTiles(); }, 150); });
+wrap.addEventListener("dblclick", e => { if (lastType !== "mouse" || e.target.closest("button, #setBox")) return; const p = rel(e); animZoom(Math.floor(Z + 0.01) + 1, p.x, p.y); });
+wrap.addEventListener("wheel", e => { if (e.target.closest("#setBox")) return; e.preventDefault(); cancelAnimationFrame(anim); const p = rel(e); userMoved = true;
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1);
+  zoomAt(Z - Math.max(-1, Math.min(1, dy * (e.ctrlKey ? 0.01 : 0.003))), p.x, p.y);
+  clearTimeout(wheelSnap); wheelSnap = setTimeout(() => { if (Math.abs(Z - Math.round(Z)) > 0.04) animZoom(Math.round(Z), p.x, p.y, 180); }, 260); }, {passive:false});
+/* refit only when the map really changes size (iOS fires resize while scrolling), never after the user moved it */
+{ let lastWH = ""; new ResizeObserver(() => { const wh = wrap.clientWidth + "x" + wrap.clientHeight; if (wh === lastWH || !wrap.clientWidth) return; lastWH = wh;
+    if (view !== "pre" && !follow && !userMoved) fit(); drawTiles(); }).observe(wrap);
+  addEventListener("resize", () => document.documentElement.style.setProperty("--hh", $("top").offsetHeight + "px")); }
 /* ---------- 3D view of a part of the flight ---------- */
 let selecting = false, sel = null, V = null;
 function drawSel(){ const b = $("selBox"); if (!sel){ b.hidden = true; return; }
@@ -678,7 +737,8 @@ function openWhole(){
   const mx = (e - w) * 0.06, my = (n - s_) * 0.06; open3d({n:n + my, s:s_ - my, w:w - mx, e:e + mx}, all, true);
 }
 $("v3sel").onclick = () => { $("v3close").click(); selMode(true); };
-$("v3as").onchange = () => draw3d();
+$("v3as").onchange = () => req3();
+let raf3 = 0; const req3 = () => { if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; draw3d(); }); };
 $("selCancel").onclick = () => selMode(false);
 function finishSel(){
   const W = wrap.clientWidth, H = wrap.clientHeight, c = px(center.lat, center.lon, Z), s0 = sel; selMode(false);
@@ -688,16 +748,27 @@ function finishSel(){
   let k = view === "post" ? null : cur, pts = [];
   for (const kk of (k ? [k] : ["hin", "rueck"])) TR[kk].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:kk}); });
   if (!pts.length && k && isLesson(k)){ const o = k === "hin" ? "rueck" : "hin"; TR[o].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:o}); }); }
-  if (pts.length < 3){ alert("In diesem Rechteck liegt kein Stück vom Flug."); return; }
+  if (pts.length < 3){ toast("In diesem Rechteck liegt kein Stück vom Flug."); return; }
   open3d(box, pts);
 }
 /* Swiss LV95 from WGS84 (swisstopo approximation, about 1 m) for the terrain height service */
 function lv95(lat, lon){ const f = (lat*3600 - 169028.66)/10000, l = (lon*3600 - 26782.5)/10000;
   return {e:2600072.37 + 211455.93*l - 10938.51*l*f - 0.36*l*f*f - 44.54*l**3, n:1200147.07 + 308807.95*f + 3745.25*l*l + 76.63*f*f - 194.56*l*l*f + 119.79*f**3}; }
-async function terrainFt(box){
-  const spots = [[.5,.5],[.2,.2],[.8,.2],[.2,.8],[.8,.8]].map(([u, v]) => lv95(box.s + (box.n - box.s)*v, box.w + (box.e - box.w)*u));
-  const hs = await Promise.all(spots.map(q => fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${q.e.toFixed(1)}&northing=${q.n.toFixed(1)}&sr=2056`).then(r => r.json()).then(j => +j.height).catch(() => NaN)));
-  const ok = hs.filter(h => isFinite(h)).sort((a, b) => a - b); return ok.length ? ok[ok.length >> 1] / 0.3048 : null;
+/* terrain under every point of the track (swisstopo profile service), in ft; null if it fails */
+async function terrainAlong(P3, pts){
+  const q = pts.map(o => lv95(o.p[1], o.p[2])), cum = [0];
+  for (let i = 1; i < q.length; i++) cum.push(cum[i-1] + Math.hypot(q[i].e - q[i-1].e, q[i].n - q[i-1].n));
+  const tot = cum[cum.length - 1]; if (tot < 50) return null;
+  const step = Math.max(1, Math.ceil(q.length / 300)), vi = q.map((_, i) => i).filter(i => i % step === 0 || i === q.length - 1);
+  const body = new URLSearchParams({geom:JSON.stringify({type:"LineString", coordinates:vi.map(i => [+q[i].e.toFixed(1), +q[i].n.toFixed(1)])}), sr:"2056", nb_points:"1000"});
+  try {
+    const r = await fetch("https://api3.geo.admin.ch/rest/services/profile.json", {method:"POST", body, signal:AbortSignal.timeout(10000)}); if (!r.ok) return null;
+    const prof = await r.json(); if (!prof.length) return null;
+    let sub = [0]; for (let j = 1; j < vi.length; j++) sub.push(sub[j-1] + Math.hypot(q[vi[j]].e - q[vi[j-1]].e, q[vi[j]].n - q[vi[j-1]].n));
+    const subTot = sub[sub.length - 1] || 1, D = prof.map(o => o.dist), Hm = prof.map(o => o.alts.COMB ?? o.alts.DTM25);
+    let j = 0; return cum.map(c => { const d = c / tot * subTot; while (j < D.length - 2 && D[j+1] < d) j++;
+      const u = Math.max(0, Math.min(1, (d - D[j]) / ((D[j+1] - D[j]) || 1))); return (Hm[j] + (Hm[j+1] - Hm[j]) * u) / 0.3048; });
+  } catch (e){ return null; }
 }
 function open3d(box, pts, whole){
   const tz = Math.max(8, Math.min(LAYERS[layer].max, 16)), lat0 = (box.n + box.s)/2;
@@ -705,10 +776,10 @@ function open3d(box, pts, whole){
   const z = Math.min(fitZ, LAYERS[layer].max), A = px(box.n, box.w, z), B = px(box.s, box.e, z), m0 = {x:(A.x + B.x)/2, y:(A.y + B.y)/2};
   const mpp = 156543.03 * Math.cos(lat0*Math.PI/180) / 2 ** z;
   const P3 = pts.map(o => { const q = px(o.p[1], o.p[2], z); return {x:(q.x - m0.x)*mpp, y:-(q.y - m0.y)*mpp, alt:o.p[3], t:o.p[0], gs:o.p[4], i:o.i, k:o.k}; });
-  const minA = Math.min(...P3.map(p => p.alt)), maxA = Math.max(...P3.map(p => p.alt));
+  const [minA, maxA] = mnmx(P3, p => p.alt);
   const imgs = [];
   for (let tx = Math.floor(A.x/256); tx <= Math.floor(B.x/256); tx++) for (let ty = Math.floor(A.y/256); ty <= Math.floor(B.y/256); ty++){
-    const im = new Image(); im.onload = () => draw3d(); im.src = LAYERS[layer].url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty); imgs.push({im, ox:tx*256 - m0.x, oy:ty*256 - m0.y}); }
+    const im = new Image(); im.onload = () => req3(); im.src = LAYERS[layer].url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty); imgs.push({im, ox:tx*256 - m0.x, oy:ty*256 - m0.y}); }
   V = {box, P3, A, B, m0, mpp, z, imgs, ground:minA - 30, gNote:"", minA, maxA, az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0, ex:+$("v3ex").value, pos:0, play:null, grey:layer === "lk" && S.grey, as:[]};
   const k0 = P3[0].k, t0 = TR[k0].start, two = P3[P3.length-1].k !== k0;
   $("v3title").textContent = two ? "3D · Hin- und Rückflug" : `3D · ${fname(k0)} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
@@ -718,17 +789,22 @@ function open3d(box, pts, whole){
     V.px = P3.map((p, i) => mixed ? i / Math.max(1, P3.length - 1) * 100 : (p.t - T0) / (T1 - T0) * 100);
     $("v3svg").innerHTML = `<polyline points="${P3.map((p, i) => (V.px[i]*9).toFixed(1) + "," + (56 - (p.alt - lo) / (hi - lo) * 50).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
-  $("v3info").textContent = `${P3.length} Punkte im Ausschnitt, ${minA} bis ${maxA} ft. Ziehen dreht und kippt, mit Shift oder rechter Maustaste verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`;
-  $("v3d").hidden = false; v3pos(0);
-  const V0 = V; terrainFt(box).then(g => { if (V !== V0) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = g <= minA ? `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)` : `Boden auf dem tiefsten Punkt des Flugs, ${minA} ft`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; loadAirspace(V); v3pos(V.pos); });
+  const info = () => { const ag = V.P3.filter(p => p.gnd !== undefined); let lo = null; for (const p of ag) if (!lo || p.alt - p.gnd < lo.alt - lo.gnd) lo = p;
+    $("v3info").textContent = `${P3.length} Punkte, GPS-Höhe ${minA} bis ${maxA} ft${lo ? `, tiefste Höhe über Grund ${Math.round(lo.alt - lo.gnd)} ft um ${hm(TR[lo.k].start, lo.t).slice(0, 5)}` : ""}. Ziehen dreht und kippt, Shift, rechte Maustaste oder zwei Finger verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`; };
+  V.gNote = "Gelände wird geladen"; info(); $("v3d").hidden = false; v3pos(0);
+  const V0 = V; terrainAlong(P3, pts).then(gs => { if (V !== V0) return;
+    if (gs){ P3.forEach((p, i) => p.gnd = gs[i]); const [gLo] = mnmx(gs, x => x); V.ground = Math.min(gLo, minA); V.gNote = "Gelände swisstopo unter jedem Punkt"; }
+    else { V.ground = minA - 30; V.gNote = "Geländehöhe nicht geladen, Boden auf dem tiefsten Punkt"; }
+    info(); loadAirspace(V); v3pos(V.pos); });
 }
 /* airspaces CTR and TMA from the BAZL data on geo.admin.ch, with lower and upper limit */
 const asCache = new Map();
 function loadAirspace(v){
   const b = v.box, key = [b.w, b.s, b.e, b.n].map(x => x.toFixed(3)).join(",");
-  const got = asCache.get(key) || fetch(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=${key}&tolerance=0&layers=all:ch.bazl.luftraeume-kontrollzonen,ch.bazl.luftraeume-nahkontrollbezirke&returnGeometry=true&geometryFormat=geojson&sr=4326&imageDisplay=1000,1000,96&mapExtent=${key}&lang=de&limit=200`).then(r => r.json()).then(j => j.results || []).catch(() => []);
+  const got = asCache.get(key) || fetch(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=${key}&tolerance=0&layers=all:ch.bazl.luftraeume-kontrollzonen,ch.bazl.luftraeume-nahkontrollbezirke&returnGeometry=true&geometryFormat=geojson&sr=4326&imageDisplay=1000,1000,96&mapExtent=${key}&lang=de&limit=200`, {signal:AbortSignal.timeout(10000)})
+    .then(r => r.ok ? r.json() : Promise.reject()).then(j => j.results || []).catch(() => { asCache.delete(key); return null; });
   asCache.set(key, got);
-  got.then(res => { if (V !== v) return;
+  got.then(res => { if (V !== v) return; v.asNote = res ? "" : "Lufträume nicht geladen"; if (!res){ req3(); return; }
     const bw = (v.B.x - v.A.x)*v.mpp, bh = (v.B.y - v.A.y)*v.mpp, cap = v.maxA + 2000;
     const lim = (val, t) => t === "FL" ? val * 100 : t === "AGL" ? v.ground + val : val;
     v.as = [];
@@ -743,10 +819,12 @@ function loadAirspace(v){
         const inside = (x, y) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){ const [xi, yi] = ring[i], [xj, yj] = ring[j];
           if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
         const hit = v.P3.some(p => p.alt >= lo && p.alt <= hi0 && inside(p.x, p.y));
-        v.as.push({name:pr_.name, hit, ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
+        let ar = 0; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) ar += ring[j][0]*ring[i][1] - ring[i][0]*ring[j][1];
+        const onB = ([x, y]) => Math.abs(Math.abs(x) - bw/2) < 1 || Math.abs(Math.abs(y) - bh/2) < 1;
+        v.as.push({name:pr_.name, hit, inside, ccw:ar > 0, onB, area:Math.abs(ar), ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), hi0, cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
       }
     }
-    v.as.sort((a, b) => b.lo - a.lo); draw3d(); });
+    v.as.sort((a, b) => b.lo - a.lo); req3(); });
 }
 function clipRect(pts, x0, y0, x1, y1){
   const edge = (pts, inside, cut) => { const out = []; for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
@@ -758,8 +836,8 @@ function clipRect(pts, x0, y0, x1, y1){
   return edge(pts, p => p[1] <= y1, (a, b) => lerp(a, b, (y1 - a[1]) / (b[1] - a[1])));
 }
 function draw3d(){
-  if (!V) return; const cv = $("v3c"), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
-  cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!V) return; const cv = $("v3c"), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!W) return;
+  if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){ cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); } const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const bw = (V.B.x - V.A.x)*V.mpp, bh = (V.B.y - V.A.y)*V.mpp, top = (V.maxA - V.ground)*0.3048*V.ex;
   const s0 = Math.min(0.92 * W / Math.hypot(bw, bh), 1.3 * H / Math.max(bw, bh, top)), s = s0 * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
   V.baseY = H/2 + top*s0*ct*0.45; V.W = W; const CX = W/2 + V.panX, CY = V.baseY + V.panY; V.C = [CX, CY];
@@ -782,19 +860,22 @@ function draw3d(){
   g.strokeStyle = "rgba(18,36,61,.6)"; g.beginPath(); g.moveTo(bx, by); g.lineTo(tx_, ty_); g.stroke();
   for (let a = Math.ceil(V.ground/step)*step; a <= Math.ceil(V.maxA/step)*step; a += step){ const [x, y] = pr(cc[0], cc[1], zf(a));
     g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.stroke(); g.fillStyle = "#12243D"; g.fillText(a + " ft", x + 7, y + 4); }
-  /* airspaces: floor, walls, ceiling, translucent */
-  if ($("v3as").checked) for (const a of V.as){
-    const col = a.ctr ? "184,54,42" : "22,115,189", zl = zf(Math.max(a.lo, V.ground)), zh = zf(a.hi);
-    const R = a.ring, lo = R.map(([x, y]) => pr(x, y, zl)), hi = R.map(([x, y]) => pr(x, y, zh));
-    g.fillStyle = `rgba(${col},${a.hit ? .06 : .025})`;
-    for (let i = 0; i < R.length; i++){ const j = (i + 1) % R.length; g.beginPath(); g.moveTo(...lo[i]); g.lineTo(...lo[j]); g.lineTo(...hi[j]); g.lineTo(...hi[i]); g.closePath(); g.fill(); }
-    const ring = (P, fa, sa_) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(${col},${fa})`; g.fill(); g.strokeStyle = `rgba(${col},${sa_})`; g.lineWidth = 1.2; g.stroke(); };
-    const fa = a.hit ? 1 : .45;
-    if (a.lo > V.ground + 50) ring(lo, .07*fa, .55*fa); ring(hi, .09*fa, (a.cut ? .25 : .7)*fa);
-    if (!a.hit) continue;
-    let cx = 0, cy = 0; hi.forEach(([x, y]) => { cx += x; cy += y; }); cx /= hi.length; cy /= hi.length;
-    g.font = "600 11px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(a.label, cx - 40, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx - 40, cy);
-  }
+  /* airspaces: back walls and floors behind the track, front walls and ceilings in front of it */
+  const showAs = $("v3as").checked, cp0 = V.P3[V.pos], curA = showAs && cp0 ? V.as.filter(a => cp0.alt >= a.lo && cp0.alt <= a.hi0 && a.inside(cp0.x, cp0.y)) : [];
+  const asPass = front => { if (!showAs) return; for (const a of V.as){
+    const col = a.ctr ? "184,54,42" : "22,115,189", zl = zf(Math.max(a.lo, V.ground)), zh = zf(a.hi), now = curA.includes(a);
+    const R = a.ring, lo = R.map(([x, y]) => pr(x, y, zl)), hi = R.map(([x, y]) => pr(x, y, zh)), fa = a.hit ? 1 : .45;
+    g.beginPath();
+    for (let i = 0; i < R.length; i++){ const j = (i + 1) % R.length, dx = R[j][0] - R[i][0], dy = R[j][1] - R[i][1];
+      if (a.onB(R[i]) && a.onB(R[j])) continue;
+      const nx = a.ccw ? dy : -dy, ny = a.ccw ? -dx : dx, isFront = nx*sa + ny*ca < 0; if (isFront !== front) continue;
+      g.moveTo(...lo[i]); g.lineTo(...lo[j]); g.lineTo(...hi[j]); g.lineTo(...hi[i]); g.closePath(); }
+    g.fillStyle = `rgba(${col},${(now ? .1 : a.hit ? .06 : .025)})`; g.fill();
+    const ring = (P, f_, s_, w_) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(${col},${f_})`; g.fill(); g.strokeStyle = `rgba(${col},${s_})`; g.lineWidth = w_; g.stroke(); };
+    if (!front && a.lo > V.ground + 50) ring(lo, .07*fa, .55*fa, 1.2);
+    if (front) ring(hi, (now ? .14 : .09)*fa, (a.cut ? .25 : now ? 1 : .7)*fa, now ? 2.4 : 1.2);
+  } };
+  asPass(false);
   /* shadow, drop lines, track */
   const runs = []; let r = [];
   V.P3.forEach((p, i) => { if (i && (p.i !== V.P3[i-1].i + 1 || p.k !== V.P3[i-1].k)){ runs.push(r); r = []; } r.push(p); }); runs.push(r);
@@ -806,11 +887,21 @@ function draw3d(){
   for (const run of runs){ g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.strokeStyle = "#fff"; g.lineWidth = 7; g.stroke(); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); }
   const dot = (p, c) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); g.fillStyle = c; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.stroke(); };
+  asPass(true);
+  /* labels: one per airspace name, no overlaps; the one the aircraft is in comes first */
+  if (showAs){ const done = new Set(), boxes = []; g.font = "600 11px 'IBM Plex Sans',sans-serif"; g.textAlign = "center";
+    const order = [...curA, ...V.as.filter(a => a.hit && !curA.includes(a)).sort((a, b) => b.area - a.area)];
+    for (const a of order){ if (done.has(a.name)) continue; done.add(a.name);
+      const hi = a.ring.map(([x, y]) => pr(x, y, zf(a.hi))); let cx = 0, cy = 0; hi.forEach(([x, y]) => { cx += x; cy += y; }); cx /= hi.length; cy /= hi.length;
+      const w = g.measureText(a.label).width + 8, bx = [cx - w/2, cy - 11, cx + w/2, cy + 4];
+      if (boxes.some(q => !(bx[2] < q[0] || bx[0] > q[2] || bx[3] < q[1] || bx[1] > q[3]))) continue; boxes.push(bx);
+      const col = a.ctr ? "184,54,42" : "22,115,189"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(a.label, cx, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx, cy); }
+    g.textAlign = "start"; }
   dot(V.P3[0], "#2E7D4F"); dot(V.P3[V.P3.length - 1], "#B8362A");
   const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
     g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
     g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
-  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + ($("v3as").checked && V.as.length ? " · Lufträume CTR und TMA © BAZL, beschriftet sind die durchflogenen" : ""), 10, H - 10);
+  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText([V.gNote, V.asNote || ($("v3as").checked && V.as.length ? "Lufträume CTR und TMA © BAZL, FL grob als FL × 100 ft, GPS-Höhe ±200 ft" : ""), "nur zur Nachbesprechung, nicht für die Navigation"].filter(Boolean).join(" · "), 10, H - 10);
   /* north arrow */
   const [nx0, ny0] = pr(0, 0, 0), [nx1, ny1] = pr(0, 60/s/1, 0), ang = Math.atan2(nx1 - nx0, -(ny1 - ny0));
   g.save(); g.translate(W - 34, 34); g.rotate(ang); g.fillStyle = "#12243D"; g.beginPath(); g.moveTo(0, -14); g.lineTo(7, 8); g.lineTo(0, 3); g.lineTo(-7, 8); g.closePath(); g.fill(); g.restore();
@@ -818,42 +909,46 @@ function draw3d(){
 }
 function v3pos(i){ if (!V) return; V.pos = Math.max(0, Math.min(V.P3.length - 1, i)); const p = V.P3[V.pos];
   $("v3Line").style.left = $("v3Knob").style.left = $("v3Thumb").style.left = V.px[V.pos] + "%"; $("v3Knob").style.top = `calc(${V.py[V.pos]}% * 60 / 66)`;
-  const agl = Math.round(p.alt - V.ground);
-  $("v3now").innerHTML = `${hm(TR[p.k].start, p.t)} · <b>${p.alt}</b> ft · <b>${agl}</b> ft über Boden · <b>${p.gs}</b> kt`; draw3d(); }
+  const fl = TR[p.k], inA = $("v3as").checked ? V.as.filter(a => p.alt >= a.lo && p.alt <= a.hi0 && a.inside(p.x, p.y)).map(a => a.name) : [];
+  $("v3now").innerHTML = `${fl.noTime ? "" : hm(fl.start, p.t) + " · "}<b>${p.alt}</b> ft GPS · ${p.gnd !== undefined ? `<b>${Math.round(p.alt - p.gnd)}</b> ft über Grund` : "über Grund wird geladen"}${fl.noTime ? "" : ` · <b>${p.gs}</b> kt über Grund`}${inA.length ? ` · in ${esc([...new Set(inA)].join(", "))}` : ""}`; req3(); }
 function v3stop(){ if (V && V.play){ clearInterval(V.play); V.play = null; } $("v3play").textContent = "▶"; }
 { let sc = false; const pr3 = $("v3prof");
   const to = e => { const r = pr3.getBoundingClientRect(), x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); let best = 0;
     V.px.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(V.px[best] - x)) best = i; }); v3pos(best); };
   pr3.addEventListener("pointerdown", e => { if (!V) return; v3stop(); sc = true; pr3.setPointerCapture(e.pointerId); to(e); });
   pr3.addEventListener("pointermove", e => { if (sc && V) to(e); });
-  pr3.addEventListener("pointerup", () => sc = false);
+  pr3.addEventListener("pointerup", () => sc = false); pr3.addEventListener("pointercancel", () => sc = false);
   pr3.addEventListener("keydown", e => { const k = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (k && V){ e.preventDefault(); v3stop(); v3pos(V.pos + k); } }); }
 $("v3play").onclick = () => { if (!V) return; if (V.play) return v3stop(); if (V.pos >= V.P3.length - 1) V.pos = 0;
   $("v3play").textContent = "❚❚"; V.play = setInterval(() => { if (V.pos >= V.P3.length - 1) return v3stop(); v3pos(V.pos + 1); }, 60); };
-$("v3ex").oninput = e => { if (!V) return; V.ex = +e.target.value; $("v3exv").textContent = V.ex + "×"; draw3d(); };
-$("v3reset").onclick = () => { if (!V) return; Object.assign(V, {az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0}); draw3d(); };
-function zoom3(f, mx, my){ if (!V || !V.C) return; const nz = Math.max(.3, Math.min(30, V.zoom * f)); f = nz / V.zoom; V.zoom = nz;
-  if (mx === undefined){ mx = V.C[0]; my = V.C[1]; }
-  const cx = mx - (mx - V.C[0]) * f, cy = my - (my - V.C[1]) * f; V.panX = cx - V.W/2; V.panY = cy - V.baseY; draw3d(); }
+$("v3ex").oninput = e => { if (!V) return; V.ex = +e.target.value; $("v3exv").textContent = V.ex + "×"; req3(); };
+$("v3reset").onclick = () => { if (!V) return; Object.assign(V, {az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0}); req3(); };
+function zoom3(f, mx, my){ if (!V || V.W === undefined) return; const nz = Math.max(.3, Math.min(8, V.zoom * f)); f = nz / V.zoom; V.zoom = nz;
+  const C = [V.W/2 + V.panX, V.baseY + V.panY]; if (mx === undefined){ mx = C[0]; my = C[1]; }
+  const cx = mx - (mx - C[0]) * f, cy = my - (my - C[1]) * f; V.panX = cx - V.W/2; V.panY = cy - V.baseY; req3(); }
 $("v3in").onclick = () => zoom3(1.5, $("v3c").clientWidth/2, $("v3c").clientHeight/2);
 $("v3out").onclick = () => zoom3(1/1.5, $("v3c").clientWidth/2, $("v3c").clientHeight/2);
-$("v3close").onclick = () => { v3stop(); V = null; $("v3d").hidden = true; };
+$("v3close").onclick = () => { v3stop(); if (V) for (const t of V.imgs){ t.im.onload = null; t.im.src = ""; } V = null; $("v3d").hidden = true; };
 { const cv = $("v3c"), pp = new Map(); let g0 = null, rot = null, pan = null;
   const rl = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
   cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener("pointerdown", e => { if (!V) return; cv.setPointerCapture(e.pointerId); pp.set(e.pointerId, rl(e));
-    if (pp.size === 2){ const [a, b] = [...pp.values()]; g0 = {d:Math.hypot(a.x - b.x, a.y - b.y), m:{x:(a.x + b.x)/2, y:(a.y + b.y)/2}}; rot = pan = null; }
+    if (pp.size === 2){ const [a, b] = [...pp.values()]; g0 = {d:Math.hypot(a.x - b.x, a.y - b.y), m:{x:(a.x + b.x)/2, y:(a.y + b.y)/2}, ang:Math.atan2(b.y - a.y, b.x - a.x)}; rot = pan = null; }
     else if (e.button === 2 || e.shiftKey) pan = {...rl(e), x0:V.panX, y0:V.panY};
     else rot = {...rl(e), az:V.az, tilt:V.tilt}; });
   cv.addEventListener("pointermove", e => { if (!V || !pp.has(e.pointerId)) return; const p = rl(e); pp.set(e.pointerId, p);
     if (g0 && pp.size === 2){ const [a, b] = [...pp.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = {x:(a.x + b.x)/2, y:(a.y + b.y)/2};
-      V.panX += m.x - g0.m.x; V.panY += m.y - g0.m.y; zoom3(d / g0.d, m.x, m.y); g0 = {d, m}; return; }
-    if (pan){ V.panX = pan.x0 + p.x - pan.x; V.panY = pan.y0 + p.y - pan.y; draw3d(); return; }
-    if (rot){ V.az = rot.az + (p.x - rot.x) * 0.008; V.tilt = Math.max(0.08, Math.min(Math.PI/2, rot.tilt + (p.y - rot.y) * 0.006)); draw3d(); } });
-  const end = e => { pp.delete(e.pointerId); if (pp.size < 2) g0 = null; if (!pp.size){ rot = null; pan = null; } };
+      const ang = Math.atan2(b.y - a.y, b.x - a.x); let da = ang - g0.ang; if (da > Math.PI) da -= 2*Math.PI; if (da < -Math.PI) da += 2*Math.PI;
+      V.az -= da; V.panX += m.x - g0.m.x; V.panY += m.y - g0.m.y; zoom3(d / g0.d, m.x, m.y); g0 = {d, m, ang}; return; }
+    if (pan){ V.panX = pan.x0 + p.x - pan.x; V.panY = pan.y0 + p.y - pan.y; req3(); return; }
+    if (rot){ V.az = rot.az + (p.x - rot.x) * 0.008; V.tilt = Math.max(0.08, Math.min(Math.PI/2, rot.tilt + (p.y - rot.y) * 0.006)); req3(); } });
+  const end = e => { pp.delete(e.pointerId); if (pp.size < 2) g0 = null; if (!pp.size){ rot = null; pan = null; }
+    else if (pp.size === 1 && V){ const [q] = pp.values(); rot = {...q, az:V.az, tilt:V.tilt}; pan = null; } };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-  cv.addEventListener("wheel", e => { if (!V) return; e.preventDefault(); const p = rl(e); zoom3(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y); }, {passive:false});
-  addEventListener("resize", () => draw3d());
+  cv.addEventListener("wheel", e => { if (!V) return; e.preventDefault(); const p = rl(e), dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1);
+    zoom3(Math.exp(-Math.max(-1, Math.min(1, dy * (e.ctrlKey ? 0.01 : 0.0015)))), p.x, p.y); }, {passive:false});
+  cv.addEventListener("gesturestart", e => e.preventDefault());
+  addEventListener("resize", () => req3());
   addEventListener("keydown", e => { if (e.key === "Escape"){ if (selecting) selMode(false); else if (V) $("v3close").click(); } });
 }
 show(viewOf());
