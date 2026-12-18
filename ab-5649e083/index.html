@@ -58,7 +58,7 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 #mapwrap.grey #map img.lk{filter:grayscale(1) contrast(.9) brightness(1.08)}
 .attr{position:absolute;right:16px;top:84px;z-index:3;font:10px var(--f-mono);background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
 .mapbtn{right:16px;bottom:16px;display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
-.mapbtn button{width:40px;padding:0;font:500 18px var(--f-mono)}
+.mapbtn button{width:40px;padding:0;font:500 18px var(--f-mono);display:flex;align-items:center;justify-content:center}
 #dbLeft{top:94px;left:16px;width:min(860px,62vw);bottom:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
 body.v-flug .mapbtn{right:16px;bottom:246px;transform:translateY(-12px)}
 #setBox{right:72px;bottom:16px;width:290px;padding:14px;z-index:5;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 120px);overflow:auto}
@@ -418,7 +418,7 @@ body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:n
   <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="b3d" title="Flug in 3D">3D</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="b3d" title="Ganzer Flug in 3D">3D</button><button id="bSel" title="Ausschnitt wählen: Rechteck um einen Teil des Flugs ziehen, dann 3D" aria-label="Ausschnitt wählen für 3D"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"/></svg></button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
     <div class="glass" id="selHint" hidden>Rechteck um den Teil des Flugs ziehen <button id="selCancel">Abbrechen</button></div>
     <div id="selBox" hidden></div>
     <div class="glass" id="setBox" hidden>
@@ -898,7 +898,7 @@ let selecting = false, sel = null, V = null;
 function drawSel(){ const b = $("selBox"); if (!sel){ b.hidden = true; return; }
   b.hidden = false; b.style.left = Math.min(sel.x0, sel.x1) + "px"; b.style.top = Math.min(sel.y0, sel.y1) + "px";
   b.style.width = Math.abs(sel.x1 - sel.x0) + "px"; b.style.height = Math.abs(sel.y1 - sel.y0) + "px"; }
-function selMode(on){ selecting = on; sel = null; drawSel(); $("selHint").hidden = !on; wrap.classList.toggle("selecting", on); $("b3d").classList.toggle("on", on); }
+function selMode(on){ selecting = on; sel = null; drawSel(); $("selHint").hidden = !on; wrap.classList.toggle("selecting", on); $("bSel").classList.toggle("on", on); }
 $("b3d").onclick = () => { if (!TR) return; stop(); if (selecting) return selMode(false); openWhole(); };
 function openWhole(){
   const ks = view === "post" ? ["hin", "rueck"] : [cur], all = ks.flatMap(k => TR[k].pts.map((p, i) => ({p, i, k})));
@@ -906,6 +906,7 @@ function openWhole(){
   const mx = (e - w) * 0.06, my = (n - s_) * 0.06; open3d({n:n + my, s:s_ - my, w:w - mx, e:e + mx}, all, true);
 }
 $("v3sel").onclick = () => { $("v3close").click(); selMode(true); };
+$("bSel").onclick = () => { if (!TR) return; stop(); selMode(!selecting); };
 $("v3as").onchange = () => req3();
 let raf3 = 0; const req3 = () => { if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; draw3d(); }); };
 $("selCancel").onclick = () => selMode(false);
