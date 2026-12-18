@@ -161,6 +161,8 @@ body.reveal #revealRow{display:none}
  .seg button{min-height:40px}
  #dbSvg{height:62px;margin-bottom:8px}
  #toast{top:auto;bottom:24px}
+ #dbBack,#dbFwd,#dbNow .dup{display:none}
+ body.v-flug .attr{font-size:9px;max-width:calc(100% - 70px)}
  body .mapbtn,body.v-flug .mapbtn,body.v-post .mapbtn{bottom:12px;right:12px;transform:none}
  .attr{top:auto;bottom:4px;left:4px;right:auto}
  #dbNow{flex-basis:100%;overflow:hidden;text-overflow:ellipsis}
@@ -548,7 +550,7 @@ function setIdx(i){
   const p = pts[idx];
   const d = derived(pts, idx);
   const fl = TR[cur], mw = String((d.trk - 3 + 360) % 360).padStart(3, "0");
-  $("dbNow").innerHTML = `${fl.noTime ? "" : `${hm(fl.start, p[0])} · `}${fl.noEle ? "" : `<b>${p[3]}</b> ft GPS · `}${fl.noTime ? "" : `<b>${p[4]}</b> kt über Grund · `}${fl.noTime || fl.noEle ? "" : `<b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · `}<span title="Kurs über Grund, magnetisch: rechtweisend minus 3° Missweisung (Schweiz 2026, gerundet)">mwK <b>${mw}°</b></span>`;
+  $("dbNow").innerHTML = `${fl.noTime ? "" : `<span class="dup">${hm(fl.start, p[0])} · </span>`}${fl.noEle ? "" : `<span class="dup"><b>${p[3]}</b> ft GPS · </span>`}${fl.noTime ? "" : `<b>${p[4]}</b> kt über Grund · `}${fl.noTime || fl.noEle ? "" : `<b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · `}<span title="Kurs über Grund, magnetisch: rechtweisend minus 3° Missweisung (Schweiz 2026, gerundet)">mwK <b>${mw}°</b></span>`;
   profile();
   if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; reTiles(); } else drawOverlay();
 }
