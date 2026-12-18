@@ -791,7 +791,7 @@ function open3d(box, pts, whole){
     V.px = P3.map((p, i) => mixed ? i / Math.max(1, P3.length - 1) * 100 : (p.t - T0) / (T1 - T0) * 100);
     $("v3svg").innerHTML = `<polyline points="${P3.map((p, i) => (V.px[i]*9).toFixed(1) + "," + (56 - (p.alt - lo) / (hi - lo) * 50).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
-  const info = () => { const ag = V.P3.filter(p => p.gnd !== undefined && p.gs >= 50); let lo = null; for (const p of ag) if (!lo || p.alt - p.gnd < lo.alt - lo.gnd) lo = p;
+  const info = () => { const ag = V.P3.filter(p => p.gnd !== undefined && p.gs >= 65); let lo = null; for (const p of ag) if (!lo || p.alt - p.gnd < lo.alt - lo.gnd) lo = p;
     $("v3info").textContent = `${P3.length} Punkte, GPS-Höhe ${minA} bis ${maxA} ft${lo ? `, im Flug tiefste Höhe über Grund ${Math.max(0, Math.round(lo.alt - lo.gnd))} ft um ${hm(TR[lo.k].start, lo.t).slice(0, 5)}` : ""}. Ziehen dreht und kippt, Shift, rechte Maustaste oder zwei Finger verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`; };
   V.gNote = "Gelände wird geladen"; info(); $("v3d").hidden = false; v3pos(0);
   const V0 = V; terrainAlong(P3, pts).then(gs => { if (V !== V0) return;
