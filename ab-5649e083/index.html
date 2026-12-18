@@ -490,7 +490,7 @@ body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:n
   </aside>
   <section class="glass" id="v3d" hidden>
     <div class="bar"><h2 id="v3title">3D-Ansicht</h2>
-      <button id="v3sel" title="Rechteck um einen Teil des Flugs ziehen, zum Beispiel Platzrunden oder Notlandeübung">Ausschnitt wählen</button>
+      
       <label class="ck3"><input type="checkbox" id="v3as" checked> Lufträume</label>
       <div class="seg"><button id="v3in" title="Näher">+</button><button id="v3out" title="Weiter weg">−</button></div>
       <label class="lbl" for="v3ex">Überhöhung <b id="v3exv">3×</b></label><input type="range" id="v3ex" min="1" max="6" step="0.5" value="3" style="width:110px">
@@ -905,7 +905,6 @@ function openWhole(){
   let n = -90, s_ = 90, w = 180, e = -180; for (const o of all){ n = Math.max(n, o.p[1]); s_ = Math.min(s_, o.p[1]); w = Math.min(w, o.p[2]); e = Math.max(e, o.p[2]); }
   const mx = (e - w) * 0.06, my = (n - s_) * 0.06; open3d({n:n + my, s:s_ - my, w:w - mx, e:e + mx}, all, true);
 }
-$("v3sel").onclick = () => { $("v3close").click(); selMode(true); };
 $("bSel").onclick = () => { if (!TR) return; stop(); selMode(!selecting); };
 $("v3as").onchange = () => req3();
 let raf3 = 0; const req3 = () => { if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; draw3d(); }); };
