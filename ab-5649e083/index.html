@@ -762,9 +762,9 @@ async function terrainAlong(P3, pts){
   for (let i = 1; i < q.length; i++) cum.push(cum[i-1] + Math.hypot(q[i].e - q[i-1].e, q[i].n - q[i-1].n));
   const tot = cum[cum.length - 1]; if (tot < 50) return null;
   const step = Math.max(1, Math.ceil(q.length / 300)), vi = q.map((_, i) => i).filter(i => i % step === 0 || i === q.length - 1);
-  const body = new URLSearchParams({geom:JSON.stringify({type:"LineString", coordinates:vi.map(i => [+q[i].e.toFixed(1), +q[i].n.toFixed(1)])}), sr:"2056", nb_points:"1000"});
+  const body = JSON.stringify({type:"LineString", coordinates:vi.map(i => [+q[i].e.toFixed(1), +q[i].n.toFixed(1)])});
   try {
-    const r = await fetch("https://api3.geo.admin.ch/rest/services/profile.json", {method:"POST", body, signal:AbortSignal.timeout(10000)}); if (!r.ok) return null;
+    const r = await fetch("https://api3.geo.admin.ch/rest/services/profile.json?sr=2056&nb_points=1000", {method:"POST", headers:{"Content-Type":"application/json"}, body, signal:AbortSignal.timeout(10000)}); if (!r.ok) return null;
     const prof = await r.json(); if (!prof.length) return null;
     let sub = [0]; for (let j = 1; j < vi.length; j++) sub.push(sub[j-1] + Math.hypot(q[vi[j]].e - q[vi[j-1]].e, q[vi[j]].n - q[vi[j-1]].n));
     const subTot = sub[sub.length - 1] || 1, D = prof.map(o => o.dist), Hm = prof.map(o => o.alts.COMB ?? o.alts.DTM25);
@@ -796,7 +796,7 @@ function open3d(box, pts, whole){
   V.gNote = "Gelände wird geladen"; info(); $("v3d").hidden = false; v3pos(0);
   const V0 = V; terrainAlong(P3, pts).then(gs => { if (V !== V0) return;
     if (gs){ P3.forEach((p, i) => p.gnd = gs[i]); const [gLo] = mnmx(gs, x => x); V.ground = Math.min(gLo, minA); V.gNote = "Gelände swisstopo unter jedem Punkt"; }
-    else { V.ground = minA - 30; V.gNote = "Geländehöhe nicht geladen, Boden auf dem tiefsten Punkt"; }
+    else { V.ground = minA - 30; V.noGnd = true; V.gNote = "Geländehöhe nicht geladen, Boden auf dem tiefsten Punkt"; }
     info(); loadAirspace(V); v3pos(V.pos); });
 }
 /* airspaces CTR and TMA from the BAZL data on geo.admin.ch, with lower and upper limit */
@@ -912,7 +912,7 @@ function draw3d(){
 function v3pos(i){ if (!V) return; V.pos = Math.max(0, Math.min(V.P3.length - 1, i)); const p = V.P3[V.pos];
   $("v3Line").style.left = $("v3Knob").style.left = $("v3Thumb").style.left = V.px[V.pos] + "%"; $("v3Knob").style.top = `calc(${V.py[V.pos]}% * 60 / 66)`;
   const fl = TR[p.k], inA = $("v3as").checked ? V.as.filter(a => p.alt >= a.lo && p.alt <= a.hi0 && a.inside(p.x, p.y)).map(a => a.name) : [];
-  $("v3now").innerHTML = `${fl.noTime ? "" : hm(fl.start, p.t) + " · "}<b>${p.alt}</b> ft GPS · ${p.gnd !== undefined ? `<b>${Math.round(p.alt - p.gnd)}</b> ft über Grund` : "über Grund wird geladen"}${fl.noTime ? "" : ` · <b>${p.gs}</b> kt über Grund`}${inA.length ? ` · in ${esc([...new Set(inA)].join(", "))}` : ""}`; req3(); }
+  $("v3now").innerHTML = `${fl.noTime ? "" : hm(fl.start, p.t) + " · "}<b>${p.alt}</b> ft GPS · ${p.gnd !== undefined ? `<b>${Math.round(p.alt - p.gnd)}</b> ft über Grund` : V.noGnd ? "über Grund unbekannt" : "über Grund wird geladen"}${fl.noTime ? "" : ` · <b>${p.gs}</b> kt über Grund`}${inA.length ? ` · in ${esc([...new Set(inA)].join(", "))}` : ""}`; req3(); }
 function v3stop(){ if (V && V.play){ clearInterval(V.play); V.play = null; } $("v3play").textContent = "▶"; }
 { let sc = false; const pr3 = $("v3prof");
   const to = e => { const r = pr3.getBoundingClientRect(), x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); let best = 0;
