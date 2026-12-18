@@ -334,10 +334,13 @@ table.tb{width:100%;border-collapse:collapse;font-size:14.5px}
 abbr.gl{text-decoration:underline dotted;cursor:help}
 #cmp{display:block;margin:4px 0 0;font-size:14px;color:#2A3F5C}
 #printHead{display:none}
+#nextTags .tx{display:none;margin-left:6px;border:0;background:none;padding:0 2px;min-height:0;font-weight:700;color:#B3261E;cursor:pointer}#nextTags.edit .tx{display:inline}
+body:not(.r-l) #tagAdd{display:none}#nextTags:not(.edit) ~ #tagAdd{display:none}
+@media (pointer:coarse){#bRelease,#flName,#zoom button,.bar{min-height:44px}#nextTags .tx{min-width:28px}}
 .me .seg button:disabled,.gsel button:disabled{opacity:1}.me .seg button:disabled:not(.on){color:#53667E}
 body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:none}
 #bPrint{min-height:40px}
-@media print{#top,#mapwrap,#dbBottom,#toast,.rolebar,#bPrint,#revealRow,.decide,.gfl,#nextBox .rel,#ackStamp:empty,#fsInternal,#selfTop,#sendCheck,#flInternal,#toast{display:none!important}#printHead{display:block!important;margin:0 0 10px;font:14px var(--f-body)}#printHead b{font-size:18px}
+@media print{#top,#mapwrap,#dbBottom,#toast,.rolebar,#bPrint,#revealRow,.decide,.gfl,#nextBox .rel,#ackStamp:empty,#fsInternal,#selfTop,#sendCheck,#flInternal,#toast{display:none!important}#dbLeft textarea:placeholder-shown,#dbLeft .me input:placeholder-shown,#dbLeft > h1,#dbLeft > .step:first-child{display:none!important}#printHead{display:block!important;margin:0 0 10px;font:14px var(--f-body)}#printHead b{font-size:18px}
  body,#post{position:static!important;background:#fff}#post{inset:auto}#dbLeft{position:static!important;width:auto!important;overflow:visible!important;box-shadow:none;border:0}
  .fi{break-inside:avoid}}
 </style>
@@ -479,7 +482,7 @@ body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:n
     <div class="next" id="nextBox">
       <span class="step">6 · Ausblick nächste Flugstunde</span>
       <b id="nextTitle">Flug 7.2: diesmal besonders üben</b>
-      <div class="tags" id="nextTags"></div>
+      <div class="tags" id="nextTags"></div><button id="tagAdd" class="only-l" style="align-self:flex-start;min-height:36px">+ Thema</button>
       <span class="note">Kommt als «Diesmal besonders üben» ins nächste Pre-Briefing.</span>
       <input class="gc" id="myGoal" placeholder="Mein Ziel für Flug 7.2, in einem Satz" aria-label="Mein Ziel für Flug 7.2">
       <div class="rel"><input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off"><button id="bAck" class="primary">Gelesen</button></div><span class="stamp" id="ackStamp"></span>
@@ -1139,10 +1142,10 @@ function roleMenu(){
 function closeRole(){ $("roleMenu").hidden = true; $("roleBtn").setAttribute("aria-expanded", "false"); }
 function setRole(k){
   closeRole();
-  if (role === "l" && ST.editing && k !== "l"){ restore(SNAP.st); ST.editing = false; toast("Nicht gesendete Änderungen verworfen."); }
+  if (role === "l" && ST.editing && k !== "l"){ restore(SNAP.st); ST.editing = false; var dropped = true; }
   if (k === role){ $("roleBtn").focus(); return; }
   role = k; try { localStorage.setItem("ab-role", k); } catch (e) {}
-  roleMenu(); toast(`Ansicht ${ROLES[k].t}: ${ROLES[k].d}.`);
+  roleMenu(); toast((typeof dropped !== "undefined" && dropped ? "Nicht gesendete Änderungen verworfen. " : "") + `Ansicht ${ROLES[k].t}: ${ROLES[k].d}.`);
   const cur = location.hash.slice(1), to = ROLES[k].v.includes(cur) && !(k === "f" && cur === "post") ? cur : ROLES[k].home;
   history.replaceState(null, "", "#" + to); show(to);
   const t = document.querySelector("#tabs button.on"); if (t) t.focus();
@@ -1213,7 +1216,7 @@ function roleHints(){
   $("revealRow").hidden = s && ST.self && ST.sent;
   $("revealNote").textContent = s && ST.self && !ST.sent ? "Danke, deine Einschätzung ist abgegeben. Sobald FL Weber das Post-Briefing sendet, erscheint sein Feedback hier daneben."
     : rated < 3 && s ? `Bei allen drei Zielen «erfüllt» oder «nicht erfüllt» wählen, dann abgeben.${ST.sent ? " Das Feedback von FL Weber ist schon da." : ""}` : ST.sent ? `Feedback von FL Weber ist da (${ST.sentAt}). Nach dem Abgeben erscheint es daneben.` : "Nach dem Abgeben kannst du nichts mehr ändern. Das Feedback erscheint, sobald dein Fluglehrer es sendet.";
-  $("sentInfo").textContent = s && ST.sent ? `Feedback von FL Weber, gesendet ${ST.sentAt}${ST.resent ? " (geändert)" : ""}` : "";
+  $("sentInfo").textContent = s && ST.sent ? `Feedback von FL Weber, gesendet ${ST.sentAt}${ST.resent ? (ST.ack ? " (geändert)" : ". Neue Fassung, bitte unten erneut als gelesen bestätigen.") : ""}` : "";
   $("qReset").hidden = s && ST.released;
   $("selfTop").hidden = ST.self;
   $("nextBox").hidden = s && !(ST.sent && ST.self);
@@ -1242,9 +1245,9 @@ function roleHints(){
   $("nextTitle").textContent = lv === "rep" ? "Flug 7.1 wiederholen: diesmal besonders üben" : lv === "part" ? "Flug 7.2, offene Ziele aus 7.1 mitnehmen: diesmal besonders üben" : "Flug 7.2: diesmal besonders üben";
   $("myGoal").placeholder = LES.v === "rep" ? "Mein Ziel für die Wiederholung, in einem Satz" : "Mein Ziel für Flug 7.2, in einem Satz";
   const M = SNAP.meta;
-  $("fsInternal").innerHTML = ST.sent && M ? `<span><b>Lektion:</b> ${LESTXT[M.les]} · ${esc(M.t)} h · ${esc(M.ld)} Landungen · ${esc(M.kind)}${M.reg ? " · " + esc(M.reg) : ""}. ${M.note ? "<b>Hinweis für den nächsten FL:</b> " + esc(M.note) : ""}</span>` : "";
+  $("fsInternal").innerHTML = ST.sent && M ? `<span><b>${ST.resent ? "Geänderte Fassung" : "Gesendet"} ${esc(ST.sentAt)}</b> · ${ST.ack ? "von Noah gelesen " + esc(ST.ack) : "noch nicht gelesen"} · <b>Lektion:</b> ${LESTXT[M.les]} · ${esc(M.t)} h · ${esc(M.ld)} Landungen · ${esc(M.kind)}${M.reg ? " · " + esc(M.reg) : ""}. ${M.note ? "<b>Hinweis für den nächsten FL:</b> " + esc(M.note) : ""}</span>` : "";
   $("printHead").innerHTML = ST.sent && M ? `<b>Post-Briefing Flug 7.1, Navigationsflug nach Bern</b><br>Schüler Noah Keller · FL Weber · ${esc(ST.sentAt)} · ${esc(M.reg || "Kennzeichen offen")} · ${esc(M.kind)} · Flugzeit ${esc(M.t)} · ${esc(M.ld)} Landungen · Lektion ${LESTXT[M.les]}${ST.resent ? " · geänderte Fassung" : ""}` : "";
-  $("nextTags").contentEditable = l && !(ST.sent && !ST.editing) ? "true" : "false";
+  const tagEdit = l && !(ST.sent && !ST.editing); $("nextTags").classList.toggle("edit", tagEdit);
   const gv = [...document.querySelectorAll(".gsel")].map(g => g.querySelector("button.on")?.dataset.v), fv = [...document.querySelectorAll("#dbLeft .fi[data-gfi]")].map(x => x.classList.contains("ok") ? "ok" : x.classList.contains("no") ? "no" : "nb");
   const diff = gv.map((v, i) => v && fv[i] !== "nb" && v !== fv[i] ? `Ziel ${i + 1}: du ${v === "ok" ? "erfüllt" : "nicht erfüllt"}, Fluglehrer ${fv[i] === "ok" ? "erreicht" : "nicht erreicht"}` : "").filter(Boolean);
   $("cmp").textContent = s && ST.sent && ST.self ? (diff.length ? "Anders als dein Fluglehrer: " + diff.join(" · ") + ". Darüber lohnt sich ein kurzes Gespräch." : "Deine Einschätzung der Ziele stimmt mit der deines Fluglehrers überein.") : "";
@@ -1253,6 +1256,10 @@ function roleHints(){
 }
 $("bReveal").onclick = () => { ST.self = true; roleHints(); if (ST.sent) $("dbLeft").scrollTo({top: 0, behavior: "smooth"}); else toast("Einschätzung abgegeben. Das Feedback erscheint, sobald dein Fluglehrer es sendet."); };
 $("bPrint").onclick = () => print();
+const tagHtml = t => `<span class="tag">${esc(t)}<button class="tx" aria-label="${esc(t)} entfernen">✕</button></span>`;
+$("nextTags").innerHTML = [...$("nextTags").querySelectorAll(".tag")].map(x => tagHtml(x.textContent)).join("");
+$("nextTags").onclick = e => { const b = e.target.closest(".tx"); if (b && $("nextTags").classList.contains("edit")) b.parentNode.remove(); };
+$("tagAdd").onclick = () => { const t = (prompt("Neues Thema für die nächste Flugstunde") || "").trim(); if (t) $("nextTags").insertAdjacentHTML("beforeend", tagHtml(t)); };
 $("dbLeft").addEventListener("input", () => { document.querySelectorAll("#dbLeft .unsure").forEach(u => { if (!/\[/.test(u.textContent)) u.classList.remove("unsure"); });
   if (role === "l"){ const pr = sendProblems(); $("sendCheck").textContent = pr.length ? "Vor dem Senden: " + pr.join(", ") + "." : "Bereit zum Senden."; } });
 $("bSend").onclick = $("bSend2").onclick = () => {
