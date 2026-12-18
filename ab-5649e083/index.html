@@ -85,6 +85,9 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 #dbSvg{display:block;width:100%;height:84px;margin-bottom:6px;background:var(--soft);border-radius:8px}
 #dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
+#flights{flex-wrap:wrap}
+#bLoad{border-style:dashed;color:var(--accent-text)}
+#mapwrap.drop::after{content:"GPX hier ablegen";position:absolute;inset:12px;border:3px dashed var(--accent);border-radius:14px;background:rgba(228,243,254,.6);display:flex;align-items:center;justify-content:center;font:700 26px var(--f-display);color:var(--accent-text);z-index:7}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
 
 #dbNow b{color:var(--ink)}
@@ -325,7 +328,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <p class="note" id="v3info"></p>
   </section>
   <section class="glass" id="dbBottom">
-    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" hidden aria-hidden="true"><span style="flex:1"></span><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
+    <div class="tl"><div class="seg" id="flights"><button data-k="hin" class="on">Hinflug LSZF–LSZB</button><button data-k="rueck">Rückflug LSZB–LSZF</button><button id="bLoad" title="GPX-Datei laden, zum Beispiel aus Downwind. Bleibt nur in diesem Browser.">+ Flug laden</button></div><input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" hidden aria-hidden="true"><span style="flex:1"></span><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
     <span id="dbNow">lade Flug …</span>
     <div id="prof" role="slider" tabindex="0" aria-label="Position im Flug, Höhenprofil"><svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg><div id="pLine"></div><div id="pKnob"></div><div id="pThumb"></div><div id="pTip"></div></div>
     <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo"></span></div>
@@ -445,8 +448,9 @@ function drawOverlay(){
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
   const lineP = (pts, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([7, 6]); g.lineCap = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
-  if (S.plan){ lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)"); }
-  if (TR) for (const k of (cur === "hin" ? ["rueck", "hin"] : ["hin", "rueck"])){
+  const lessonView = view === "post" || isLesson(cur);
+  if (S.plan && lessonView){ lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)"); }
+  if (TR) for (const k of (!lessonView ? [cur] : cur === "hin" ? ["rueck", "hin"] : ["hin", "rueck"])){
     if (k !== cur && view === "flug" && !S.other) continue;
     const sel = k === cur, pts = TR[k].pts;
     const hi = sel || view === "post", icao = layer === "icao";
@@ -457,7 +461,7 @@ function drawOverlay(){
     g.globalAlpha = hi ? 1 : 0.55; g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1;
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
-  if (S.plan || S.labels) for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
+  if ((S.plan || S.labels) && lessonView) for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
     const [x, y] = P(la, lo); g.fillStyle = "#fff"; g.strokeStyle = "#12243D"; g.lineWidth = 2;
     g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
     if (S.labels){ g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4); }
@@ -481,6 +485,8 @@ function drawPlane(g, x, y, hdg){
   g.stroke(); g.fill(); g.restore();
 }
 /* recorded example flights (Downwind GPX, 6.10.2026), time, position, altitude ft, ground speed kt */
+const isLesson = k => k === "hin" || k === "rueck";
+const fname = k => k === "hin" ? "Hinflug" : k === "rueck" ? "Rückflug" : (TR[k].name || "Eigener Flug");
 let TR = null, cur = "hin", idx = 0, playing = null, speed = 60, follow = false;
 const hm = (iso, s) => new Date(Date.parse(iso) + s*1000).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Europe/Zurich"});
 /* vertical speed and track over ground from the neighbouring points (plus or minus 2 points, about 4 s) */
@@ -511,14 +517,13 @@ function setIdx(i){
   profile();
   if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; drawTiles(); } else drawOverlay();
 }
-function pick(k){ cur = k; $("fHin").classList.toggle("on", k === "hin"); $("fRueck").classList.toggle("on", k === "rueck");
+function pick(k){ cur = k; document.querySelectorAll("#flights [data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === k));
   stop(); $("dbT").max = TR[cur].pts.length - 1;
   const pts = TR[cur].pts, gaps = pts.slice(1).map((p, i) => p[0] - pts[i][0]).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
-  $("dbInfo").textContent = `Downwind · ${pts.length} Punkte, alle ${med} s`;
+  $("dbInfo").textContent = `${TR[cur].src || "Downwind"} · ${pts.length} Punkte, alle ${med} s`;
   setIdx(0); }
 function stop(){ if (playing){ clearInterval(playing); playing = null; } $("dbPlay").textContent = "▶"; }
-$("fHin").onclick = () => TR && pick("hin");
-$("fRueck").onclick = () => TR && pick("rueck");
+$("flights").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b && TR){ pick(b.dataset.k); if (view !== "pre"){ fit(); drawTiles(); } } });
 $("dbT").oninput = e => { stop(); setIdx(+e.target.value); };
 /* drag along the altitude profile */
 let scrub = false;
@@ -539,11 +544,45 @@ $("dbPlay").onclick = () => {
   $("dbPlay").textContent = "❚❚"; let t = pts[idx][0];
   playing = setInterval(() => { t += speed / 10; let i = idx; while (i < pts.length - 1 && pts[i+1][0] <= t) i++; setIdx(i); if (i >= pts.length - 1) stop(); }, 100);
 };
+/* load own flights from GPX (for example Downwind export); stays in this browser, nothing is uploaded */
+let nOwn = 0;
+function hav(a, b){ const R = 6371000, r = Math.PI/180, dl = (b.lat - a.lat)*r, dn = (b.lon - a.lon)*r;
+  const h = Math.sin(dl/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function parseGpx(text, file){
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  let nodes = [...doc.getElementsByTagName("trkpt")]; if (nodes.length < 2) nodes = [...doc.getElementsByTagName("rtept")];
+  const raw = nodes.map(n => { const e = n.getElementsByTagName("ele")[0], t = n.getElementsByTagName("time")[0];
+    return {lat:+n.getAttribute("lat"), lon:+n.getAttribute("lon"), ele:e ? +e.textContent : NaN, t:t ? Date.parse(t.textContent) : NaN}; })
+    .filter(p => isFinite(p.lat) && isFinite(p.lon));
+  if (raw.length < 2) throw new Error("In dieser Datei ist keine Flugspur.");
+  const timed = raw.every(p => isFinite(p.t)); if (!timed) raw.forEach((p, i) => p.t = i * 1000);
+  raw.sort((a, b) => a.t - b.t);
+  const gs = raw.map((p, i) => { const a = raw[Math.max(0, i - 1)], b = raw[Math.min(raw.length - 1, i + 1)], dt = (b.t - a.t) / 1000; return dt > 0 ? hav(a, b) / dt * 1.943844 : 0; });
+  const sm = gs.map((v, i) => { const w = gs.slice(Math.max(0, i - 2), i + 3); return w.reduce((x, y) => x + y, 0) / w.length; });
+  const t0 = raw[0].t, nm = doc.getElementsByTagName("name")[0];
+  const day = timed ? new Date(t0).toLocaleDateString("de-CH", {day:"2-digit", month:"2-digit"}) : "";
+  return {start:new Date(timed ? t0 : Date.now()).toISOString(), src:"GPX", name:`${day ? day + " " : ""}${(nm && nm.textContent.trim()) || file.replace(/\.gpx$/i, "")}`.slice(0, 32),
+    pts:raw.map((p, i) => [Math.round((p.t - t0) / 1000), +p.lat.toFixed(5), +p.lon.toFixed(5), isFinite(p.ele) ? Math.round(p.ele / 0.3048) : 0, Math.round(sm[i])])};
+}
+async function loadFiles(files){
+  if (!TR) return; let last = null;
+  for (const f of files){
+    try { const fl = parseGpx(await f.text(), f.name), k = "f" + (++nOwn); TR[k] = fl; last = k;
+      const b = document.createElement("button"); b.dataset.k = k; b.textContent = fl.name; b.title = f.name + " · nur in diesem Browser"; $("flights").insertBefore(b, $("bLoad")); }
+    catch (e){ alert(`${f.name}: ${e.message || "Datei konnte nicht gelesen werden."}`); }
+  }
+  if (last){ if (view === "pre") location.hash = "flug"; pick(last); fit(); drawTiles(); }
+}
+$("bLoad").onclick = () => $("gpxIn").click();
+$("gpxIn").onchange = e => { loadFiles([...e.target.files]); e.target.value = ""; };
+wrap.addEventListener("dragover", e => { e.preventDefault(); wrap.classList.add("drop"); });
+wrap.addEventListener("dragleave", e => { if (e.target === wrap || !wrap.contains(e.relatedTarget)) wrap.classList.remove("drop"); });
+wrap.addEventListener("drop", e => { e.preventDefault(); wrap.classList.remove("drop"); loadFiles([...e.dataTransfer.files].filter(f => /\.gpx$/i.test(f.name) || /xml/.test(f.type))); });
 fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (view !== "pre"){ fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
 /* fit the whole route into the map area not covered by the panels */
 function fit(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
-  const pts = [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])], small = innerWidth <= 1000, db = view === "post";
+  const pts = (!TR || view === "post" || isLesson(cur)) ? [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])] : TR[cur].pts, small = innerWidth <= 1000, db = view === "post";
   const L = small ? 20 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 70 : W - 80;
   const T = small ? 60 : 150, B = small ? H - 20 : db ? H - 30 : $("dbBottom").getBoundingClientRect().top - 30;
   let ok = false;
@@ -648,7 +687,7 @@ function finishSel(){
   const box = {n:a.lat, s:b.lat, w:a.lon, e:b.lon}, inb = p => p[1] <= box.n && p[1] >= box.s && p[2] >= box.w && p[2] <= box.e;
   let k = view === "post" ? null : cur, pts = [];
   for (const kk of (k ? [k] : ["hin", "rueck"])) TR[kk].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:kk}); });
-  if (!pts.length && k){ const o = k === "hin" ? "rueck" : "hin"; TR[o].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:o}); }); }
+  if (!pts.length && k && isLesson(k)){ const o = k === "hin" ? "rueck" : "hin"; TR[o].pts.forEach((p, i) => { if (inb(p)) pts.push({p, i, k:o}); }); }
   if (pts.length < 3){ alert("In diesem Rechteck liegt kein Stück vom Flug."); return; }
   open3d(box, pts);
 }
@@ -672,7 +711,7 @@ function open3d(box, pts, whole){
     const im = new Image(); im.onload = () => draw3d(); im.src = LAYERS[layer].url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty); imgs.push({im, ox:tx*256 - m0.x, oy:ty*256 - m0.y}); }
   V = {box, P3, A, B, m0, mpp, z, imgs, ground:minA - 30, gNote:"", minA, maxA, az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0, ex:+$("v3ex").value, pos:0, play:null, grey:layer === "lk" && S.grey, as:[]};
   const k0 = P3[0].k, t0 = TR[k0].start, two = P3[P3.length-1].k !== k0;
-  $("v3title").textContent = two ? "3D · Hin- und Rückflug" : `3D · ${k0 === "hin" ? "Hinflug" : "Rückflug"} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
+  $("v3title").textContent = two ? "3D · Hin- und Rückflug" : `3D · ${fname(k0)} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
   loadAirspace(V);
   { const lo = minA, hi = Math.max(maxA, minA + 1), T0 = P3[0].t, T1 = Math.max(P3[P3.length-1].t, T0 + 1);
     const mixed = P3.some(p => p.k !== P3[0].k);
