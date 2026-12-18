@@ -326,11 +326,18 @@ table.tb{width:100%;border-collapse:collapse;font-size:14.5px}
  .tb thead{display:none}.tb,.tb tbody,.tb tr{display:block}.tb tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 4px;border-bottom:1px solid var(--line)}
  .tb td{display:block;border:0;padding:2px 4px;text-align:left!important}.tb td:first-child{grid-column:1/-1}.tb td.hide-m{display:none}
  .tb td[data-l]::before{content:attr(data-l);display:block;font:500 11px var(--f-mono);color:#53667E}.chip{white-space:normal}}
-@media (pointer:coarse){.seg button,.gfl button,#dbBottom button{min-height:44px}}
+@media (pointer:coarse){.seg button,.gfl button,#dbBottom button,#quiz button,#layers button,button.primary,.gc,#post input,#post select{min-height:44px}.scale button{height:44px}}
+.note,.chip,.tb th{font-size:13px}
+.gfl button.on[data-v=ok]{background:#22663F;color:#fff;border-color:#22663F}.gfl button.on[data-v=no]{background:#B3261E;color:#fff;border-color:#B3261E}.gfl button.on[data-v=nb]{background:#105A93;color:#fff;border-color:#105A93}
+#lesson button.on{background:#105A93;color:#fff;border-color:#105A93}#lesson button.on.ok{background:#22663F;border-color:#22663F}#lesson button.on.no{background:#B3261E;border-color:#B3261E}
+@media (max-width:900px){#roleBtn .rt small{display:none}#roleBtn{padding-right:8px}}
+abbr.gl{text-decoration:underline dotted;cursor:help}
+#cmp{display:block;margin:4px 0 0;font-size:14px;color:#2A3F5C}
+#printHead{display:none}
 .me .seg button:disabled,.gsel button:disabled{opacity:1}.me .seg button:disabled:not(.on){color:#53667E}
 body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:none}
 #bPrint{min-height:40px}
-@media print{#top,#mapwrap,#dbBottom,#toast,.rolebar button,#bPrint,#revealRow,.decide .seg button:not(.on),#bSend2{display:none!important}
+@media print{#top,#mapwrap,#dbBottom,#toast,.rolebar,#bPrint,#revealRow,.decide,.gfl,#nextBox .rel,#ackStamp:empty,#fsInternal,#selfTop,#sendCheck,#flInternal,#toast{display:none!important}#printHead{display:block!important;margin:0 0 10px;font:14px var(--f-body)}#printHead b{font-size:18px}
  body,#post{position:static!important;background:#fff}#post{inset:auto}#dbLeft{position:static!important;width:auto!important;overflow:visible!important;box-shadow:none;border:0}
  .fi{break-inside:avoid}}
 </style>
@@ -432,7 +439,7 @@ body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:n
     <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
     <div class="rolebar only-l"><span style="flex:1;min-width:220px"><b>Ansicht Fluglehrer.</b> Feedback direkt in den farbigen Feldern ändern. Jedem Punkt eine Flugphase geben: daraus entsteht die Statistik der Flugschule. <span id="selfNote"></span></span><button id="bSend" class="primary">Bestätigen und senden</button><span class="stamp" id="sendStamp"></span></div>
     <div class="rolebar only-f"><span style="flex:1"><b>Ansicht Flugschule,</b> nur lesen.</span><button onclick="location.hash='fs-stud'">Zurück zu den Schülern</button></div>
-    <span class="stamp" id="sentInfo"></span><span id="lesChip"></span>
+    <div id="printHead"></div><span class="stamp" id="sentInfo"></span><span id="cmp" class="only-s"></span><span id="lesChip"></span>
     <button id="bPrint" class="not-s" style="align-self:flex-start">Als PDF drucken (Ausbildungsakte)</button>
     <p class="note only-s" id="selfTop">Zuerst selbst einschätzen, unten abgeben. Danach siehst du das Feedback deines Fluglehrers daneben.</p>
     <div class="pair head"><span>Schüler</span><span>Fluglehrer</span></div>
@@ -448,12 +455,12 @@ body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:n
       <li>Reihenfolge <span class="unsure">Kursblatt [?]</span></li>
       <li>Windkorrektur</li>
       <li>TMA <span class="unsure">[unleserlich]</span></li>
-      <li>Konsequent auf den Fernrichtpunkt fliegen</li></ul></div></div>
+      <li>Konsequent auf den <abbr class="gl" title="Fernrichtpunkt: gut sichtbarer Punkt weit voraus auf dem Kurs, auf den man zufliegt (point de repère lointain)">Fernrichtpunkt</abbr> fliegen</li></ul></div></div>
     <span class="step">4 · Hauptproblem</span>
     <div class="pair"><textarea aria-label="Hauptproblem" placeholder="Was war das Hauptproblem?"></textarea><div class="fi no" id="mainFi"><b>Terrestrische Navigation in der CTR</b>Markante Punkte anschauen. Roter Punkt auf der Karte.</div></div>
     <span class="step">5 · Weiterer Kommentar</span>
     <div class="pair"><textarea aria-label="Weiterer Kommentar" placeholder="Sonst noch etwas?"></textarea><div class="fi"><ul class="plain">
-      <li>An- und Abflüge besser planen: wissen, wo TMA und CTR liegen</li>
+      <li>An- und Abflüge besser planen: wissen, wo <abbr class="gl" title="TMA: Nahkontrollbezirk um einen Flughafen, beginnt erst in einer gewissen Höhe (région de contrôle terminale)">TMA</abbr> und <abbr class="gl" title="CTR: Kontrollzone direkt um den Flughafen, vom Boden an (zone de contrôle)">CTR</abbr> liegen</li>
       <li>Funk: die Antwort vorausdenken</li>
       <li>Rechts vom Track fliegen</li>
       <li>Ziel 3 nicht bewertet: starker Seitenwind über 10 kt</li></ul></div></div>
@@ -1132,7 +1139,7 @@ function roleMenu(){
 function closeRole(){ $("roleMenu").hidden = true; $("roleBtn").setAttribute("aria-expanded", "false"); }
 function setRole(k){
   closeRole();
-  if (role === "l" && ST.editing && k !== "l"){ const fis = document.querySelectorAll("#dbLeft .fi"); SNAP.html.forEach((h, i) => fis[i].innerHTML = h); ST.editing = false; toast("Nicht gesendete Änderungen verworfen."); }
+  if (role === "l" && ST.editing && k !== "l"){ restore(SNAP.st); ST.editing = false; toast("Nicht gesendete Änderungen verworfen."); }
   if (k === role){ $("roleBtn").focus(); return; }
   role = k; try { localStorage.setItem("ab-role", k); } catch (e) {}
   roleMenu(); toast(`Ansicht ${ROLES[k].t}: ${ROLES[k].d}.`);
@@ -1158,20 +1165,34 @@ const phSel = p => `<span class="ph" contenteditable="false"><select aria-label=
 ["Vorbereitung","Vorbereitung","Navigation","Luftraum","Navigation"].forEach((p, i) => { const li = $("nogood").children[i]; if (li) li.insertAdjacentHTML("beforeend", phSel(p)); });
 $("mainFi").querySelector("b").insertAdjacentHTML("afterend", phSel("Navigation"));
 new MutationObserver(() => { [...$("nogood").children].forEach(li => { if (!li.querySelector(".ph") && li.textContent.trim()) li.insertAdjacentHTML("beforeend", phSel("Navigation")); }); }).observe($("nogood"), {childList:true, subtree:true, characterData:true});
-const LES = {v:""};
-document.querySelectorAll(".gfl").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+const LES = {v:""}; const LESTXT = {ok:"erfüllt", part:"teilweise erfüllt", rep:"wiederholen"};
+$("dbLeft").addEventListener("click", e => { const b = e.target.closest(".gfl button"); if (!b || b.disabled) return; const g = b.closest(".gfl");
   const fi = g.closest(".fi"), v = b.dataset.v; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
   fi.className = "fi " + (v === "nb" ? "" : v); fi.querySelector("b").textContent = v === "ok" ? "Erreicht" : v === "no" ? "Nicht erreicht" : "Nicht bewertet"; roleHints(); });
 $("lesson").onclick = e => { const b = e.target.closest("button"); if (!b) return; LES.v = b.dataset.v; $("lesson").querySelectorAll("button").forEach(x => x.className = x === b ? "on " + (LES.v === "ok" ? "ok" : LES.v === "rep" ? "no" : "") : ""); roleHints(); };
 /* what the student and the school see is the copy taken when the instructor sent */
 const SNAP = {};
+const phVals = () => [...document.querySelectorAll("#dbLeft .ph select")].map(x => x.value);
+function state(){ return {html:[...document.querySelectorAll("#dbLeft .fi")].map(x => x.innerHTML), cls:[...document.querySelectorAll("#dbLeft .fi")].map(x => x.className), ph:phVals(), les:LES.v,
+  log:["lgTime","lgLdg","lgReg","lgKind","flInternal"].map(id => $(id).value), tags:$("nextTags").innerHTML}; }
+function restore(st){ const fis = document.querySelectorAll("#dbLeft .fi"); st.html.forEach((h, i) => { fis[i].innerHTML = h; fis[i].className = st.cls[i]; });
+  document.querySelectorAll("#dbLeft .ph select").forEach((x, i) => { if (st.ph[i]) x.value = st.ph[i]; });
+  LES.v = st.les; $("lesson").querySelectorAll("button").forEach(x => x.className = x.dataset.v === LES.v ? "on " + (LES.v === "ok" ? "ok" : LES.v === "rep" ? "no" : "") : "");
+  ["lgTime","lgLdg","lgReg","lgKind","flInternal"].forEach((id, i) => $(id).value = st.log[i]); $("nextTags").innerHTML = st.tags; }
 function freeze(){
+  SNAP.st = state(); SNAP.meta = {les:LES.v, t:$("lgTime").value, ld:$("lgLdg").value, kind:$("lgKind").value, reg:$("lgReg").value.trim(), note:$("flInternal").value.trim()};
   SNAP.html = [...document.querySelectorAll("#dbLeft .fi")].map(x => x.innerHTML); SNAP.pts = livePoints();
   const [hh, mm] = $("lgTime").value.split(":").map(Number), live = FLT.find(f => f.live), g = [...document.querySelectorAll("#dbLeft .fi[data-gfi]")].map(x => x.classList.contains("ok") ? 1 : x.classList.contains("no") ? 0 : null).filter(v => v !== null);
   Object.assign(live, {h: (hh || 0) + (mm || 0) / 60 || live.h, ld: +$("lgLdg").value || live.ld, gm: g.length ? g.reduce((a, b) => a + b, 0) / g.length : undefined, les: LES.v, reg: $("lgReg").value.trim(), kind: $("lgKind").value, by: "FL Weber, " + ST.sentAt, lesson: "7.1"});
   STU[0].nx = LES.v === "rep" ? "7.1 wiederholen" : "7.2 Navigationsflug";
 }
 function sendProblems(){
+  const extra = [];
+  if (!/^\d{1,2}:[0-5]\d$/.test($("lgTime").value.trim())) extra.push("Flugzeit als hh:mm eintragen, zum Beispiel 01:10");
+  if (!/^\d{1,2}$/.test($("lgLdg").value.trim()) || +$("lgLdg").value > 40) extra.push("Landungen als Zahl eintragen");
+  return extra.concat(sendProblems0());
+}
+function sendProblems0(){
   const out = [], fb = [...document.querySelectorAll("#dbLeft .fi")].map(x => x.textContent).join(" ");
   if (/\[\?\]|\[unleserlich\]/.test(fb)) out.push("unsichere Stellen [?] klären");
   if (!LES.v) out.push("Lektion erfüllt, teilweise oder wiederholen wählen");
@@ -1220,17 +1241,24 @@ function roleHints(){
   const lv = l ? LES.v : LES.sent;
   $("nextTitle").textContent = lv === "rep" ? "Flug 7.1 wiederholen: diesmal besonders üben" : lv === "part" ? "Flug 7.2, offene Ziele aus 7.1 mitnehmen: diesmal besonders üben" : "Flug 7.2: diesmal besonders üben";
   $("myGoal").placeholder = LES.v === "rep" ? "Mein Ziel für die Wiederholung, in einem Satz" : "Mein Ziel für Flug 7.2, in einem Satz";
-  $("fsInternal").innerHTML = ST.sent ? `<span><b>Lektion:</b> ${LES.v === "ok" ? "erfüllt" : LES.v === "part" ? "teilweise erfüllt" : "wiederholen"} · ${esc($("lgTime").value)} h · ${esc($("lgLdg").value)} Landungen · ${esc($("lgKind").value)}${$("lgReg").value ? " · " + esc($("lgReg").value) : ""}. ${$("flInternal").value.trim() ? "<b>Hinweis für den nächsten FL:</b> " + esc($("flInternal").value.trim()) : ""}</span>` : "";
+  const M = SNAP.meta;
+  $("fsInternal").innerHTML = ST.sent && M ? `<span><b>Lektion:</b> ${LESTXT[M.les]} · ${esc(M.t)} h · ${esc(M.ld)} Landungen · ${esc(M.kind)}${M.reg ? " · " + esc(M.reg) : ""}. ${M.note ? "<b>Hinweis für den nächsten FL:</b> " + esc(M.note) : ""}</span>` : "";
+  $("printHead").innerHTML = ST.sent && M ? `<b>Post-Briefing Flug 7.1, Navigationsflug nach Bern</b><br>Schüler Noah Keller · FL Weber · ${esc(ST.sentAt)} · ${esc(M.reg || "Kennzeichen offen")} · ${esc(M.kind)} · Flugzeit ${esc(M.t)} · ${esc(M.ld)} Landungen · Lektion ${LESTXT[M.les]}${ST.resent ? " · geänderte Fassung" : ""}` : "";
+  $("nextTags").contentEditable = l && !(ST.sent && !ST.editing) ? "true" : "false";
+  const gv = [...document.querySelectorAll(".gsel")].map(g => g.querySelector("button.on")?.dataset.v), fv = [...document.querySelectorAll("#dbLeft .fi[data-gfi]")].map(x => x.classList.contains("ok") ? "ok" : x.classList.contains("no") ? "no" : "nb");
+  const diff = gv.map((v, i) => v && fv[i] !== "nb" && v !== fv[i] ? `Ziel ${i + 1}: du ${v === "ok" ? "erfüllt" : "nicht erfüllt"}, Fluglehrer ${fv[i] === "ok" ? "erreicht" : "nicht erreicht"}` : "").filter(Boolean);
+  $("cmp").textContent = s && ST.sent && ST.self ? (diff.length ? "Anders als dein Fluglehrer: " + diff.join(" · ") + ". Darüber lohnt sich ein kurzes Gespräch." : "Deine Einschätzung der Ziele stimmt mit der deines Fluglehrers überein.") : "";
   $("bSend").textContent = $("bSend2").textContent = ST.sent && !ST.editing ? "Ändern" : ST.editing ? "Änderung bestätigen und senden" : "Bestätigen und an Noah senden";
   $("selfNote").textContent = ST.self ? "Noah hat sich selbst eingeschätzt (links)." : "Noah hat sich noch nicht selbst eingeschätzt. Er sieht dein Feedback erst danach.";
 }
 $("bReveal").onclick = () => { ST.self = true; roleHints(); if (ST.sent) $("dbLeft").scrollTo({top: 0, behavior: "smooth"}); else toast("Einschätzung abgegeben. Das Feedback erscheint, sobald dein Fluglehrer es sendet."); };
-const LESTXT = {ok:"erfüllt", part:"teilweise erfüllt", rep:"wiederholen"};
 $("bPrint").onclick = () => print();
-$("dbLeft").addEventListener("input", () => { document.querySelectorAll("#dbLeft .unsure").forEach(u => { if (!/\[/.test(u.textContent)) u.classList.remove("unsure"); }); });
+$("dbLeft").addEventListener("input", () => { document.querySelectorAll("#dbLeft .unsure").forEach(u => { if (!/\[/.test(u.textContent)) u.classList.remove("unsure"); });
+  if (role === "l"){ const pr = sendProblems(); $("sendCheck").textContent = pr.length ? "Vor dem Senden: " + pr.join(", ") + "." : "Bereit zum Senden."; } });
 $("bSend").onclick = $("bSend2").onclick = () => {
   if (ST.sent && !ST.editing){ ST.editing = true; roleHints(); toast("Ändern: Noah und die Flugschule sehen die Änderung erst nach dem erneuten Senden."); return; }
   const pr = sendProblems(); if (pr.length){ toast("Vor dem Senden: " + pr.join(", ") + "."); $("lesson").scrollIntoView({behavior:"smooth", block:"center"}); return; }
+  if (ST.sent){ ST.ack = null; $("ackStamp").textContent = ""; }
   ST.resent = ST.sent; ST.sent = true; ST.editing = false; ST.sentAt = stamp(); LES.sent = LES.v; freeze(); roleHints(); toast("An Noah gesendet. Er sieht dein Feedback nach seiner Selbsteinschätzung. Die Punkte zählen jetzt in der Statistik der Flugschule."); };
 $("bRelease").addEventListener("click", () => { if ($("flStamp").textContent){ ST.released = true; roleHints(); } });
 $("qReset").addEventListener("click", () => { ST.released = false; roleHints(); });
@@ -1389,11 +1417,12 @@ function rStud(){
   <div class="tw"><table class="tb"><thead><tr><th>Name</th><th>Stufe</th><th class="hide-m">Fluglehrer</th><th class="n">Flüge · Stunden, 12 Mt.</th><th class="n hide-m">Landungen</th><th class="n hide-m">Lektion wiederholt</th><th>Letzter Flug</th><th class="hide-m">Häufigstes Hauptproblem, 12 Mt.</th><th>Status</th></tr></thead><tbody id="stuBody">${stuRows()}</tbody></table></div></div>
   ${stuDetail()}`;
 }
+const hhmm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 function csv(name){
-  const rows = [["Schüler", "Datum", "Stufe", "Lektion", "Fluglehrer", "Kennzeichen", "Art", "Stunden", "Landungen", "Ziele erfüllt", "Lektion bewertet", "Bestätigt", "Flugphase", "Punkt", "Hauptproblem"]];
+  const rows = [["Schüler", "Datum", "Stufe", "Lektion", "Fluglehrer", "Kennzeichen", "Art", "Flugzeit", "Landungen", "Ziele erfüllt", "Lektion bewertet", "Bestätigt", "Fassung", "Gelesen", "Ziel Schüler", "Flugphase", "Punkt", "Hauptproblem"]];
   const day = d => new Date(Date.now() - d * 864e5).toLocaleDateString("de-CH");
   FLT.filter(f => name === "*" || f.s === name).forEach(f => { const p = ptsOf(f);
-    (p || [{p:"", t:"Post-Briefing offen", main:false}]).forEach(x => rows.push([f.s, day(f.d), f.st, f.lesson || "", f.fl, f.reg || "", f.kind || "", (f.h || 0).toFixed(1), f.ld || 0, f.gm === undefined ? "" : Math.round(f.gm * 100) + " %", f.les ? LESTXT[f.les] : "", f.by || (p ? f.fl : ""), x.p, x.t, x.main ? "ja" : ""])); });
+    (p || [{p:"", t:"Post-Briefing offen", main:false}]).forEach(x => rows.push([f.s, day(f.d), f.st, f.lesson || "", f.fl, f.reg || "", f.kind || "", hhmm(f.h || 0), f.ld || 0, f.gm === undefined ? "" : Math.round(f.gm * 100) + " %", f.les ? LESTXT[f.les] : "", f.by || (p ? f.fl : ""), f.live ? (ST.resent ? "geändert" : ST.sent ? "1" : "") : (p ? "1" : ""), f.live && ST.ack ? ST.ack : "", f.live && ST.ack ? ST.goal : "", x.p, x.t, x.main ? "ja" : ""])); });
   const txt = "﻿" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type:"text/csv"})); a.download = `ausbildungsnachweis_${name === "*" ? "alle" : name.replace(/\s+/g, "_").toLowerCase()}_beispiel.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Datei mit Beispieldaten erstellt.");
