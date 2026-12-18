@@ -66,7 +66,9 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 .tl input[type=range]{flex:1;accent-color:#1673BD;height:28px}
 #dbPlay{width:44px;padding:0;font-size:16px}
 #dbNow{font:500 13px var(--f-mono);color:var(--muted);white-space:nowrap}
-#dbSvg{width:100%;height:80px;background:var(--soft);border-radius:8px}
+#dbSvg{width:100%;height:80px;background:var(--soft);border-radius:8px;cursor:pointer}
+#dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
+.seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
 @media (max-width:1240px){#dbLeft{width:340px}#dbRight{width:280px}.mapbtn{right:312px}}
 @media (max-width:1000px){
@@ -181,7 +183,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease" disabled>Freigeben</button><span class="stamp" id="flStamp"></span></div>
       <span class="note" id="flHint">Freigabe erst nach bestandenem Test.</span>
     </div>
-    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Die Links öffnen das offizielle, freie SPHAIR-Lernprogramm im neuen Tab. 12.1.6 und 12.1.7 sind Folien in Kapitel 12.1, dort weiterblättern. GuV 21.3 ist unser Vorschlag. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
+    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
     <div class="brow"><span class="note">Fragen klären, dann zum Flug.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig</button></div>
   </div>
 </main>
@@ -191,7 +193,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <div id="map"></div>
     <canvas id="overlay"></canvas>
     <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button></div>
-    <div class="attr">Karte © swisstopo · Strecke vereinfacht über Ortsmitten</div>
+    <div class="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
   </div>
   <aside class="glass" id="dbLeft">
     <span class="lbl">Post-Briefing · Flug 7.1</span>
@@ -244,9 +246,9 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
   <section class="glass" id="dbBottom">
-    <div class="tl"><button id="dbPlay" title="Abspielen" disabled>▶</button><input type="range" min="0" max="1" value="0" disabled aria-label="Zeitpunkt im Flug"><span id="dbNow">Flug nicht aufgezeichnet, gestrichelt die geplante Strecke</span></div>
+    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><button id="dbPlay" title="Abspielen">▶</button><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><span id="dbNow">lade Flug …</span></div>
     <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">┄ geplante Strecke</span><span class="lbl" style="color:var(--bad)">● Hauptproblem</span><span class="lbl">Mit Aufzeichnung kämen hier Höhe und Fahrt über die Zeit.</span></div>
+    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" style="color:var(--bad)">● Hauptproblem</span><span class="lbl">Aufzeichnung mit Downwind, Wiedergabe 60-fach. Antippen im Profil springt dorthin.</span></div>
   </section>
 </section>
 
@@ -332,7 +334,14 @@ function drawOverlay(){
   const c = px(center.lat, center.lon, Z), P = (la, lo) => { const p = px(la, lo, Z); return [p.x - c.x + W/2, p.y - c.y + H/2]; };
   const line = (pts, col) => { g.strokeStyle = col; g.lineWidth = 3.5; g.setLineDash([10, 7]); g.lineCap = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
-  line(OUT, "#1673BD"); line(BACK, "#4FB0F3");
+  const lineP = (pts, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([7, 6]); g.lineCap = "round"; g.beginPath();
+    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
+  lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)");
+  if (TR) for (const k of ["hin", "rueck"]){
+    const sel = k === cur, pts = TR[k].pts;
+    g.strokeStyle = sel ? "#1673BD" : "rgba(79,176,243,.75)"; g.lineWidth = sel ? 3.5 : 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
+    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
   for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
     const [x, y] = P(la, lo); g.fillStyle = "#fff"; g.strokeStyle = "#12243D"; g.lineWidth = 2;
@@ -344,11 +353,52 @@ function drawOverlay(){
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
   g.font = "600 12.5px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.95)";
   g.strokeText(PROBLEM.t, px_ - 60, py_ + 38); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ - 60, py_ + 38);
+  if (TR){ const pts = TR[cur].pts, i = Math.min(idx, pts.length - 1), a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)];
+    const [x, y] = P(pts[i][1], pts[i][2]), [xa, ya] = P(a[1], a[2]), [xb, yb] = P(b[1], b[2]);
+    drawPlane(g, x, y, (xb === xa && yb === ya) ? 0 : Math.atan2(xb - xa, -(yb - ya)) * 180 / Math.PI); }
 }
+function drawPlane(g, x, y, hdg){
+  g.save(); g.translate(x, y); g.rotate(hdg*Math.PI/180);
+  g.fillStyle = "#12243D"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath();
+  g.moveTo(0,-13); g.lineTo(2,-6); g.lineTo(14,-2); g.lineTo(14,1); g.lineTo(2,1); g.lineTo(1.5,8); g.lineTo(5,10);
+  g.lineTo(5,12); g.lineTo(-5,12); g.lineTo(-5,10); g.lineTo(-1.5,8); g.lineTo(-2,1); g.lineTo(-14,1); g.lineTo(-14,-2); g.lineTo(-2,-6); g.closePath();
+  g.stroke(); g.fill(); g.restore();
+}
+/* recorded example flights (Downwind GPX, 6.10.2026), time, position, altitude ft, ground speed kt */
+let TR = null, cur = "hin", idx = 0, playing = null;
+const hm = (iso, s) => new Date(Date.parse(iso) + s*1000).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Zurich"});
+function profile(){
+  const pts = TR[cur].pts, T = pts[pts.length-1][0], A = Math.max(...pts.map(p => p[3])), lo = Math.min(...pts.map(p => p[3]));
+  const xs = t => (t / T * 900).toFixed(1), ya = a => (76 - (a - lo) / (A - lo) * 68).toFixed(1), yg = v => (76 - v / 120 * 68).toFixed(1);
+  const pa = pts.map(p => xs(p[0]) + "," + ya(p[3])).join(" "), pg = pts.map(p => xs(p[0]) + "," + yg(p[4])).join(" ");
+  const cx = xs(pts[Math.min(idx, pts.length-1)][0]);
+  $("dbSvg").innerHTML = `<polyline points="${pg}" fill="none" stroke="#1673BD" stroke-width="1.4" vector-effect="non-scaling-stroke"/><polyline points="${pa}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="${cx}" x2="${cx}" y1="0" y2="80" stroke="#A86B12" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+function setIdx(i){
+  if (!TR) return; const pts = TR[cur].pts; idx = Math.max(0, Math.min(pts.length - 1, i)); $("dbT").value = idx;
+  const p = pts[idx];
+  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} <b>${p[3]}</b> ft <b>${p[4]}</b> kt`;
+  profile(); drawOverlay();
+}
+function pick(k){ cur = k; $("fHin").classList.toggle("on", k === "hin"); $("fRueck").classList.toggle("on", k === "rueck");
+  stop(); $("dbT").max = TR[cur].pts.length - 1; setIdx(0); }
+function stop(){ if (playing){ clearInterval(playing); playing = null; } $("dbPlay").textContent = "▶"; }
+$("fHin").onclick = () => TR && pick("hin");
+$("fRueck").onclick = () => TR && pick("rueck");
+$("dbT").oninput = e => { stop(); setIdx(+e.target.value); };
+$("dbSvg").onclick = e => { if (!TR) return; const r = e.currentTarget.getBoundingClientRect(), pts = TR[cur].pts, t = (e.clientX - r.left) / r.width * pts[pts.length-1][0];
+  stop(); setIdx(pts.findIndex(p => p[0] >= t)); };
+$("dbPlay").onclick = () => {
+  if (!TR) return; if (playing) return stop();
+  const pts = TR[cur].pts; if (idx >= pts.length - 1) idx = 0;
+  $("dbPlay").textContent = "❚❚"; let t = pts[idx][0];
+  playing = setInterval(() => { t += 6; let i = idx; while (i < pts.length - 1 && pts[i+1][0] <= t) i++; setIdx(i); if (i >= pts.length - 1) stop(); }, 100);
+};
+fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (!$("post").hidden){ fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
 /* fit the whole route into the map area not covered by the panels */
 function fit(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
-  const pts = [...OUT, ...BACK], small = innerWidth <= 1000;
+  const pts = [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])], small = innerWidth <= 1000;
   const L = small ? 20 : $("dbLeft").getBoundingClientRect().right + 20, R = small ? W - 70 : $("dbRight").getBoundingClientRect().left - 20;
   const T = small ? 20 : 110, B = small ? H - 20 : $("dbBottom").getBoundingClientRect().top - 30;
   for (Z = 13; Z > 7; Z--){
