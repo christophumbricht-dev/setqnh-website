@@ -83,91 +83,230 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
  #dbLeft,#dbRight,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
  .tl{flex-wrap:wrap}
 }
+/* lesson content */
+.bblock ul,.bblock ol{margin:0;padding-left:22px;font-size:16px;line-height:1.5}
+.bblock li{margin:3px 0}
+.bblock li small,.ref{font:500 12px var(--f-mono);color:var(--muted)}
+.facts{display:flex;gap:18px;flex-wrap:wrap}
+.fact{padding:7px 12px;border-radius:10px;background:var(--soft)}
+.fact small{display:block;font:500 11.5px var(--f-mono);color:var(--muted)}
+.fact b{font:600 22px/1.1 var(--f-display)}
+.route{font:500 14px var(--f-mono);line-height:1.6}
+.carry{padding:12px 14px;border-radius:10px;background:var(--warn-soft);display:flex;flex-direction:column;gap:6px}
+.carry b{font:700 18px var(--f-display)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font:500 12.5px var(--f-mono);padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.q{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--soft)}
+.q p{margin:0;font-size:15.5px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{min-width:76px}
+.opts button.right{background:#E6F4EC;border-color:var(--good);color:var(--good);font-weight:600}
+.opts button.wrong{background:#FBECEA;border-color:var(--bad);color:var(--bad)}
+.res{font:600 15px var(--f-body)}
+.res.ok{color:var(--good)}.res.no{color:var(--bad)}
+.rel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rel input{font:14px var(--f-body);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:40px;width:200px}
+.stamp{font:500 13px var(--f-mono);color:var(--good)}
+.rl{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.rl li{padding:8px 10px;border-radius:10px;background:var(--soft);font-size:13.5px}
+.rl li b{display:block;font-weight:600}
+.rl li span{font:500 12px var(--f-mono);color:var(--muted)}
+.rl li.ok{background:#E6F4EC}.rl li.ok b{color:var(--good)}
+.rl li.no{background:#FBECEA}.rl li.no b{color:var(--bad)}
+.unsure{border-bottom:1px dotted var(--warn);color:var(--warn)}
+#overlay{position:absolute;inset:0;pointer-events:none}
+.theme{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:13.5px}
+.theme b{font:600 13px var(--f-mono);color:var(--accent-text)}
 </style>
 </head>
 <body>
 <header class="glass" id="top">
   <strong>Ausbildung</strong>
-  <span class="lbl">PPL · HB-SCN</span>
+  <span class="lbl">PPL · Testkapitel</span>
   <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tPost">Post-Briefing</button></div>
   <input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off">
 </header>
 
 <main id="pre">
   <div class="sheet">
-    <div class="brow"><span class="lbl">Kapitel 1 · Testkapitel</span><span class="lbl">Lektion folgt</span></div>
-    <h2 class="big">Lektion folgt</h2>
+    <div class="brow"><span class="lbl">Stufe 7 · Überlandflug 2 · Flug 7.1</span><span class="lbl">Beispiel nach SwissPSA, Praktische Ausbildung PPL</span></div>
+    <h2 class="big">Navigationsflug mit Anflügen auf einen weiteren Flugplatz</h2>
+    <div class="facts"><div class="fact"><small>Flugzeit</small><b>01:10</b></div><div class="fact"><small>Landungen</small><b>4</b></div><div class="fact"><small>Ziel</small><b>Bern LSZB</b></div></div>
+
+    <div class="carry">
+      <span class="lbl" style="color:var(--warn-ink,#6E4508)">Aus dem letzten Debriefing</span>
+      <b>Diesmal besonders üben</b>
+      <div class="tags" id="carryTags"></div>
+      <span class="note">Beispiel: so käme der Pfeil aus dem Debriefing von 7.1 an den Anfang von Flug 7.2.</span>
+    </div>
+
     <div class="bgrid">
-      <div class="bblock"><h3>Ziel der Lektion</h3><p class="empty">Folgt.</p></div>
-      <div class="bblock"><h3>Theorie</h3><p class="empty">Folgt, aus dem PPL-Paket.</p></div>
-      <div class="bblock"><h3>Checkliste</h3><p class="empty">Folgt.</p></div>
-      <div class="bblock"><h3>Darauf achten wir</h3><p class="empty">Folgt.</p></div>
+      <div class="bblock"><h3>Thema</h3><ul>
+        <li>Anflug und Landung auf einem kontrollierten Flugplatz</li>
+        <li>Flugverfahren gegen Lärm</li>
+        <li>Alleinflüge auf einem fremden Flugplatz mit Flugverkehrsleitung</li></ul></div>
+      <div class="bblock"><h3>Demonstration</h3><ul>
+        <li>Systematisch und vorausplanend fliegen: allgemeine Verfahren, An- und Abflugweg nach der Sichtanflugkarte (VAC)</li></ul></div>
+      <div class="bblock"><h3>Übungen</h3><ul>
+        <li>Sprechfunk während der Alleinflüge</li>
+        <li>Alleinflüge</li></ul></div>
+      <div class="bblock"><h3>Theorie vorher</h3><ul>
+        <li>Windkomponenten berechnen <small>GuV 12.1.6, 12.1.7</small></li>
+        <li>Start mit Seitenwind <small>GuV 12.6</small></li>
+        <li>Seitenwindanflug und Landung <small>GuV 13.9</small></li>
+        <li>Funk für An- und Abflug auf Plätzen mit Flugverkehrsleitung</li>
+        <li>Basisfaktor und Sichtanflugkarten VAC</li>
+        <li>Einwinkzeichen (Marshalling) <small>GuV 5.7</small></li></ul></div>
+      <div class="bblock"><h3>Ziele</h3><ol>
+        <li>Selbständig navigieren</li>
+        <li>Systematik und Prioritäten im Funk kennen und allein richtig anwenden</li>
+        <li>Stabilisierter Endanflug, Landung in den ersten 100 m der Landezone</li></ol></div>
+      <div class="bblock"><h3>Flugprogramm</h3>
+        <p class="route">Hin: LSZF Ausflug E · Wohlen · Sursee · Huttwil · Sumiswald · E · E1 · LSZB<br>
+        Zurück: LSZB Ausflug N · Wangen a. Aare · Balsthal · Gelterkinden · Bad Säckingen · Sektor N · LSZF</p>
+        <p class="note" style="margin-top:6px">Inklusive Navplan, 5T, Waypoint-Briefing, Top of Descent.</p></div>
     </div>
+
     <div class="sec">
-      <span class="step">1 · Kurzer Test</span>
-      <p class="empty">Die Fragen folgen.</p>
-      <div><button disabled>Test starten</button></div>
+      <span class="step">1 · Kurzer Test, mindestens 3 von 4</span>
+      <div id="quiz" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="brow"><span class="res" id="qRes"></span><button id="qReset" class="linkbtn" style="border:0;background:none;color:var(--accent-text);text-decoration:underline">nochmals</button></div>
     </div>
+
     <div class="sec">
       <span class="step">2 · Freigabe durch den Fluglehrer</span>
       <label class="note" for="flNote">Was fehlt noch, oder was gilt für diesen Flug?</label>
-      <textarea id="flNote" placeholder="Notiz des Fluglehrers"></textarea>
-      <div><button disabled>Freigeben</button></div>
+      <textarea id="flNote" placeholder="Notiz des Fluglehrers, zum Beispiel Wetter, Seitenwind, Ausweichplatz"></textarea>
+      <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease" disabled>Freigeben</button><span class="stamp" id="flStamp"></span></div>
+      <span class="note" id="flHint">Freigabe erst nach bestandenem Test.</span>
     </div>
-    <p class="note">Inhalte und Grenzwerte werden mit dem Flughandbuch HB-SCN und einem Fluglehrer abgeglichen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
-    <div class="brow"><span class="note">Fragen klären, dann zum Flug.</span><button class="primary go" disabled>Pre-Briefing fertig</button></div>
+    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren, nur als Verweis. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
+    <div class="brow"><span class="note">Fragen klären, dann zum Flug.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig</button></div>
   </div>
 </main>
 
 <section id="post" hidden>
-  <div id="mapwrap" class="grey">
+  <div id="mapwrap">
     <div id="map"></div>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button></div>
-    <div class="attr">Karte © swisstopo</div>
+    <canvas id="overlay"></canvas>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" title="Karte grau oder farbig">G</button></div>
+    <div class="attr">Karte © swisstopo · Strecke vereinfacht über Ortsmitten</div>
   </div>
   <aside class="glass" id="dbLeft">
-    <span class="lbl">Post-Briefing</span>
-    <h2 style="font-size:30px">Lektion folgt</h2>
+    <span class="lbl">Post-Briefing · Flug 7.1</span>
+    <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
     <span class="step">1 · Zuerst der Schüler</span>
     <label class="note" for="dbSelf">Wie ist es gelaufen? Was ist dir aufgefallen?</label>
-    <textarea id="dbSelf" placeholder="Was der Schüler selbst sagt"></textarea>
-    <span class="step">2 · Was gut lief</span>
-    <p class="empty">Noch kein Flug aufgezeichnet.</p>
-    <span class="step">3 · Was wir verbessern</span>
-    <p class="empty">Noch kein Flug aufgezeichnet.</p>
-    <span class="step">4 · Fluglehrer</span>
-    <textarea id="dbInstr" placeholder="Beobachtungen des Fluglehrers, 2 bis 3 Sätze"></textarea>
-    <label class="note" for="dbNext">Nächstes Mal üben wir:</label>
-    <textarea id="dbNext" placeholder="Kommt ins nächste Pre-Briefing" style="min-height:48px"></textarea>
+    <textarea id="dbSelf" placeholder="Was der Schüler selbst sagt, bevor der Fluglehrer spricht"></textarea>
+    <span class="step">2 · Ziele</span>
+    <ul class="rl">
+      <li class="no"><b>Ziel 1 nicht erreicht</b>Selbständig navigieren <span>siehe Bemerkung *</span></li>
+      <li class="ok"><b>Ziel 2 erreicht</b>Funk, Systematik und Prioritäten</li>
+      <li><b>Ziel 3 nicht bewertet</b>Stabilisierter Endanflug <span>** starker Seitenwind über 10 kt</span></li>
+    </ul>
+    <span class="step">3 · Gut war</span>
+    <ul class="rl">
+      <li class="ok"><b>Abflug Birrfeld</b></li>
+      <li class="ok"><b>Navplan, Waypoint-Briefing, 5T</b></li>
+      <li class="ok"><b>ATC</b></li>
+      <li class="ok"><b>Trimmung</b><span>nicht am Knüppel korrigiert</span></li>
+      <li class="ok"><b>PAT</b><span>Power, Attitude, Trim</span></li>
+      <li class="ok"><b>Anflugvorbereitung Bern</b></li>
+    </ul>
+    <span class="step">4 · Hauptproblem</span>
+    <ul class="rl"><li class="no"><b>Terrestrische Navigation in der CTR</b>Markante Punkte anschauen <span>Marker auf der Karte</span></li></ul>
+    <span class="step">5 · Weitere Fehler</span>
+    <ul class="rl">
+      <li class="no"><b>Trimmung</b><span>siehe oben</span></li>
+      <li class="no"><b>Unterlagen</b></li>
+      <li class="no"><b>Reihenfolge <span class="unsure">Kursblatt [?]</span></b></li>
+      <li class="no"><b>Windkorrektur</b></li>
+      <li class="no"><b>TMA <span class="unsure">[unleserlich]</span></b></li>
+      <li class="no"><b>Konsequent auf den Fernrichtpunkt fliegen</b></li>
+    </ul>
+    <span class="step">6 · Bemerkungen Fluglehrer</span>
+    <ul class="rl">
+      <li><b>* An- und Abflüge besser planen</b>Wissen, wo TMA und CTR liegen</li>
+      <li><b>Funk</b>Die Antwort vorausdenken</li>
+      <li><b>Rechts vom Track fliegen</b></li>
+      <li><b>** Starker Seitenwind über 10 kt</b></li>
+    </ul>
+    <span class="step">7 · Nächster Flug</span>
+    <div class="tags" id="nextTags"></div>
+    <span class="note">Kommt als «Diesmal besonders üben» ins nächste Pre-Briefing.</span>
+    <button id="bAck" class="primary">Schüler hat gelesen</button><span class="stamp" id="ackStamp"></span>
   </aside>
   <aside class="glass" id="dbRight">
-    <h2>Ablauf</h2>
-    <p class="note">Markierte Stellen des Flugs. Antippen, um auf der Karte dorthin zu springen.</p>
-    <p class="empty">Noch keine Markierungen.</p>
+    <h2>Themen über alle Flüge</h2>
+    <p class="note">Wie oft ein Thema im Debriefing vorkam. Das häufigste offene Thema kommt zuerst ins nächste Pre-Briefing.</p>
+    <div id="themes" style="display:flex;flex-direction:column;gap:6px"></div>
+    <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
   <section class="glass" id="dbBottom">
-    <div class="tl"><button id="dbPlay" title="Abspielen" disabled>▶</button><input type="range" min="0" max="1" value="0" disabled aria-label="Zeitpunkt im Flug"><span id="dbNow">kein Flug</span></div>
+    <div class="tl"><button id="dbPlay" title="Abspielen" disabled>▶</button><input type="range" min="0" max="1" value="0" disabled aria-label="Zeitpunkt im Flug"><span id="dbNow">Flug nicht aufgezeichnet, gestrichelt die geplante Strecke</span></div>
     <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Fahrt</span><span class="lbl" style="color:var(--warn)">┆ Markierung</span></div>
+    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">┄ geplante Strecke</span><span class="lbl" style="color:var(--bad)">● Hauptproblem</span><span class="lbl">Mit Aufzeichnung kämen hier Höhe und Fahrt über die Zeit.</span></div>
   </section>
 </section>
 
 <script>
 const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* arrow from the handwritten debriefing: next flight */
+const NEXT = ["ATIS", "Approach Briefing", "Descent Check", "Approach Check", "ATC"];
+$("carryTags").innerHTML = $("nextTags").innerHTML = NEXT.map(t => `<span class="tag">${esc(t)}</span>`).join("");
+/* themes from this debriefing (one flight so far) */
+const THEMES = [["Navigation in der CTR", 1], ["Trimmung", 1], ["Windkorrektur", 1], ["An- und Abflug planen", 1], ["Fernrichtpunkt", 1], ["Funk vorausdenken", 1]];
+$("themes").innerHTML = THEMES.map(([t, n]) => `<div class="theme"><span>${esc(t)}</span><b>${n}×</b></div>`).join("");
+
+/* short test: computed answers, check with a flight instructor before real use */
+const Q = [
+  {q:"Wind 240° mit 20 kt, Piste 27. Wie gross ist die Seitenwindkomponente?", o:["5 kt","10 kt","17 kt","20 kt"], a:1, why:"30° Unterschied, sin 30° = 0,5, also 10 kt."},
+  {q:"Wind 330° mit 16 kt, Piste 27. Wie gross ist die Gegenwindkomponente?", o:["4 kt","8 kt","14 kt","16 kt"], a:1, why:"60° Unterschied, cos 60° = 0,5, also 8 kt."},
+  {q:"Grundgeschwindigkeit 120 kt. Wie gross ist der Basisfaktor?", o:["0,5","0,8","1,2","2"], a:0, why:"Basisfaktor = 60 durch Grundgeschwindigkeit = 0,5 Minuten pro NM."},
+  {q:"Basisfaktor 0,6. Wie lange dauert eine Strecke von 25 NM?", o:["10 min","15 min","25 min","42 min"], a:1, why:"25 × 0,6 = 15 Minuten."},
+];
+let answers = [];
+function quiz(){
+  $("quiz").innerHTML = Q.map((x, i) => `<div class="q"><p><b>${i+1}.</b> ${esc(x.q)}</p><div class="opts">${x.o.map((o, j) =>
+    `<button data-q="${i}" data-o="${j}" class="${answers[i] === undefined ? "" : j === x.a ? "right" : j === answers[i] ? "wrong" : ""}" ${answers[i] === undefined ? "" : "disabled"}>${esc(o)}</button>`).join("")}</div>${answers[i] === undefined ? "" : `<span class="note">${esc(x.why)}</span>`}</div>`).join("");
+  const done = answers.filter(v => v !== undefined).length, right = Q.filter((x, i) => answers[i] === x.a).length, pass = done === Q.length && right >= 3;
+  $("qRes").className = "res " + (done < Q.length ? "" : pass ? "ok" : "no");
+  $("qRes").textContent = done < Q.length ? `${done} von ${Q.length} beantwortet` : pass ? `Bestanden, ${right} von ${Q.length} richtig` : `${right} von ${Q.length} richtig. Theorie nochmals ansehen, dann nochmals.`;
+  $("bRelease").disabled = !pass;
+  $("flHint").textContent = pass ? "Test bestanden, der Fluglehrer kann freigeben." : "Freigabe erst nach bestandenem Test.";
+}
+$("quiz").onclick = e => { const b = e.target.closest("button[data-q]"); if (!b) return; answers[+b.dataset.q] = +b.dataset.o; quiz(); };
+$("qReset").onclick = () => { answers = []; $("flStamp").textContent = ""; $("bPreDone").disabled = true; quiz(); };
+const stamp = () => new Date().toLocaleString("de-CH", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
+$("bRelease").onclick = () => {
+  const n = $("flName").value.trim(); if (!n){ $("flName").focus(); return; }
+  $("flStamp").textContent = `Freigegeben von ${n}, ${stamp()}`; $("bPreDone").disabled = false;
+};
+$("bPreDone").onclick = () => { location.hash = "post"; };
+$("bAck").onclick = () => { $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; };
+quiz();
+
 /* views */
 function show(v){
   $("pre").hidden = v !== "pre"; $("post").hidden = v !== "post";
   $("tPre").classList.toggle("on", v === "pre"); $("tPost").classList.toggle("on", v === "post");
-  if (v === "post") drawTiles();
+  if (v === "post") drawTiles(); else scrollTo(0, 0);
 }
 $("tPre").onclick = () => { location.hash = "pre"; };
 $("tPost").onclick = () => { location.hash = "post"; };
 addEventListener("hashchange", () => show(location.hash === "#post" ? "post" : "pre"));
 
-/* map: swisstopo tiles, web mercator, centred on Birrfeld (LSZF) */
+/* planned route, town centres only (no VFR reporting points) */
+const OUT = [["Birrfeld LSZF",47.4433,8.2338],["Wohlen",47.3517,8.2783],["Sursee",47.1714,8.1083],["Huttwil",47.1150,7.8478],["Sumiswald",47.0278,7.7453],["Bern LSZB",46.9141,7.4971]];
+const BACK = [["Bern LSZB",46.9141,7.4971],["Wangen a. Aare",47.2337,7.6526],["Balsthal",47.3156,7.6936],["Gelterkinden",47.4650,7.8564],["Bad Säckingen",47.5536,7.9469],["Birrfeld LSZF",47.4433,8.2338]];
+const PROBLEM = {lat:46.93, lon:7.56, t:"Hauptproblem: Navigation in der CTR Bern"};
+
+/* map: swisstopo tiles, web mercator */
 const TILE = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg";
-let Z = 13, center = {lat:47.4433, lon:8.2338};
-const wrap = $("mapwrap"), mapEl = $("map"), tiles = new Map();
+let Z = 10, center = {lat:47.22, lon:7.86};
+const wrap = $("mapwrap"), mapEl = $("map"), ov = $("overlay"), tiles = new Map();
 function px(lat, lon, z){ const n = 256 * 2 ** z, s = Math.sin(lat*Math.PI/180);
   return {x:(lon+180)/360*n, y:(0.5 - Math.log((1+s)/(1-s))/(4*Math.PI))*n}; }
 function ll(x, y, z){ const n = 256 * 2 ** z, lon = x/n*360-180, k = Math.PI - 2*Math.PI*y/n;
@@ -183,6 +322,27 @@ function drawTiles(){
       im.style.left = (tx*256 - x0) + "px"; im.style.top = (ty*256 - y0) + "px";
     }
   for (const [k, im] of tiles) if (!want.has(k)){ im.remove(); tiles.delete(k); }
+  drawOverlay();
+}
+function drawOverlay(){
+  const W = wrap.clientWidth, H = wrap.clientHeight, dpr = devicePixelRatio || 1;
+  ov.width = W*dpr; ov.height = H*dpr; ov.style.width = W+"px"; ov.style.height = H+"px";
+  const g = ov.getContext("2d"); g.scale(dpr, dpr);
+  const c = px(center.lat, center.lon, Z), P = (la, lo) => { const p = px(la, lo, Z); return [p.x - c.x + W/2, p.y - c.y + H/2]; };
+  const line = (pts, col) => { g.strokeStyle = col; g.lineWidth = 3.5; g.setLineDash([10, 7]); g.lineCap = "round"; g.beginPath();
+    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
+  line(OUT, "#1673BD"); line(BACK, "#4FB0F3");
+  g.font = "600 12px 'IBM Plex Sans',sans-serif";
+  for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
+    const [x, y] = P(la, lo); g.fillStyle = "#fff"; g.strokeStyle = "#12243D"; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4);
+  }
+  const [px_, py_] = P(PROBLEM.lat, PROBLEM.lon);
+  g.fillStyle = "rgba(184,54,42,.18)"; g.beginPath(); g.arc(px_, py_, 22, 0, 7); g.fill();
+  g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
+  g.font = "600 12.5px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.95)";
+  g.strokeText(PROBLEM.t, px_ - 60, py_ + 38); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ - 60, py_ + 38);
 }
 $("zin").onclick = () => { Z = Math.min(17, Z+1); drawTiles(); };
 $("zout").onclick = () => { Z = Math.max(8, Z-1); drawTiles(); };
