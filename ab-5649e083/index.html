@@ -113,6 +113,7 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 .rl li span{font:500 12px var(--f-mono);color:var(--muted)}
 .rl li.ok{background:#E6F4EC}.rl li.ok b{color:var(--good)}
 .rl li.no{background:#FBECEA}.rl li.no b{color:var(--bad)}
+a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(--accent);white-space:nowrap}a.guv:hover{background:var(--accent-soft)}
 .unsure{border-bottom:1px dotted var(--warn);color:var(--warn)}
 #overlay{position:absolute;inset:0;pointer-events:none}
 .theme{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:13.5px}
@@ -151,12 +152,12 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
         <li>Sprechfunk während der Alleinflüge</li>
         <li>Alleinflüge</li></ul></div>
       <div class="bblock"><h3>Theorie vorher</h3><ul>
-        <li>Windkomponenten berechnen <small>GuV 12.1.6, 12.1.7</small></li>
-        <li>Start mit Seitenwind <small>GuV 12.6</small></li>
-        <li>Seitenwindanflug und Landung <small>GuV 13.9</small></li>
-        <li>Funk für An- und Abflug auf Plätzen mit Flugverkehrsleitung</li>
+        <li>Windkomponenten berechnen <a class="ref guv" href="https://lernprogramm.sphair.ch/de/starten-und-steigflug-bis-zum-gegenanflug/grundlagen" target="_blank" rel="noopener" title="Kapitel 12.1 im SPHAIR-Lernprogramm, Abschnitte 12.1.6 und 12.1.7 darin">GuV 12.1.6, 12.1.7 ↗</a></li>
+        <li>Start mit Seitenwind <a class="ref guv" href="https://lernprogramm.sphair.ch/de/starten-und-steigflug-bis-zum-gegenanflug/starten-mit-seitenwind" target="_blank" rel="noopener" title="Kapitel 12.6 im SPHAIR-Lernprogramm">GuV 12.6 ↗</a></li>
+        <li>Seitenwindanflug und Landung <a class="ref guv" href="https://lernprogramm.sphair.ch/de/platzverkehr-anflug-landung/seitenwindanflug-und--landung" target="_blank" rel="noopener" title="Kapitel 13.9 im SPHAIR-Lernprogramm">GuV 13.9 ↗</a></li>
+        <li>Funk für An- und Abflug auf Plätzen mit Flugverkehrsleitung <a class="ref guv" href="https://lernprogramm.sphair.ch/de/kommunikation/anflug-und-landung" target="_blank" rel="noopener" title="Kapitel 21.3 im SPHAIR-Lernprogramm (unser Vorschlag, nicht auf dem Blatt)">GuV 21.3 ↗</a></li>
         <li>Basisfaktor und Sichtanflugkarten VAC</li>
-        <li>Einwinkzeichen (Marshalling) <small>GuV 5.7</small></li></ul></div>
+        <li>Einwinkzeichen (Marshalling) <a class="ref guv" href="https://lernprogramm.sphair.ch/de/rollen/marshalling-signals" target="_blank" rel="noopener" title="Kapitel 5.7 im SPHAIR-Lernprogramm">GuV 5.7 ↗</a></li></ul></div>
       <div class="bblock"><h3>Ziele</h3><ol>
         <li>Selbständig navigieren</li>
         <li>Systematik und Prioritäten im Funk kennen und allein richtig anwenden</li>
@@ -180,7 +181,7 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
       <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease" disabled>Freigeben</button><span class="stamp" id="flStamp"></span></div>
       <span class="note" id="flHint">Freigabe erst nach bestandenem Test.</span>
     </div>
-    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren, nur als Verweis. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
+    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Die Links öffnen das offizielle, freie SPHAIR-Lernprogramm im neuen Tab. 12.1.6 und 12.1.7 sind Folien in Kapitel 12.1, dort weiterblättern. GuV 21.3 ist unser Vorschlag. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
     <div class="brow"><span class="note">Fragen klären, dann zum Flug.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig</button></div>
   </div>
 </main>
