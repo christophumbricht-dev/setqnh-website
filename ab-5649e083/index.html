@@ -681,7 +681,7 @@ function open3d(box, pts, whole){
     V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
   $("v3info").textContent = `${P3.length} Punkte im Ausschnitt, ${minA} bis ${maxA} ft. Ziehen dreht und kippt, mit Shift oder rechter Maustaste verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`;
   $("v3d").hidden = false; v3pos(0);
-  const V0 = V; terrainFt(box).then(g => { if (V !== V0) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; loadAirspace(V); v3pos(V.pos); });
+  const V0 = V; terrainFt(box).then(g => { if (V !== V0) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = g <= minA ? `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)` : `Boden auf dem tiefsten Punkt des Flugs, ${minA} ft`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; loadAirspace(V); v3pos(V.pos); });
 }
 /* airspaces CTR and TMA from the BAZL data on geo.admin.ch, with lower and upper limit */
 const asCache = new Map();
@@ -701,7 +701,10 @@ function loadAirspace(v){
         let ring = poly[0].map(([lon, lat]) => { const q = px(lat, lon, v.z); return [(q.x - v.m0.x)*v.mpp, -(q.y - v.m0.y)*v.mpp]; });
         ring = clipRect(ring, -bw/2, -bh/2, bw/2, bh/2); if (ring.length < 3) continue;
         const fmt = (val, t) => t === "FL" ? "FL" + String(val).padStart(3, "0") : t === "AGL" ? (val ? val + " ft AGL" : "GND") : val + " ft";
-        v.as.push({name:pr_.name, ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
+        const inside = (x, y) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){ const [xi, yi] = ring[i], [xj, yj] = ring[j];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+        const hit = v.P3.some(p => p.alt >= lo && p.alt <= hi0 && inside(p.x, p.y));
+        v.as.push({name:pr_.name, hit, ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
       }
     }
     v.as.sort((a, b) => b.lo - a.lo); draw3d(); });
@@ -719,7 +722,7 @@ function draw3d(){
   if (!V) return; const cv = $("v3c"), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
   cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const bw = (V.B.x - V.A.x)*V.mpp, bh = (V.B.y - V.A.y)*V.mpp, top = (V.maxA - V.ground)*0.3048*V.ex;
-  const s0 = 0.78 * Math.min(W, H) / Math.max(bw, bh, top*0.8), s = s0 * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
+  const s0 = Math.min(0.92 * W / Math.hypot(bw, bh), 1.3 * H / Math.max(bw, bh, top)), s = s0 * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
   V.baseY = H/2 + top*s0*ct*0.45; V.W = W; const CX = W/2 + V.panX, CY = V.baseY + V.panY; V.C = [CX, CY];
   const pr = (x, y, zm) => [CX + s*(x*ca - y*sa), CY - s*(zm*ct + (x*sa + y*ca)*st)];
   const zf = a => (a - V.ground)*0.3048*V.ex;
@@ -744,10 +747,12 @@ function draw3d(){
   if ($("v3as").checked) for (const a of V.as){
     const col = a.ctr ? "184,54,42" : "22,115,189", zl = zf(Math.max(a.lo, V.ground)), zh = zf(a.hi);
     const R = a.ring, lo = R.map(([x, y]) => pr(x, y, zl)), hi = R.map(([x, y]) => pr(x, y, zh));
-    g.fillStyle = `rgba(${col},.05)`;
+    g.fillStyle = `rgba(${col},${a.hit ? .06 : .025})`;
     for (let i = 0; i < R.length; i++){ const j = (i + 1) % R.length; g.beginPath(); g.moveTo(...lo[i]); g.lineTo(...lo[j]); g.lineTo(...hi[j]); g.lineTo(...hi[i]); g.closePath(); g.fill(); }
     const ring = (P, fa, sa_) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(${col},${fa})`; g.fill(); g.strokeStyle = `rgba(${col},${sa_})`; g.lineWidth = 1.2; g.stroke(); };
-    if (a.lo > V.ground + 50) ring(lo, .07, .55); ring(hi, .09, a.cut ? .25 : .7);
+    const fa = a.hit ? 1 : .45;
+    if (a.lo > V.ground + 50) ring(lo, .07*fa, .55*fa); ring(hi, .09*fa, (a.cut ? .25 : .7)*fa);
+    if (!a.hit) continue;
     let cx = 0, cy = 0; hi.forEach(([x, y]) => { cx += x; cy += y; }); cx /= hi.length; cy /= hi.length;
     g.font = "600 11px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(a.label, cx - 40, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx - 40, cy);
   }
@@ -766,7 +771,7 @@ function draw3d(){
   const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
     g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
     g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
-  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + ($("v3as").checked && V.as.length ? " · Lufträume CTR und TMA © BAZL, abgeschnitten über der höchsten Flughöhe plus 2000 ft" : ""), 10, H - 10);
+  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + ($("v3as").checked && V.as.length ? " · Lufträume CTR und TMA © BAZL, beschriftet sind die durchflogenen" : ""), 10, H - 10);
   /* north arrow */
   const [nx0, ny0] = pr(0, 0, 0), [nx1, ny1] = pr(0, 60/s/1, 0), ang = Math.atan2(nx1 - nx0, -(ny1 - ny0));
   g.save(); g.translate(W - 34, 34); g.rotate(ang); g.fillStyle = "#12243D"; g.beginPath(); g.moveTo(0, -14); g.lineTo(7, 8); g.lineTo(0, 3); g.lineTo(-7, 8); g.closePath(); g.fill(); g.restore();
