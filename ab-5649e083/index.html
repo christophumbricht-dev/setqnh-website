@@ -56,15 +56,13 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 #map{position:absolute;inset:0}
 #map img{position:absolute;user-select:none;-webkit-user-drag:none}
 #mapwrap.grey #map img.lk{filter:grayscale(1) contrast(.9) brightness(1.08)}
-.attr{position:absolute;right:12px;bottom:8px;font:10px var(--f-mono);background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
-.mapbtn{right:362px;bottom:16px;display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
+.attr{position:absolute;right:16px;top:84px;z-index:3;font:10px var(--f-mono);background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.mapbtn{right:16px;bottom:16px;display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
 .mapbtn button{width:40px;padding:0;font:500 18px var(--f-mono)}
 #dbLeft{top:94px;left:16px;width:420px;bottom:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
-#dbRight{top:94px;right:16px;width:330px;bottom:16px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:4}
-body.v-flug .mapbtn{right:16px;bottom:206px;transform:translateY(-12px)}
+body.v-flug .mapbtn{right:16px;bottom:182px;transform:translateY(-12px)}
 #setBox{right:72px;bottom:16px;width:290px;padding:14px;z-index:5;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 120px);overflow:auto}
-body.v-post #setBox{right:418px}
-body.v-flug #setBox{bottom:206px}
+body.v-flug #setBox{bottom:182px}
 #setBox .row{display:flex;flex-direction:column;gap:5px}
 #setBox .row > span{font:500 12px var(--f-mono);color:var(--muted)}
 #setBox input[type=range]{width:100%;accent-color:#1673BD}
@@ -76,8 +74,8 @@ body.v-flug #setBox{bottom:206px}
 .sw button.auto{width:auto;border-radius:10px;padding:0 10px;border:1px solid var(--line);box-shadow:none}
 .sw button.auto.on{box-shadow:none}
 #layers{top:94px;left:50%;transform:translateX(-50%);padding:5px;z-index:4}
-#layers button{min-height:34px;padding:5px 12px;font-size:13px}
-#dbBottom{left:16px;right:16px;bottom:16px;height:174px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
+#layers button{min-height:34px;padding:5px 12px;font-size:13px;white-space:nowrap}
+#dbBottom{left:16px;right:16px;bottom:16px;height:150px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .tl{display:flex;align-items:center;gap:12px}
 .tl input[type=range]{flex:1;accent-color:#1673BD;height:28px}
 #dbPlay{width:44px;padding:0;font-size:16px}
@@ -86,22 +84,29 @@ body.v-flug #setBox{bottom:206px}
 #dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
-@media (max-width:1240px){#dbLeft{width:340px}#dbRight{width:280px}body.v-post .mapbtn{right:312px}}
+@media (max-width:1240px){#dbLeft{width:360px}}
 #dbNow b{color:var(--ink)}
+@media (max-width:560px){#top strong{display:none}#tabs{justify-content:space-between;flex:1}#tabs button{flex:1;padding:8px 4px;font-size:13.5px}}
+.good{display:flex;gap:6px;flex-wrap:wrap}.good .tag{background:#E6F4EC;border-color:#CFE8D9;color:var(--good);font-family:var(--f-body);font-size:13px}
+.plain{margin:0;padding-left:20px;font-size:14px;line-height:1.55}.plain li{margin:2px 0}
+.mainprob{padding:10px 12px;border-radius:10px;background:#FBECEA;border-left:4px solid var(--bad)}
+.mainprob b{display:block;color:var(--bad)}
 @media (max-width:1000px){
- #top{position:sticky;top:0;left:0;right:0;margin:0;border-radius:0;flex-wrap:wrap;height:auto;padding:10px 12px}
- #tabs{order:5;flex-basis:100%;justify-content:flex-start}
- #top .lbl{display:none}
+ #top{position:sticky;top:0;left:0;right:0;margin:0;border-radius:0;height:auto;padding:8px 12px}
+ #tabs{justify-content:flex-end}
  #pre{padding:12px}
  .sheet{padding:18px}
  .sheet h2.big{font-size:34px}
  .bgrid{grid-template-columns:1fr}
  #post{position:static;display:flex;flex-direction:column}
  #mapwrap{position:relative;height:56vh}
- .mapbtn,body.v-flug .mapbtn{bottom:12px;right:12px;transform:none}
+ body .mapbtn,body.v-flug .mapbtn,body.v-post .mapbtn{bottom:12px;right:12px;transform:none}
+ #mapwrap{touch-action:pan-y}
+ .attr{top:auto;bottom:4px;left:4px;right:auto}
+ #dbNow{white-space:normal}
  #layers{top:12px}
  #setBox,body.v-post #setBox,body.v-flug #setBox{right:64px;bottom:12px;top:auto}
- #dbLeft,#dbRight,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
+ #dbLeft,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
  .tl{flex-wrap:wrap}
 }
 /* lesson content */
@@ -144,14 +149,12 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
 <body>
 <header class="glass" id="top">
   <strong>Ausbildung</strong>
-  <span class="lbl">PPL · Testkapitel</span>
   <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tFlug">Flug</button><button id="tPost">Post-Briefing</button></div>
-  <input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off">
 </header>
 
 <main id="pre">
   <div class="sheet">
-    <div class="brow"><span class="lbl">Stufe 7 · Überlandflug 2 · Flug 7.1</span><span class="lbl">Beispiel nach SwissPSA, Praktische Ausbildung PPL</span></div>
+    <span class="lbl">Stufe 7 · Überlandflug 2 · Flug 7.1</span>
     <h2 class="big">Navigationsflug mit Anflügen auf einen weiteren Flugplatz</h2>
     <div class="facts"><div class="fact"><small>Flugzeit</small><b>01:10</b></div><div class="fact"><small>Landungen</small><b>4</b></div><div class="fact"><small>Ziel</small><b>Bern LSZB</b></div></div>
 
@@ -159,34 +162,33 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <span class="lbl" style="color:var(--warn-ink,#6E4508)">Aus dem letzten Post-Briefing</span>
       <b>Diesmal besonders üben</b>
       <div class="tags" id="carryTags"></div>
-      <span class="note">Beispiel: so käme der Pfeil aus dem Post-Briefing von 7.1 an den Anfang von Flug 7.2.</span>
     </div>
 
     <div class="bgrid">
+      <div class="bblock"><h3>Ziele</h3><ol>
+        <li>Selbständig navigieren</li>
+        <li>Systematik und Prioritäten im Funk kennen und allein richtig anwenden</li>
+        <li>Stabilisierter Endanflug, Landung in den ersten 100 m der Landezone</li></ol></div>
       <div class="bblock"><h3>Thema</h3><ul>
         <li>Anflug und Landung auf einem kontrollierten Flugplatz</li>
         <li>Flugverfahren gegen Lärm</li>
         <li>Alleinflüge auf einem fremden Flugplatz mit Flugverkehrsleitung</li></ul></div>
-      <div class="bblock"><h3>Demonstration</h3><ul>
-        <li>Systematisch und vorausplanend fliegen: allgemeine Verfahren, An- und Abflugweg nach der Sichtanflugkarte (VAC)</li></ul></div>
       <div class="bblock"><h3>Übungen</h3><ul>
         <li>Sprechfunk während der Alleinflüge</li>
         <li>Alleinflüge</li></ul></div>
-      <div class="bblock"><h3>Theorie vorher</h3><ul>
+      <div class="bblock"><h3>Demonstration</h3><ul>
+        <li>Systematisch und vorausplanend fliegen: allgemeine Verfahren, An- und Abflugweg nach der Sichtanflugkarte (VAC)</li></ul></div>
+      <div class="bblock" style="grid-column:1/-1"><h3>Flugprogramm</h3>
+        <p class="route">Hin: LSZF Ausflug E · Wohlen · Sursee · Huttwil · Sumiswald · E · E1 · LSZB<br>
+        Zurück: LSZB Sektor N · Olten · Aarau · Sektor W · LSZF</p>
+        <p class="note" style="margin-top:6px">Inklusive Navplan, 5T, Waypoint-Briefing, Top of Descent.</p></div>
+      <div class="bblock" style="grid-column:1/-1"><h3>Theorie vorher</h3><ul>
         <li>Windkomponenten berechnen <a class="ref guv" href="https://lernprogramm.sphair.ch/de/starten-und-steigflug-bis-zum-gegenanflug/grundlagen" target="_blank" rel="noopener" title="Kapitel 12.1 im SPHAIR-Lernprogramm, Abschnitte 12.1.6 und 12.1.7 darin">GuV 12.1.6, 12.1.7 ↗</a></li>
         <li>Start mit Seitenwind <a class="ref guv" href="https://lernprogramm.sphair.ch/de/starten-und-steigflug-bis-zum-gegenanflug/starten-mit-seitenwind" target="_blank" rel="noopener" title="Kapitel 12.6 im SPHAIR-Lernprogramm">GuV 12.6 ↗</a></li>
         <li>Seitenwindanflug und Landung <a class="ref guv" href="https://lernprogramm.sphair.ch/de/platzverkehr-anflug-landung/seitenwindanflug-und--landung" target="_blank" rel="noopener" title="Kapitel 13.9 im SPHAIR-Lernprogramm">GuV 13.9 ↗</a></li>
         <li>Funk für An- und Abflug auf Plätzen mit Flugverkehrsleitung <a class="ref guv" href="https://lernprogramm.sphair.ch/de/kommunikation/anflug-und-landung" target="_blank" rel="noopener" title="Kapitel 21.3 im SPHAIR-Lernprogramm (unser Vorschlag, nicht auf dem Blatt)">GuV 21.3 ↗</a></li>
         <li>Basisfaktor und Sichtanflugkarten VAC</li>
         <li>Einwinkzeichen (Marshalling) <a class="ref guv" href="https://lernprogramm.sphair.ch/de/rollen/marshalling-signals" target="_blank" rel="noopener" title="Kapitel 5.7 im SPHAIR-Lernprogramm">GuV 5.7 ↗</a></li></ul></div>
-      <div class="bblock"><h3>Ziele</h3><ol>
-        <li>Selbständig navigieren</li>
-        <li>Systematik und Prioritäten im Funk kennen und allein richtig anwenden</li>
-        <li>Stabilisierter Endanflug, Landung in den ersten 100 m der Landezone</li></ol></div>
-      <div class="bblock"><h3>Flugprogramm</h3>
-        <p class="route">Hin: LSZF Ausflug E · Wohlen · Sursee · Huttwil · Sumiswald · E · E1 · LSZB<br>
-        Zurück: LSZB Sektor N · Olten · Aarau · Sektor W · LSZF</p>
-        <p class="note" style="margin-top:6px">Inklusive Navplan, 5T, Waypoint-Briefing, Top of Descent.</p></div>
     </div>
 
     <div class="sec">
@@ -199,11 +201,11 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <span class="step">2 · Freigabe durch den Fluglehrer</span>
       <label class="note" for="flNote">Was fehlt noch, oder was gilt für diesen Flug?</label>
       <textarea id="flNote" placeholder="Notiz des Fluglehrers, zum Beispiel Wetter, Seitenwind, Ausweichplatz"></textarea>
-      <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease" disabled>Freigeben</button><span class="stamp" id="flStamp"></span></div>
-      <span class="note" id="flHint">Freigabe erst nach bestandenem Test.</span>
+      <div class="rel"><input id="flName" placeholder="Name Fluglehrer" autocomplete="off"><button id="bRelease">Freigeben</button><span class="stamp" id="flStamp"></span></div>
+      <span class="note" id="flHint">Am besten erst nach bestandenem Test.</span>
     </div>
-    <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
-    <div class="brow"><span class="note">Fragen klären, dann fliegen.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig, zum Flug</button></div>
+    <p class="note">Nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testversion: keine Ausbildungszeit, nichts wird gespeichert.</p>
+    <div class="brow"><span class="note">Fragen klären, dann fliegen.</span><button class="primary go" id="bPreDone">Pre-Briefing fertig, zum Flug</button></div>
   </div>
 </main>
 
@@ -211,11 +213,10 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
     <div class="glass" id="setBox" hidden>
       <div class="brow"><h3>Einstellungen</h3><button id="setClose" title="Schliessen" style="min-height:32px;padding:2px 10px">✕</button></div>
-      <div class="row"><span>Karte</span><div class="seg"><button data-layer="lk">Landeskarte</button><button data-layer="icao">ICAO-Karte</button></div>
-        <label class="ck"><input type="checkbox" id="sGrey"> Landeskarte grau</label></div>
+      <label class="ck"><input type="checkbox" id="sGrey"> Landeskarte grau</label>
       <div class="row"><span>Dicke der Flugspur: <b id="sWv"></b> px</span><input type="range" id="sW" min="2" max="14" step="1"></div>
       <div class="row"><span>Farbe der Flugspur</span><div class="sw" id="sCol"></div></div>
       <div class="row"><span>Auf der Karte zeigen</span>
@@ -224,12 +225,11 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
         <label class="ck"><input type="checkbox" id="sLabels"> Ortsnamen der Strecke</label>
         <label class="ck"><input type="checkbox" id="sProb"> Marker Hauptproblem (Post-Briefing)</label></div>
       <div class="row"><span>Flugzeug</span><div class="seg"><button data-plane="0.8">klein</button><button data-plane="1">mittel</button><button data-plane="1.4">gross</button></div></div>
-      <div class="row"><span>Wiedergabe</span><div class="seg"><button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="120">120×</button></div></div>
       <button id="sReset" style="align-self:flex-start">Zurücksetzen</button>
-      <p class="note">Bleibt in diesem Browser gespeichert.</p>
+      <p class="note">Bleibt in diesem Browser.</p>
     </div>
     <div class="glass seg" id="layers"><button id="lLk" class="on">Landeskarte</button><button id="lIcao">ICAO-Karte</button></div>
-    <div class="attr" id="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
+    <div class="attr" id="attr">© swisstopo</div>
   </div>
   <aside class="glass" id="dbLeft">
     <span class="lbl">Post-Briefing · Flug 7.1</span>
@@ -237,43 +237,39 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <span class="step">1 · Zuerst der Schüler</span>
     <label class="note" for="dbSelf">Wie ist es gelaufen? Was ist dir aufgefallen?</label>
     <textarea id="dbSelf" placeholder="Was der Schüler selbst sagt, bevor der Fluglehrer spricht"></textarea>
+    <button id="bFb">Feedback des Fluglehrers zeigen</button>
+    <div id="fb" hidden style="display:flex;flex-direction:column;gap:12px">
     <span class="step">2 · Ziele</span>
     <ul class="rl">
       <li class="no"><b>Ziel 1 nicht erreicht</b>Selbständig navigieren <span>siehe Bemerkung *</span></li>
       <li class="ok"><b>Ziel 2 erreicht</b>Funk, Systematik und Prioritäten</li>
       <li><b>Ziel 3 nicht bewertet</b>Stabilisierter Endanflug <span>** starker Seitenwind über 10 kt</span></li>
     </ul>
-    <span class="step">3 · Gut war</span>
-    <ul class="rl">
-      <li class="ok"><b>Abflug Birrfeld</b></li>
-      <li class="ok"><b>Navplan, Waypoint-Briefing, 5T</b></li>
-      <li class="ok"><b>ATC</b></li>
-      <li class="ok"><b>Trimmung</b><span>nicht am Knüppel korrigiert</span></li>
-      <li class="ok"><b>PAT</b><span>Power, Attitude, Trim</span></li>
-      <li class="ok"><b>Anflugvorbereitung Bern</b></li>
-    </ul>
-    <span class="step">4 · Hauptproblem</span>
-    <ul class="rl"><li class="no"><b>Terrestrische Navigation in der CTR</b>Markante Punkte anschauen <span>Marker auf der Karte</span></li></ul>
+    <span class="step">3 · Hauptproblem</span>
+    <div class="mainprob"><b>Terrestrische Navigation in der CTR</b>Markante Punkte anschauen. Roter Punkt auf der Karte.</div>
+    <span class="step">4 · Gut war</span>
+    <div class="good"><span class="tag">Abflug Birrfeld</span><span class="tag">Navplan, Waypoint-Briefing, 5T</span><span class="tag">ATC</span><span class="tag">Trimmung, nicht am Knüppel</span><span class="tag">PAT</span><span class="tag">Anflugvorbereitung Bern</span></div>
     <span class="step">5 · Weitere Fehler</span>
-    <ul class="rl">
-      <li class="no"><b>Trimmung</b><span>siehe oben</span></li>
-      <li class="no"><b>Unterlagen</b></li>
-      <li class="no"><b>Reihenfolge <span class="unsure">Kursblatt [?]</span></b></li>
-      <li class="no"><b>Windkorrektur</b></li>
-      <li class="no"><b>TMA <span class="unsure">[unleserlich]</span></b></li>
-      <li class="no"><b>Konsequent auf den Fernrichtpunkt fliegen</b></li>
+    <ul class="plain">
+      <li>Trimmung (siehe oben)</li>
+      <li>Unterlagen</li>
+      <li>Reihenfolge <span class="unsure">Kursblatt [?]</span></li>
+      <li>Windkorrektur</li>
+      <li>TMA <span class="unsure">[unleserlich]</span></li>
+      <li>Konsequent auf den Fernrichtpunkt fliegen</li>
     </ul>
     <span class="step">6 · Bemerkungen Fluglehrer</span>
-    <ul class="rl">
-      <li><b>* An- und Abflüge besser planen</b>Wissen, wo TMA und CTR liegen</li>
-      <li><b>Funk</b>Die Antwort vorausdenken</li>
-      <li><b>Rechts vom Track fliegen</b></li>
-      <li><b>** Starker Seitenwind über 10 kt</b></li>
+    <ul class="plain">
+      <li>* An- und Abflüge besser planen: wissen, wo TMA und CTR liegen</li>
+      <li>Funk: die Antwort vorausdenken</li>
+      <li>Rechts vom Track fliegen</li>
+      <li>** Starker Seitenwind über 10 kt</li>
     </ul>
     <span class="step">7 · Nächster Flug</span>
     <div class="tags" id="nextTags"></div>
     <span class="note">Kommt als «Diesmal besonders üben» ins nächste Pre-Briefing.</span>
-    <button id="bAck" class="primary">Schüler hat gelesen</button><span class="stamp" id="ackStamp"></span>
+    <div class="rel"><input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off"><button id="bAck" class="primary">Gelesen</button></div><span class="stamp" id="ackStamp"></span>
+    </div>
   </aside>
   <aside class="glass" id="dbRight">
     <h2>Themen über alle Flüge</h2>
@@ -284,8 +280,8 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <section class="glass" id="dbBottom">
     <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><button id="bFlugDone" class="primary">Zum Post-Briefing</button></div>
     <span id="dbNow">lade Flug …</span>
-    <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo">Aufzeichnung mit Downwind.</span><span class="lbl">Antippen im Profil springt dorthin.</span></div>
+    <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"><title>Antippen springt dorthin</title></svg>
+    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo"></span></div>
   </section>
 </section>
 
@@ -302,10 +298,10 @@ $("themes").innerHTML = THEMES.map(([t, n]) => `<div class="theme"><span>${esc(t
 
 /* short test: computed answers, check with a flight instructor before real use */
 const Q = [
-  {q:"Wind 240° mit 20 kt, Piste 27. Wie gross ist die Seitenwindkomponente?", o:["5 kt","10 kt","17 kt","20 kt"], a:1, why:"30° Unterschied, sin 30° = 0,5, also 10 kt."},
-  {q:"Wind 330° mit 16 kt, Piste 27. Wie gross ist die Gegenwindkomponente?", o:["4 kt","8 kt","14 kt","16 kt"], a:1, why:"60° Unterschied, cos 60° = 0,5, also 8 kt."},
-  {q:"Grundgeschwindigkeit 120 kt. Wie gross ist der Basisfaktor?", o:["0,5","0,8","1,2","2"], a:0, why:"Basisfaktor = 60 durch Grundgeschwindigkeit = 0,5 Minuten pro NM."},
+  {q:"Bern, Piste 14. Wind 170° mit 20 kt. Wie gross ist die Seitenwindkomponente?", o:["5 kt","10 kt","17 kt","20 kt"], a:1, why:"30° Unterschied, sin 30° = 0,5, also 10 kt."},
+  {q:"Birrfeld, Piste 26. Wind 320° mit 16 kt. Wie gross ist die Gegenwindkomponente?", o:["4 kt","8 kt","14 kt","16 kt"], a:1, why:"60° Unterschied, cos 60° = 0,5, also 8 kt."},
   {q:"Basisfaktor 0,6. Wie lange dauert eine Strecke von 25 NM?", o:["10 min","15 min","25 min","42 min"], a:1, why:"25 × 0,6 = 15 Minuten."},
+  {q:"Über welchen Sektor verlässt du Bern laut Flugprogramm auf dem Rückflug?", o:["Sektor N","Sektor E","Sektor S","Sektor W"], a:0, why:"Rückflug: LSZB Sektor N, dann Olten und Aarau."},
 ];
 let answers = [];
 function quiz(){
@@ -314,17 +310,17 @@ function quiz(){
   const done = answers.filter(v => v !== undefined).length, right = Q.filter((x, i) => answers[i] === x.a).length, pass = done === Q.length && right >= 3;
   $("qRes").className = "res " + (done < Q.length ? "" : pass ? "ok" : "no");
   $("qRes").textContent = done < Q.length ? `${done} von ${Q.length} beantwortet` : pass ? `Bestanden, ${right} von ${Q.length} richtig` : `${right} von ${Q.length} richtig. Theorie nochmals ansehen, dann nochmals.`;
-  $("bRelease").disabled = !pass;
-  $("flHint").textContent = pass ? "Test bestanden, der Fluglehrer kann freigeben." : "Freigabe erst nach bestandenem Test.";
+  $("flHint").textContent = pass ? "Test bestanden, der Fluglehrer kann freigeben." : "Am besten erst nach bestandenem Test.";
 }
 $("quiz").onclick = e => { const b = e.target.closest("button[data-q]"); if (!b) return; answers[+b.dataset.q] = +b.dataset.o; quiz(); };
-$("qReset").onclick = () => { answers = []; $("flStamp").textContent = ""; $("bPreDone").disabled = true; quiz(); };
+$("qReset").onclick = () => { answers = []; $("flStamp").textContent = ""; quiz(); };
 const stamp = () => new Date().toLocaleString("de-CH", {day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"});
 $("bRelease").onclick = () => {
   const n = $("flName").value.trim(); if (!n){ $("flName").focus(); return; }
   $("flStamp").textContent = `Freigegeben von ${n}, ${stamp()}`; $("bPreDone").disabled = false;
 };
 $("bPreDone").onclick = () => { location.hash = "flug"; };
+$("bFb").onclick = () => { $("fb").hidden = false; $("bFb").hidden = true; };
 $("bAck").onclick = () => { $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; };
 quiz();
 
@@ -335,7 +331,7 @@ const viewOf = () => ["#flug", "#post"].includes(location.hash) ? location.hash.
 function show(v){
   view = v; document.body.className = "v-" + v;
   $("pre").hidden = v !== "pre"; $("post").hidden = v === "pre";
-  $("dbLeft").hidden = $("dbRight").hidden = v !== "post"; $("dbBottom").hidden = v !== "flug";
+  $("dbLeft").hidden = v !== "post"; $("dbRight").hidden = true; $("dbBottom").hidden = v !== "flug";
   $("tPre").classList.toggle("on", v === "pre"); $("tFlug").classList.toggle("on", v === "flug"); $("tPost").classList.toggle("on", v === "post");
   if (v === "pre"){ stop(); scrollTo(0, 0); return; }
   if (v === "post") stop();
@@ -350,13 +346,13 @@ addEventListener("hashchange", () => show(viewOf()));
 /* planned route, town centres only (no VFR reporting points) */
 const OUT = [["Birrfeld LSZF",47.4433,8.2338],["Wohlen",47.3517,8.2783],["Sursee",47.1714,8.1083],["Huttwil",47.1150,7.8478],["Sumiswald",47.0278,7.7453],["Bern LSZB",46.9141,7.4971]];
 const BACK = [["Bern LSZB",46.9141,7.4971],["Olten",47.3500,7.9033],["Aarau",47.3925,8.0444],["Birrfeld LSZF",47.4433,8.2338]];
-const PROBLEM = {lat:46.93, lon:7.56, t:"Hauptproblem: Navigation in der CTR Bern"};
+const PROBLEM = {lat:46.93, lon:7.56, t:"Hauptproblem"};
 
 /* map: swisstopo tiles, web mercator */
 /* base maps: national map, or ICAO chart 1:500 000 (tiles up to zoom 12, scaled up beyond) */
 const LAYERS = {
-  lk: {url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", max:17, attr:"Karte © swisstopo"},
-  icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"Luftfahrtkarte ICAO 1:500 000 © BAZL, swisstopo · nicht für die Navigation"}
+  lk: {url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", max:17, attr:"© swisstopo"},
+  icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"ICAO-Karte © BAZL, swisstopo · nicht für die Navigation"}
 };
 let layer = "lk";
 /* settings, kept in this browser */
@@ -417,7 +413,7 @@ function drawOverlay(){
   g.fillStyle = "rgba(184,54,42,.18)"; g.beginPath(); g.arc(px_, py_, 22, 0, 7); g.fill();
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
   g.font = "600 12.5px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.95)";
-  g.strokeText(PROBLEM.t, px_ - 60, py_ + 38); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ - 60, py_ + 38);
+  g.strokeText(PROBLEM.t, px_ + 14, py_ - 12); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ + 14, py_ - 12);
   }
   if (TR && view === "flug"){ const pts = TR[cur].pts, i = Math.min(idx, pts.length - 1), a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)];
     const [x, y] = P(pts[i][1], pts[i][2]), [xa, ya] = P(a[1], a[2]), [xb, yb] = P(b[1], b[2]);
@@ -452,14 +448,14 @@ function setIdx(i){
   if (!TR) return; const pts = TR[cur].pts; idx = Math.max(0, Math.min(pts.length - 1, i)); $("dbT").value = idx;
   const p = pts[idx];
   const d = derived(pts, idx);
-  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} · Punkt ${idx + 1} von ${pts.length} · <b>${p[3]}</b> ft · <b>${p[4]}</b> kt · <b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · Kurs über Grund <b>${String(d.trk).padStart(3, "0")}°</b>`;
+  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} · <b>${p[3]}</b> ft · <b>${p[4]}</b> kt · <b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · Kurs über Grund <b>${String(d.trk).padStart(3, "0")}°</b>`;
   profile();
   if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; drawTiles(); } else drawOverlay();
 }
 function pick(k){ cur = k; $("fHin").classList.toggle("on", k === "hin"); $("fRueck").classList.toggle("on", k === "rueck");
   stop(); $("dbT").max = TR[cur].pts.length - 1;
   const pts = TR[cur].pts, gaps = pts.slice(1).map((p, i) => p[0] - pts[i][0]).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
-  $("dbInfo").textContent = `Aufzeichnung mit Downwind: alle ${pts.length} Punkte, etwa alle ${med} s, Position auf rund 1 m, Höhe auf 1 ft, nichts ausgedünnt.`;
+  $("dbInfo").textContent = `Downwind · ${pts.length} Punkte, alle ${med} s`;
   setIdx(0); }
 function stop(){ if (playing){ clearInterval(playing); playing = null; } $("dbPlay").textContent = "▶"; }
 $("fHin").onclick = () => TR && pick("hin");
@@ -483,38 +479,38 @@ fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (vi
 function fit(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
   const pts = [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])], small = innerWidth <= 1000, db = view === "post";
-  const L = small ? 20 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 70 : db ? $("dbRight").getBoundingClientRect().left - 20 : W - 80;
+  const L = small ? 20 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 70 : W - 80;
   const T = small ? 60 : 150, B = small ? H - 20 : db ? H - 30 : $("dbBottom").getBoundingClientRect().top - 30;
+  let ok = false;
   for (Z = 13; Z > 7; Z--){
     const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
     const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
     if (w + 90 <= R - L && h <= B - T){
       const cx = (Math.max(...xs) + Math.min(...xs))/2 - ((L + R)/2 - W/2), cy = (Math.max(...ys) + Math.min(...ys))/2 - ((T + B)/2 - H/2);
-      center = ll(cx, cy, Z); break;
+      center = ll(cx, cy, Z); ok = true; break;
     }
   }
+  if (!ok){ Z = 8; const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
+    center = ll((Math.max(...xs) + Math.min(...xs))/2, (Math.max(...ys) + Math.min(...ys))/2, Z); }
 }
 $("zin").onclick = () => { Z = Math.min(17, Z+1); drawTiles(); };
 $("zout").onclick = () => { Z = Math.max(8, Z-1); drawTiles(); };
 function setLayer(k){
   layer = k; $("lLk").classList.toggle("on", k === "lk"); $("lIcao").classList.toggle("on", k === "icao");
-  $("grey").disabled = $("sGrey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr + " · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026";
+  $("sGrey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr;
   for (const im of tiles.values()) im.remove(); tiles.clear(); drawTiles();
 }
 $("lLk").onclick = () => setS({layer:"lk"});
 $("lIcao").onclick = () => setS({layer:"icao"});
-$("grey").onclick = () => setS({grey:!S.grey});
 $("sCol").innerHTML = COLS.map(c => c === "auto" ? `<button class="auto" data-col="auto" title="Blau auf der Landeskarte, dunkel auf der ICAO-Karte">Auto</button>` : `<button data-col="${c}" style="background:${c}" title="${c}"></button>`).join("");
 function applyS(){
   speed = S.sp;
   $("sp10").classList.toggle("on", S.sp === 10); $("sp60").classList.toggle("on", S.sp === 60);
-  wrap.classList.toggle("grey", S.grey); $("grey").classList.toggle("on", S.grey); $("sGrey").checked = S.grey;
+  wrap.classList.toggle("grey", S.grey); $("sGrey").checked = S.grey;
   $("sW").value = S.w; $("sWv").textContent = S.w;
   for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"],["sProb","prob"]]) $(id).checked = S[k];
   document.querySelectorAll("#setBox [data-col]").forEach(b => b.classList.toggle("on", b.dataset.col === S.col));
-  document.querySelectorAll("#setBox [data-layer]").forEach(b => b.classList.toggle("on", b.dataset.layer === S.layer));
   document.querySelectorAll("#setBox [data-plane]").forEach(b => b.classList.toggle("on", +b.dataset.plane === S.plane));
-  document.querySelectorAll("#setBox [data-sp]").forEach(b => b.classList.toggle("on", +b.dataset.sp === S.sp));
   if (S.layer !== layer) setLayer(S.layer); else if (view !== "pre") drawOverlay();
 }
 $("setBox").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
