@@ -1069,6 +1069,15 @@ function draw3d(){
   for (const run of runs){ g.strokeStyle = "rgba(18,36,61,.28)"; g.lineWidth = 3; g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, 0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   g.strokeStyle = "rgba(18,36,61,.22)"; g.lineWidth = 1; const every = Math.max(1, Math.round(V.P3.length / 60));
   V.P3.forEach((p, i) => { if (i % every) return; const [x0, y0] = pr(p.x, p.y, 0), [x1, y1] = pr(p.x, p.y, zf(p.alt)); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); });
+  const crossDraw = discs => { if (showAs && V.cross){ g.font = "600 11px 'IBM Plex Sans',sans-serif";
+    for (const c of V.cross){ const [x, y] = pr(c.x, c.y, zf(c.alt)), rgb = c.ctr ? "184,54,42" : "22,115,189", z0 = zf(c.alt);
+      /* a flat disc lying on the airspace surface: on the wall it stands upright along the edge, on floor or ceiling it lies flat */
+      const disc = R => { g.beginPath(); for (let k = 0; k <= 32; k++){ const t = k / 32 * Math.PI * 2, cs = Math.cos(t) * R, sn = Math.sin(t) * R;
+        const q = c.ex !== undefined ? pr(c.x + c.ex*cs, c.y + c.ey*cs, z0 + sn) : pr(c.x + cs, c.y + sn, z0); k ? g.lineTo(...q) : g.moveTo(...q); } g.closePath(); };
+      if (discs){ disc(V.crossR); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = `rgb(${rgb})`; g.stroke();
+      disc(V.crossR * .4); g.fillStyle = `rgb(${rgb})`; g.fill(); continue; }
+      const t = c.enter ? "ein" : "aus"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(t, x + 10, y - 8); g.fillStyle = `rgb(${rgb})`; g.fillText(t, x + 10, y - 8); } } };
+  crossDraw(true);
   const col = S.col === "auto" ? "#1673BD" : S.col;
   for (const run of runs){ g.beginPath(); run.forEach((p, i) => { const [x, y] = pr(p.x, p.y, zf(p.alt)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     g.strokeStyle = "#fff"; g.lineWidth = 7; g.stroke(); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); }
@@ -1084,14 +1093,7 @@ function draw3d(){
       const col = a.ctr ? "184,54,42" : "22,115,189"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(a.label, cx, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx, cy); }
     g.textAlign = "start"; }
   dot(V.P3[0], "#2E7D4F"); dot(V.P3[V.P3.length - 1], "#B8362A");
-  if (showAs && V.cross){ g.font = "600 11px 'IBM Plex Sans',sans-serif";
-    for (const c of V.cross){ const [x, y] = pr(c.x, c.y, zf(c.alt)), rgb = c.ctr ? "184,54,42" : "22,115,189", z0 = zf(c.alt);
-      /* a flat disc lying on the airspace surface: on the wall it stands upright along the edge, on floor or ceiling it lies flat */
-      const disc = R => { g.beginPath(); for (let k = 0; k <= 32; k++){ const t = k / 32 * Math.PI * 2, cs = Math.cos(t) * R, sn = Math.sin(t) * R;
-        const q = c.ex !== undefined ? pr(c.x + c.ex*cs, c.y + c.ey*cs, z0 + sn) : pr(c.x + cs, c.y + sn, z0); k ? g.lineTo(...q) : g.moveTo(...q); } g.closePath(); };
-      disc(V.crossR); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = `rgb(${rgb})`; g.stroke();
-      disc(V.crossR * .4); g.fillStyle = `rgb(${rgb})`; g.fill();
-      const t = c.enter ? "ein" : "aus"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(t, x + 10, y - 8); g.fillStyle = `rgb(${rgb})`; g.fillText(t, x + 10, y - 8); } }
+  crossDraw(false);
   const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
     g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
     g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
