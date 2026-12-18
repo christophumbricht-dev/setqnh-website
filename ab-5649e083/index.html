@@ -223,7 +223,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
 #roleBtn small,.rmi small{font:500 11px var(--f-mono);color:var(--muted)}
 #roleBtn b{font:600 14px var(--f-body)}
 #roleMenu{position:absolute;right:0;top:calc(100% + 10px);width:310px;padding:6px;display:flex;flex-direction:column;gap:2px;z-index:30}
-#roleMenu .lbl{padding:6px 10px 2px}
+#roleMenu .lbl{padding:6px 10px 2px}#roleMenu .lbl a{color:#105A93;font-weight:600}
 .rmi{border:0;background:none;text-align:left;display:flex;gap:11px;align-items:center;padding:9px 10px;border-radius:10px;min-height:54px}
 .rmi span{display:flex;flex-direction:column;gap:1px}.rmi b{font-size:14.5px}
 .rmi:hover,.rmi.on{background:var(--accent-soft)}
@@ -1128,12 +1128,13 @@ const ROLES = {
 let role = "s";
 try { role = localStorage.getItem("ab-role") || "s"; } catch (e) {}
 if (!ROLES[role]) role = "s";
+const FILLED = !/[?&]neu\b/.test(location.search);
 const ST = {released:false, sent:false, sentAt:"", self:false, survey:false};
 const quizState = () => { const done = Q.filter((x, i) => qDone(i)).length, right = Q.filter((x, i) => answers[i] === x.a).length; return {done, right, pass: done === Q.length && right >= 3}; };
 const chip = (c, t) => `<span class="chip ${c}">${esc(t)}</span>`;
 
 function roleMenu(){
-  $("roleMenu").innerHTML = `<span class="lbl">Ansicht wechseln. Testversion: Eingaben gehen beim Neuladen verloren.</span>` + Object.entries(ROLES).map(([k, r]) =>
+  $("roleMenu").innerHTML = `<span class="lbl">Ansicht wechseln. ${FILLED ? `Ein Beispiel ist schon ausgefüllt. <a href="?neu#pre">Von vorne durchspielen</a>` : `Leer gestartet. <a href="./#pre">Ausgefülltes Beispiel</a>`}</span>` + Object.entries(ROLES).map(([k, r]) =>
     `<button class="rmi${k === role ? " on" : ""}" data-role="${k}" role="menuitemradio" aria-checked="${k === role}"><i>${r.k}</i><span><b>${r.t}</b><small>${esc(r.who)} · ${esc(r.d)}</small></span></button>`).join("");
   const r = ROLES[role];
   $("roleBtn").innerHTML = `<i>${r.k}</i><span class="rt"><small>${esc(r.who)}</small><b>${r.t}</b></span><span aria-hidden="true">▾</span>`;
@@ -1159,7 +1160,7 @@ $("roleMenu").addEventListener("keydown", e => {
   const go = j => { e.preventDefault(); it[(j + it.length) % it.length].focus(); };
   if (e.key === "ArrowDown") go(i + 1); else if (e.key === "ArrowUp") go(i - 1); else if (e.key === "Home") go(0); else if (e.key === "End") go(it.length - 1);
 });
-$("role").addEventListener("focusout", e => { if (!$("role").contains(e.relatedTarget)) closeRole(); });
+$("role").addEventListener("focusout", e => { if (e.relatedTarget && !$("role").contains(e.relatedTarget)) closeRole(); });
 document.querySelectorAll("#tabs button[data-v]").forEach(b => b.onclick = () => { location.hash = b.dataset.v; });
 
 /* phase of every point in "what did not go well" and of the main problem: the school statistics come from these */
@@ -1501,6 +1502,22 @@ $("bk").addEventListener("input", e => {
 });
 roleMenu(); renderSurvey();
 
+/* demo: the whole lesson is already played through once, so every role has something to look at */
+function prefill(){
+  const t0 = toast, r0 = role; toast = () => {};
+  const as = k => { role = k; roleHints(); };
+  as("s"); Q.forEach((q, i) => document.querySelector(`#quiz button[data-q="${i}"][data-o="${q.a}"]`).click());
+  as("l"); $("flName").value = "FL Weber"; $("bRelease").click();
+  as("s"); const gs = document.querySelectorAll(".gsel"), cs = document.querySelectorAll(".gc"), ta = document.querySelectorAll("#dbLeft .pair > textarea");
+  ["no", "ok", "no"].forEach((v, i) => gs[i].querySelector(`[data-v=${v}]`).click());
+  cs[0].value = "In der CTR Bern die Orientierung verloren"; cs[1].value = "Funk mit Bern klappte gut"; cs[2].value = "Seitenwind über 10 kt";
+  ta[0].value = "Vorbereitung, Navplan und Abflug"; ta[2].value = "Orientierung in der CTR Bern"; roleHints(); $("bReveal").click(); ST.self = true;
+  as("l"); document.querySelectorAll("#dbLeft .unsure").forEach(u => { u.textContent = u.textContent.includes("Kursblatt") ? "Kursblatt" : "Grenzen der TMA"; u.classList.remove("unsure"); });
+  $("lesson").querySelector("[data-v=part]").click(); $("flInternal").value = "In der CTR Bern ruhig lassen, er findet die Punkte selbst."; $("bSend2").click();
+  as("s"); $("myGoal").value = "Vor dem Flug jeden Meldepunkt auf der VAC anschauen"; $("pilot").value = "Noah Keller"; $("bAck").click();
+  role = r0; toast = t0; roleMenu(); roleHints();
+}
+if (FILLED) try { prefill(); } catch (e) { console.error("prefill", e); }
 show(viewOf());
 </script>
 </body>
