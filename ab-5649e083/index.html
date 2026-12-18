@@ -120,6 +120,7 @@ body.v-post .attr{top:auto;bottom:4px;right:72px}
 #v3d canvas{flex:1;min-height:0;width:100%;border-radius:10px;background:#E9EEF3;cursor:grab;touch-action:none}
 #v3d canvas:active{cursor:grabbing}
 #v3d input[type=range]{accent-color:#1673BD}
+.ck3{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}.ck3 input{width:18px;height:18px;accent-color:#1673BD}
 #v3prof{position:relative;flex:1;min-width:160px;cursor:ew-resize;touch-action:none}
 #v3svg{display:block;width:100%;height:60px;background:var(--soft);border-radius:8px;margin-bottom:6px}
 #v3Line{position:absolute;top:0;bottom:6px;width:2px;margin-left:-1px;background:#A86B12;pointer-events:none}
@@ -252,7 +253,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="b3d" title="Ausschnitt in 3D: Rechteck um einen Teil des Flugs ziehen">3D</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="b3d" title="Flug in 3D">3D</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
     <div class="glass" id="selHint" hidden>Rechteck um den Teil des Flugs ziehen <button id="selCancel">Abbrechen</button></div>
     <div id="selBox" hidden></div>
     <div class="glass" id="setBox" hidden>
@@ -314,6 +315,9 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   </aside>
   <section class="glass" id="v3d" hidden>
     <div class="bar"><h2 id="v3title">3D-Ansicht</h2>
+      <button id="v3sel" title="Rechteck um einen Teil des Flugs ziehen, zum Beispiel Platzrunden oder Notlandeübung">Ausschnitt wählen</button>
+      <label class="ck3"><input type="checkbox" id="v3as" checked> Lufträume</label>
+      <div class="seg"><button id="v3in" title="Näher">+</button><button id="v3out" title="Weiter weg">−</button></div>
       <label class="lbl" for="v3ex">Überhöhung <b id="v3exv">3×</b></label><input type="range" id="v3ex" min="1" max="6" step="0.5" value="3" style="width:110px">
       <button id="v3reset">Ansicht zurück</button><button id="v3close" class="primary">Schliessen</button></div>
     <canvas id="v3c"></canvas>
@@ -411,18 +415,25 @@ function px(lat, lon, z){ const n = 256 * 2 ** z, s = Math.sin(lat*Math.PI/180);
   return {x:(lon+180)/360*n, y:(0.5 - Math.log((1+s)/(1-s))/(4*Math.PI))*n}; }
 function ll(x, y, z){ const n = 256 * 2 ** z, lon = x/n*360-180, k = Math.PI - 2*Math.PI*y/n;
   return {lat:180/Math.PI*Math.atan(0.5*(Math.exp(k)-Math.exp(-k))), lon}; }
+let rafT = 0; const reTiles = () => { if (!rafT) rafT = requestAnimationFrame(() => { rafT = 0; drawTiles(); }); };
 function drawTiles(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
   const Lr = LAYERS[layer], tz = Math.min(Math.round(Z), Lr.max), sz = 256 * 2 ** (Z - tz);
-  const c = px(center.lat, center.lon, Z), x0 = c.x - W/2, y0 = c.y - H/2, want = new Set();
+  const c = px(center.lat, center.lon, Z), x0 = c.x - W/2, y0 = c.y - H/2, want = new Set(); let pending = 0;
   for (let tx = Math.floor(x0/sz); tx <= Math.floor((x0+W)/sz); tx++)
     for (let ty = Math.floor(y0/sz); ty <= Math.floor((y0+H)/sz); ty++){
       const k = `${layer}/${tz}/${tx}/${ty}`; want.add(k);
       let im = tiles.get(k);
-      if (!im){ im = new Image(); im.alt = ""; im.className = layer; im.src = Lr.url.replace("{z}",tz).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
-      im.style.left = Math.floor(tx*sz - x0) + "px"; im.style.top = Math.floor(ty*sz - y0) + "px"; im.style.width = im.style.height = Math.ceil(sz) + 1 + "px";
+      if (!im){ im = new Image(); im.alt = ""; im.className = layer; Object.assign(im.dataset, {z:tz, x:tx, y:ty, l:layer});
+        im.onload = im.onerror = reTiles; im.src = Lr.url.replace("{z}",tz).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
+      if (!im.complete) pending++;
     }
-  for (const [k, im] of tiles) if (!want.has(k)){ im.remove(); tiles.delete(k); }
+  for (const [k, im] of tiles){
+    const tzz = +im.dataset.z, s2 = 256 * 2 ** (Z - tzz), keep = want.has(k);
+    if (!keep && !(pending && im.dataset.l === layer && im.complete && im.naturalWidth)){ im.remove(); tiles.delete(k); continue; }
+    im.style.zIndex = keep ? 1 : 0;
+    im.style.left = Math.floor(+im.dataset.x*s2 - x0) + "px"; im.style.top = Math.floor(+im.dataset.y*s2 - y0) + "px"; im.style.width = im.style.height = Math.ceil(s2) + 1 + "px";
+  }
   drawOverlay();
 }
 function drawOverlay(){
@@ -552,7 +563,7 @@ function zoomAt(nz, fx, fy){
   nz = Math.max(7, Math.min(17, nz)); const W = wrap.clientWidth, H = wrap.clientHeight;
   if (fx === undefined){ fx = W/2; fy = H/2; }
   const c = px(center.lat, center.lon, Z), p = ll(c.x - W/2 + fx, c.y - H/2 + fy, Z), q = px(p.lat, p.lon, nz);
-  Z = nz; center = ll(q.x - fx + W/2, q.y - fy + H/2, Z); drawTiles();
+  Z = nz; center = ll(q.x - fx + W/2, q.y - fy + H/2, Z); reTiles();
 }
 const unfollow = () => { if (follow){ follow = false; $("dbFollow").classList.remove("on"); } };
 $("zin").onclick = () => zoomAt(Math.round(Z) + 1);
@@ -594,17 +605,19 @@ wrap.addEventListener("pointerdown", e => {
   if (e.target.closest("button, #setBox, #selHint")) return;
   if (selecting){ const p = rel(e); sel = {x0:p.x, y0:p.y, x1:p.x, y1:p.y}; wrap.setPointerCapture(e.pointerId); drawSel(); return; }
   ptrs.set(e.pointerId, rel(e)); wrap.setPointerCapture(e.pointerId);
-  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:Z}; drag = null; unfollow(); }
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; const W = wrap.clientWidth, H = wrap.clientHeight, c = px(center.lat, center.lon, Z), mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+    pinch = {d:Math.hypot(a.x - b.x, a.y - b.y), z:Z, at:ll(c.x - W/2 + mx, c.y - H/2 + my, Z)}; drag = null; unfollow(); }
   else if (ptrs.size === 1){ drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; }
 });
 wrap.addEventListener("pointermove", e => {
   if (selecting && sel){ const p = rel(e); sel.x1 = p.x; sel.y1 = p.y; drawSel(); return; }
   if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, rel(e));
   if (pinch && ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch.d > 10) zoomAt(pinch.z + Math.log2(d / pinch.d), (a.x + b.x)/2, (a.y + b.y)/2); return; }
+    if (pinch.d > 10){ const W = wrap.clientWidth, H = wrap.clientHeight; Z = Math.max(7, Math.min(17, pinch.z + Math.log2(d / pinch.d)));
+      const q = px(pinch.at.lat, pinch.at.lon, Z); center = ll(q.x - (a.x + b.x)/2 + W/2, q.y - (a.y + b.y)/2 + H/2, Z); reTiles(); } return; }
   if (!drag) return;
   if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) unfollow();
-  center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); drawTiles();
+  center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); reTiles();
 });
 const up = e => { if (selecting && sel){ finishSel(); return; } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) drag = null;
   else if (ptrs.size === 1){ const [id] = ptrs.keys(); drag = null; } };
@@ -619,7 +632,14 @@ function drawSel(){ const b = $("selBox"); if (!sel){ b.hidden = true; return; }
   b.hidden = false; b.style.left = Math.min(sel.x0, sel.x1) + "px"; b.style.top = Math.min(sel.y0, sel.y1) + "px";
   b.style.width = Math.abs(sel.x1 - sel.x0) + "px"; b.style.height = Math.abs(sel.y1 - sel.y0) + "px"; }
 function selMode(on){ selecting = on; sel = null; drawSel(); $("selHint").hidden = !on; wrap.classList.toggle("selecting", on); $("b3d").classList.toggle("on", on); }
-$("b3d").onclick = () => { if (!TR) return; stop(); selMode(!selecting); };
+$("b3d").onclick = () => { if (!TR) return; stop(); if (selecting) return selMode(false); openWhole(); };
+function openWhole(){
+  const ks = view === "post" ? ["hin", "rueck"] : [cur], all = ks.flatMap(k => TR[k].pts.map((p, i) => ({p, i, k})));
+  let n = -90, s_ = 90, w = 180, e = -180; for (const o of all){ n = Math.max(n, o.p[1]); s_ = Math.min(s_, o.p[1]); w = Math.min(w, o.p[2]); e = Math.max(e, o.p[2]); }
+  const mx = (e - w) * 0.06, my = (n - s_) * 0.06; open3d({n:n + my, s:s_ - my, w:w - mx, e:e + mx}, all, true);
+}
+$("v3sel").onclick = () => { $("v3close").click(); selMode(true); };
+$("v3as").onchange = () => draw3d();
 $("selCancel").onclick = () => selMode(false);
 function finishSel(){
   const W = wrap.clientWidth, H = wrap.clientHeight, c = px(center.lat, center.lon, Z), s0 = sel; selMode(false);
@@ -640,7 +660,7 @@ async function terrainFt(box){
   const hs = await Promise.all(spots.map(q => fetch(`https://api3.geo.admin.ch/rest/services/height?easting=${q.e.toFixed(1)}&northing=${q.n.toFixed(1)}&sr=2056`).then(r => r.json()).then(j => +j.height).catch(() => NaN)));
   const ok = hs.filter(h => isFinite(h)).sort((a, b) => a - b); return ok.length ? ok[ok.length >> 1] / 0.3048 : null;
 }
-function open3d(box, pts){
+function open3d(box, pts, whole){
   const tz = Math.max(8, Math.min(LAYERS[layer].max, 16)), lat0 = (box.n + box.s)/2;
   let fitZ = tz; for (; fitZ > 8; fitZ--){ const a = px(box.n, box.w, fitZ), b = px(box.s, box.e, fitZ); if (Math.max(b.x - a.x, b.y - a.y) <= 1400) break; }
   const z = Math.min(fitZ, LAYERS[layer].max), A = px(box.n, box.w, z), B = px(box.s, box.e, z), m0 = {x:(A.x + B.x)/2, y:(A.y + B.y)/2};
@@ -650,23 +670,57 @@ function open3d(box, pts){
   const imgs = [];
   for (let tx = Math.floor(A.x/256); tx <= Math.floor(B.x/256); tx++) for (let ty = Math.floor(A.y/256); ty <= Math.floor(B.y/256); ty++){
     const im = new Image(); im.onload = () => draw3d(); im.src = LAYERS[layer].url.replace("{z}", z).replace("{x}", tx).replace("{y}", ty); imgs.push({im, ox:tx*256 - m0.x, oy:ty*256 - m0.y}); }
-  V = {box, P3, A, B, m0, mpp, imgs, ground:minA - 30, gNote:"", minA, maxA, az:-0.5, tilt:0.6, zoom:1, ex:+$("v3ex").value, pos:0, play:null, grey:layer === "lk" && S.grey};
-  const k0 = P3[0].k, t0 = TR[k0].start;
-  $("v3title").textContent = `3D-Ansicht · ${k0 === "hin" ? "Hinflug" : "Rückflug"} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
+  V = {box, P3, A, B, m0, mpp, z, imgs, ground:minA - 30, gNote:"", minA, maxA, az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0, ex:+$("v3ex").value, pos:0, play:null, grey:layer === "lk" && S.grey, as:[]};
+  const k0 = P3[0].k, t0 = TR[k0].start, two = P3[P3.length-1].k !== k0;
+  $("v3title").textContent = two ? "3D · Hin- und Rückflug" : `3D · ${k0 === "hin" ? "Hinflug" : "Rückflug"} · ${hm(t0, P3[0].t).slice(0, 5)} bis ${hm(t0, P3[P3.length-1].t).slice(0, 5)}`;
+  loadAirspace(V);
   { const lo = minA, hi = Math.max(maxA, minA + 1), T0 = P3[0].t, T1 = Math.max(P3[P3.length-1].t, T0 + 1);
-    V.px = P3.map(p => (p.t - T0) / (T1 - T0) * 100);
+    const mixed = P3.some(p => p.k !== P3[0].k);
+    V.px = P3.map((p, i) => mixed ? i / Math.max(1, P3.length - 1) * 100 : (p.t - T0) / (T1 - T0) * 100);
     $("v3svg").innerHTML = `<polyline points="${P3.map((p, i) => (V.px[i]*9).toFixed(1) + "," + (56 - (p.alt - lo) / (hi - lo) * 50).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
-  $("v3info").textContent = `${P3.length} Punkte im Ausschnitt, ${minA} bis ${maxA} ft. Ziehen dreht und kippt, Mausrad oder zwei Finger zoomen. Höhe überhöht dargestellt.`;
+  $("v3info").textContent = `${P3.length} Punkte im Ausschnitt, ${minA} bis ${maxA} ft. Ziehen dreht und kippt, mit Shift oder rechter Maustaste verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`;
   $("v3d").hidden = false; v3pos(0);
-  terrainFt(box).then(g => { if (!V) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; draw3d(); v3pos(V.pos); });
+  const V0 = V; terrainFt(box).then(g => { if (V !== V0) return; if (g !== null){ V.ground = Math.min(g, minA); V.gNote = `Boden auf ${Math.round(g)} ft (Gelände swisstopo, Mitte des Ausschnitts)`; } else V.gNote = "Boden auf dem tiefsten Punkt (Geländehöhe nicht geladen)"; loadAirspace(V); v3pos(V.pos); });
+}
+/* airspaces CTR and TMA from the BAZL data on geo.admin.ch, with lower and upper limit */
+const asCache = new Map();
+function loadAirspace(v){
+  const b = v.box, key = [b.w, b.s, b.e, b.n].map(x => x.toFixed(3)).join(",");
+  const got = asCache.get(key) || fetch(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=${key}&tolerance=0&layers=all:ch.bazl.luftraeume-kontrollzonen,ch.bazl.luftraeume-nahkontrollbezirke&returnGeometry=true&geometryFormat=geojson&sr=4326&imageDisplay=1000,1000,96&mapExtent=${key}&lang=de&limit=200`).then(r => r.json()).then(j => j.results || []).catch(() => []);
+  asCache.set(key, got);
+  got.then(res => { if (V !== v) return;
+    const bw = (v.B.x - v.A.x)*v.mpp, bh = (v.B.y - v.A.y)*v.mpp, cap = v.maxA + 2000;
+    const lim = (val, t) => t === "FL" ? val * 100 : t === "AGL" ? v.ground + val : val;
+    v.as = [];
+    for (const f of res){ const pr_ = f.properties, g = f.geometry; if (!g) continue;
+      const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+      const lo = lim(pr_.loli_value, pr_.loli_type), hi0 = lim(pr_.upli_value, pr_.upli_type);
+      if (lo >= cap) continue;
+      for (const poly of polys){
+        let ring = poly[0].map(([lon, lat]) => { const q = px(lat, lon, v.z); return [(q.x - v.m0.x)*v.mpp, -(q.y - v.m0.y)*v.mpp]; });
+        ring = clipRect(ring, -bw/2, -bh/2, bw/2, bh/2); if (ring.length < 3) continue;
+        const fmt = (val, t) => t === "FL" ? "FL" + String(val).padStart(3, "0") : t === "AGL" ? (val ? val + " ft AGL" : "GND") : val + " ft";
+        v.as.push({name:pr_.name, ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
+      }
+    }
+    v.as.sort((a, b) => b.lo - a.lo); draw3d(); });
+}
+function clipRect(pts, x0, y0, x1, y1){
+  const edge = (pts, inside, cut) => { const out = []; for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
+    if (ia) out.push(a); if (ia !== ib) out.push(cut(a, b)); } return out; };
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t];
+  pts = edge(pts, p => p[0] >= x0, (a, b) => lerp(a, b, (x0 - a[0]) / (b[0] - a[0])));
+  pts = edge(pts, p => p[0] <= x1, (a, b) => lerp(a, b, (x1 - a[0]) / (b[0] - a[0])));
+  pts = edge(pts, p => p[1] >= y0, (a, b) => lerp(a, b, (y0 - a[1]) / (b[1] - a[1])));
+  return edge(pts, p => p[1] <= y1, (a, b) => lerp(a, b, (y1 - a[1]) / (b[1] - a[1])));
 }
 function draw3d(){
   if (!V) return; const cv = $("v3c"), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
   cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const bw = (V.B.x - V.A.x)*V.mpp, bh = (V.B.y - V.A.y)*V.mpp, top = (V.maxA - V.ground)*0.3048*V.ex;
-  const s = 0.78 * Math.min(W, H) / Math.max(bw, bh, top*0.8) * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
-  const CX = W/2, CY = H/2 + top*s*ct*0.45;
+  const s0 = 0.78 * Math.min(W, H) / Math.max(bw, bh, top*0.8), s = s0 * V.zoom, ca = Math.cos(V.az), sa = Math.sin(V.az), st = Math.sin(V.tilt), ct = Math.cos(V.tilt);
+  V.baseY = H/2 + top*s0*ct*0.45; V.W = W; const CX = W/2 + V.panX, CY = V.baseY + V.panY; V.C = [CX, CY];
   const pr = (x, y, zm) => [CX + s*(x*ca - y*sa), CY - s*(zm*ct + (x*sa + y*ca)*st)];
   const zf = a => (a - V.ground)*0.3048*V.ex;
   /* ground: map tiles, mapped with the same projection (exact for this parallel view) */
@@ -686,6 +740,17 @@ function draw3d(){
   g.strokeStyle = "rgba(18,36,61,.6)"; g.beginPath(); g.moveTo(bx, by); g.lineTo(tx_, ty_); g.stroke();
   for (let a = Math.ceil(V.ground/step)*step; a <= Math.ceil(V.maxA/step)*step; a += step){ const [x, y] = pr(cc[0], cc[1], zf(a));
     g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.stroke(); g.fillStyle = "#12243D"; g.fillText(a + " ft", x + 7, y + 4); }
+  /* airspaces: floor, walls, ceiling, translucent */
+  if ($("v3as").checked) for (const a of V.as){
+    const col = a.ctr ? "184,54,42" : "22,115,189", zl = zf(Math.max(a.lo, V.ground)), zh = zf(a.hi);
+    const R = a.ring, lo = R.map(([x, y]) => pr(x, y, zl)), hi = R.map(([x, y]) => pr(x, y, zh));
+    g.fillStyle = `rgba(${col},.05)`;
+    for (let i = 0; i < R.length; i++){ const j = (i + 1) % R.length; g.beginPath(); g.moveTo(...lo[i]); g.lineTo(...lo[j]); g.lineTo(...hi[j]); g.lineTo(...hi[i]); g.closePath(); g.fill(); }
+    const ring = (P, fa, sa_) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = `rgba(${col},${fa})`; g.fill(); g.strokeStyle = `rgba(${col},${sa_})`; g.lineWidth = 1.2; g.stroke(); };
+    if (a.lo > V.ground + 50) ring(lo, .07, .55); ring(hi, .09, a.cut ? .25 : .7);
+    let cx = 0, cy = 0; hi.forEach(([x, y]) => { cx += x; cy += y; }); cx /= hi.length; cy /= hi.length;
+    g.font = "600 11px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(a.label, cx - 40, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx - 40, cy);
+  }
   /* shadow, drop lines, track */
   const runs = []; let r = [];
   V.P3.forEach((p, i) => { if (i && (p.i !== V.P3[i-1].i + 1 || p.k !== V.P3[i-1].k)){ runs.push(r); r = []; } r.push(p); }); runs.push(r);
@@ -701,7 +766,7 @@ function draw3d(){
   const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
     g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
     g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
-  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + " · Norden", 10, H - 10);
+  g.fillStyle = "#5E7390"; g.font = "500 11px 'IBM Plex Mono',monospace"; g.fillText(V.gNote + ($("v3as").checked && V.as.length ? " · Lufträume CTR und TMA © BAZL, abgeschnitten über der höchsten Flughöhe plus 2000 ft" : ""), 10, H - 10);
   /* north arrow */
   const [nx0, ny0] = pr(0, 0, 0), [nx1, ny1] = pr(0, 60/s/1, 0), ang = Math.atan2(nx1 - nx0, -(ny1 - ny0));
   g.save(); g.translate(W - 34, 34); g.rotate(ang); g.fillStyle = "#12243D"; g.beginPath(); g.moveTo(0, -14); g.lineTo(7, 8); g.lineTo(0, 3); g.lineTo(-7, 8); g.closePath(); g.fill(); g.restore();
@@ -722,18 +787,28 @@ function v3stop(){ if (V && V.play){ clearInterval(V.play); V.play = null; } $("
 $("v3play").onclick = () => { if (!V) return; if (V.play) return v3stop(); if (V.pos >= V.P3.length - 1) V.pos = 0;
   $("v3play").textContent = "❚❚"; V.play = setInterval(() => { if (V.pos >= V.P3.length - 1) return v3stop(); v3pos(V.pos + 1); }, 60); };
 $("v3ex").oninput = e => { if (!V) return; V.ex = +e.target.value; $("v3exv").textContent = V.ex + "×"; draw3d(); };
-$("v3reset").onclick = () => { if (!V) return; Object.assign(V, {az:-0.5, tilt:0.6, zoom:1}); draw3d(); };
+$("v3reset").onclick = () => { if (!V) return; Object.assign(V, {az:-0.5, tilt:0.6, zoom:1, panX:0, panY:0}); draw3d(); };
+function zoom3(f, mx, my){ if (!V || !V.C) return; const nz = Math.max(.3, Math.min(30, V.zoom * f)); f = nz / V.zoom; V.zoom = nz;
+  if (mx === undefined){ mx = V.C[0]; my = V.C[1]; }
+  const cx = mx - (mx - V.C[0]) * f, cy = my - (my - V.C[1]) * f; V.panX = cx - V.W/2; V.panY = cy - V.baseY; draw3d(); }
+$("v3in").onclick = () => zoom3(1.5, $("v3c").clientWidth/2, $("v3c").clientHeight/2);
+$("v3out").onclick = () => zoom3(1/1.5, $("v3c").clientWidth/2, $("v3c").clientHeight/2);
 $("v3close").onclick = () => { v3stop(); V = null; $("v3d").hidden = true; };
-{ const cv = $("v3c"), pp = new Map(); let d0 = null, rot = null;
-  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pp.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (pp.size === 2){ const [a, b] = [...pp.values()]; d0 = {d:Math.hypot(a.x - b.x, a.y - b.y), z:V.zoom}; rot = null; }
-    else rot = {x:e.clientX, y:e.clientY, az:V.az, tilt:V.tilt}; });
-  cv.addEventListener("pointermove", e => { if (!V || !pp.has(e.pointerId)) return; pp.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (d0 && pp.size === 2){ const [a, b] = [...pp.values()]; V.zoom = Math.max(.3, Math.min(8, d0.z * Math.hypot(a.x - b.x, a.y - b.y) / d0.d)); draw3d(); return; }
-    if (rot){ V.az = rot.az + (e.clientX - rot.x) * 0.008; V.tilt = Math.max(0.08, Math.min(Math.PI/2, rot.tilt + (e.clientY - rot.y) * 0.006)); draw3d(); } });
-  const end = e => { pp.delete(e.pointerId); if (pp.size < 2) d0 = null; if (!pp.size) rot = null; };
+{ const cv = $("v3c"), pp = new Map(); let g0 = null, rot = null, pan = null;
+  const rl = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+  cv.addEventListener("pointerdown", e => { if (!V) return; cv.setPointerCapture(e.pointerId); pp.set(e.pointerId, rl(e));
+    if (pp.size === 2){ const [a, b] = [...pp.values()]; g0 = {d:Math.hypot(a.x - b.x, a.y - b.y), m:{x:(a.x + b.x)/2, y:(a.y + b.y)/2}}; rot = pan = null; }
+    else if (e.button === 2 || e.shiftKey) pan = {...rl(e), x0:V.panX, y0:V.panY};
+    else rot = {...rl(e), az:V.az, tilt:V.tilt}; });
+  cv.addEventListener("pointermove", e => { if (!V || !pp.has(e.pointerId)) return; const p = rl(e); pp.set(e.pointerId, p);
+    if (g0 && pp.size === 2){ const [a, b] = [...pp.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = {x:(a.x + b.x)/2, y:(a.y + b.y)/2};
+      V.panX += m.x - g0.m.x; V.panY += m.y - g0.m.y; zoom3(d / g0.d, m.x, m.y); g0 = {d, m}; return; }
+    if (pan){ V.panX = pan.x0 + p.x - pan.x; V.panY = pan.y0 + p.y - pan.y; draw3d(); return; }
+    if (rot){ V.az = rot.az + (p.x - rot.x) * 0.008; V.tilt = Math.max(0.08, Math.min(Math.PI/2, rot.tilt + (p.y - rot.y) * 0.006)); draw3d(); } });
+  const end = e => { pp.delete(e.pointerId); if (pp.size < 2) g0 = null; if (!pp.size){ rot = null; pan = null; } };
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-  cv.addEventListener("wheel", e => { if (!V) return; e.preventDefault(); V.zoom = Math.max(.3, Math.min(8, V.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); draw3d(); }, {passive:false});
+  cv.addEventListener("wheel", e => { if (!V) return; e.preventDefault(); const p = rl(e); zoom3(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y); }, {passive:false});
   addEventListener("resize", () => draw3d());
   addEventListener("keydown", e => { if (e.key === "Escape"){ if (selecting) selMode(false); else if (V) $("v3close").click(); } });
 }
