@@ -23,7 +23,7 @@
 html,body{height:100%}
 body{margin:0;background:#F3F6F9;color:var(--ink);font:14px/1.45 var(--f-body);-webkit-font-smoothing:antialiased}
 h2,h3{font:700 20px/1.1 var(--f-display);letter-spacing:.01em;margin:0}
-.lbl{font:500 12px var(--f-mono);color:var(--muted)}
+.lbl{font:500 13px var(--f-mono);color:#53667E}
 .note{font-size:12.5px;color:var(--muted);margin:0}
 button{font:500 14px var(--f-body);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 13px;min-height:40px;cursor:pointer}
 button:hover{border-color:var(--accent)}
@@ -46,7 +46,7 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
 .bblock h3{font-size:22px;margin-bottom:6px}
 .bblock p{margin:0;font-size:16.5px;line-height:1.45}
-.step{font:500 12px var(--f-mono);color:var(--accent-text)}
+.step{font:500 13px var(--f-mono);color:#105A93}
 .brow{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center}
 .go{min-height:54px;font-size:17px;border-radius:14px;padding:0 26px}
 .sec{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px}
@@ -161,7 +161,7 @@ body:not(.reveal) .pair.head{display:none}
  #flights button{flex:none}
  .seg button{min-height:40px}
  #dbSvg{height:62px;margin-bottom:8px}
- #toast{top:auto;bottom:24px}
+ #toast{top:calc(var(--hh,58px) + 10px);bottom:auto}
  #dbBack,#dbFwd,#dbNow .dup{display:none}
  body.v-flug .attr{font-size:9px;max-width:calc(100% - 70px)}
  body .mapbtn,body.v-flug .mapbtn,body.v-post .mapbtn{bottom:12px;right:12px;transform:none}
@@ -326,6 +326,13 @@ table.tb{width:100%;border-collapse:collapse;font-size:14.5px}
  .tb thead{display:none}.tb,.tb tbody,.tb tr{display:block}.tb tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 4px;border-bottom:1px solid var(--line)}
  .tb td{display:block;border:0;padding:2px 4px;text-align:left!important}.tb td:first-child{grid-column:1/-1}.tb td.hide-m{display:none}
  .tb td[data-l]::before{content:attr(data-l);display:block;font:500 11px var(--f-mono);color:#53667E}.chip{white-space:normal}}
+@media (pointer:coarse){.seg button,.gfl button,#dbBottom button{min-height:44px}}
+.me .seg button:disabled,.gsel button:disabled{opacity:1}.me .seg button:disabled:not(.on){color:#53667E}
+body.r-f .pair{grid-template-columns:1fr}body.r-f .pair > :first-child{display:none}
+#bPrint{min-height:40px}
+@media print{#top,#mapwrap,#dbBottom,#toast,.rolebar button,#bPrint,#revealRow,.decide .seg button:not(.on),#bSend2{display:none!important}
+ body,#post{position:static!important;background:#fff}#post{inset:auto}#dbLeft{position:static!important;width:auto!important;overflow:visible!important;box-shadow:none;border:0}
+ .fi{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -423,9 +430,10 @@ table.tb{width:100%;border-collapse:collapse;font-size:14.5px}
   <aside class="glass" id="dbLeft">
     <span class="lbl">Post-Briefing · Flug 7.1</span>
     <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
-    <div class="rolebar only-l"><span style="flex:1;min-width:220px"><b>Ansicht Fluglehrer.</b> Feedback direkt in den farbigen Feldern ändern. Jedem Punkt eine Flugphase geben: daraus entsteht die Statistik der Flugschule. <span id="selfNote"></span></span><button id="bSend" class="primary">Unterschreiben und senden</button><span class="stamp" id="sendStamp"></span></div>
+    <div class="rolebar only-l"><span style="flex:1;min-width:220px"><b>Ansicht Fluglehrer.</b> Feedback direkt in den farbigen Feldern ändern. Jedem Punkt eine Flugphase geben: daraus entsteht die Statistik der Flugschule. <span id="selfNote"></span></span><button id="bSend" class="primary">Bestätigen und senden</button><span class="stamp" id="sendStamp"></span></div>
     <div class="rolebar only-f"><span style="flex:1"><b>Ansicht Flugschule,</b> nur lesen.</span><button onclick="location.hash='fs-stud'">Zurück zu den Schülern</button></div>
-    <span class="stamp" id="sentInfo"></span>
+    <span class="stamp" id="sentInfo"></span><span id="lesChip"></span>
+    <button id="bPrint" class="not-s" style="align-self:flex-start">Als PDF drucken (Ausbildungsakte)</button>
     <p class="note only-s" id="selfTop">Zuerst selbst einschätzen, unten abgeben. Danach siehst du das Feedback deines Fluglehrers daneben.</p>
     <div class="pair head"><span>Schüler</span><span>Fluglehrer</span></div>
     <span class="step">1 · Ziele</span>
@@ -457,10 +465,11 @@ table.tb{width:100%;border-collapse:collapse;font-size:14.5px}
       <span class="note">Vorausgefüllt aus der Lektion. Bitte mit dem Flugreisebuch vergleichen.</span>
       <label class="note" for="flInternal">Nur für Fluglehrer: Hinweis für den nächsten Fluglehrer (Noah sieht das nicht)</label>
       <textarea id="flInternal" placeholder="Zum Beispiel: In der CTR Bern ruhig lassen, er findet die Punkte selbst."></textarea>
-      <div class="brow"><span class="note" id="sendCheck"></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="stamp" id="sendStamp2"></span><button class="primary" id="bSend2">Unterschreiben und an Noah senden</button></span></div>
+      <span class="stamp" id="ackInfo"></span>
+      <div class="brow"><span class="note" id="sendCheck"></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="stamp" id="sendStamp2"></span><button class="primary" id="bSend2">Bestätigen und an Noah senden</button></span></div>
     </div>
     <div class="rolebar only-f" id="fsInternal"></div>
-    <div class="next">
+    <div class="next" id="nextBox">
       <span class="step">6 · Ausblick nächste Flugstunde</span>
       <b id="nextTitle">Flug 7.2: diesmal besonders üben</b>
       <div class="tags" id="nextTags"></div>
@@ -531,7 +540,7 @@ $("bPreDone").onclick = () => {
   location.hash = "flug"; };
 document.querySelectorAll(".gsel").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; setTimeout(() => typeof roleHints === "function" && roleHints());
   const was = b.classList.contains("on"); g.querySelectorAll("button").forEach(x => x.className = ""); if (!was) b.className = "on " + b.dataset.v; });
-$("bAck").onclick = () => { if (!$("myGoal").value.trim()){ toast("Schreib zuerst dein Ziel für den nächsten Flug in einem Satz."); $("myGoal").focus(); return; } $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; };
+$("bAck").onclick = () => { if (!$("myGoal").value.trim()){ toast("Schreib zuerst dein Ziel für den nächsten Flug in einem Satz."); $("myGoal").focus(); return; } $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; ST.ack = stamp(); ST.goal = $("myGoal").value.trim(); };
 quiz();
 
 /* views */
@@ -1123,6 +1132,7 @@ function roleMenu(){
 function closeRole(){ $("roleMenu").hidden = true; $("roleBtn").setAttribute("aria-expanded", "false"); }
 function setRole(k){
   closeRole();
+  if (role === "l" && ST.editing && k !== "l"){ const fis = document.querySelectorAll("#dbLeft .fi"); SNAP.html.forEach((h, i) => fis[i].innerHTML = h); ST.editing = false; toast("Nicht gesendete Änderungen verworfen."); }
   if (k === role){ $("roleBtn").focus(); return; }
   role = k; try { localStorage.setItem("ab-role", k); } catch (e) {}
   roleMenu(); toast(`Ansicht ${ROLES[k].t}: ${ROLES[k].d}.`);
@@ -1153,6 +1163,14 @@ document.querySelectorAll(".gfl").forEach(g => g.onclick = e => { const b = e.ta
   const fi = g.closest(".fi"), v = b.dataset.v; g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
   fi.className = "fi " + (v === "nb" ? "" : v); fi.querySelector("b").textContent = v === "ok" ? "Erreicht" : v === "no" ? "Nicht erreicht" : "Nicht bewertet"; roleHints(); });
 $("lesson").onclick = e => { const b = e.target.closest("button"); if (!b) return; LES.v = b.dataset.v; $("lesson").querySelectorAll("button").forEach(x => x.className = x === b ? "on " + (LES.v === "ok" ? "ok" : LES.v === "rep" ? "no" : "") : ""); roleHints(); };
+/* what the student and the school see is the copy taken when the instructor sent */
+const SNAP = {};
+function freeze(){
+  SNAP.html = [...document.querySelectorAll("#dbLeft .fi")].map(x => x.innerHTML); SNAP.pts = livePoints();
+  const [hh, mm] = $("lgTime").value.split(":").map(Number), live = FLT.find(f => f.live), g = [...document.querySelectorAll("#dbLeft .fi[data-gfi]")].map(x => x.classList.contains("ok") ? 1 : x.classList.contains("no") ? 0 : null).filter(v => v !== null);
+  Object.assign(live, {h: (hh || 0) + (mm || 0) / 60 || live.h, ld: +$("lgLdg").value || live.ld, gm: g.length ? g.reduce((a, b) => a + b, 0) / g.length : undefined, les: LES.v, reg: $("lgReg").value.trim(), kind: $("lgKind").value, by: "FL Weber, " + ST.sentAt, lesson: "7.1"});
+  STU[0].nx = LES.v === "rep" ? "7.1 wiederholen" : "7.2 Navigationsflug";
+}
 function sendProblems(){
   const out = [], fb = [...document.querySelectorAll("#dbLeft .fi")].map(x => x.textContent).join(" ");
   if (/\[\?\]|\[unleserlich\]/.test(fb)) out.push("unsichere Stellen [?] klären");
@@ -1174,32 +1192,46 @@ function roleHints(){
   $("revealRow").hidden = s && ST.self && ST.sent;
   $("revealNote").textContent = s && ST.self && !ST.sent ? "Danke, deine Einschätzung ist abgegeben. Sobald FL Weber das Post-Briefing sendet, erscheint sein Feedback hier daneben."
     : rated < 3 && s ? `Bei allen drei Zielen «erfüllt» oder «nicht erfüllt» wählen, dann abgeben.${ST.sent ? " Das Feedback von FL Weber ist schon da." : ""}` : ST.sent ? `Feedback von FL Weber ist da (${ST.sentAt}). Nach dem Abgeben erscheint es daneben.` : "Nach dem Abgeben kannst du nichts mehr ändern. Das Feedback erscheint, sobald dein Fluglehrer es sendet.";
-  $("sentInfo").textContent = s && ST.sent ? `Feedback von FL Weber, gesendet ${ST.sentAt}` : "";
+  $("sentInfo").textContent = s && ST.sent ? `Feedback von FL Weber, gesendet ${ST.sentAt}${ST.resent ? " (geändert)" : ""}` : "";
+  $("qReset").hidden = s && ST.released;
+  $("selfTop").hidden = ST.self;
+  $("nextBox").hidden = s && !(ST.sent && ST.self);
+  $("bPrint").hidden = !ST.sent;
+  $("lesChip").innerHTML = ST.sent && LES.sent ? chip(LES.sent === "ok" ? "ok" : LES.sent === "rep" ? "bad" : "warn", "Lektion " + LESTXT[LES.sent]) : "";
+  document.querySelectorAll("#dbLeft .unsure").forEach(u => { if (!/\[/.test(u.textContent)) u.classList.remove("unsure"); });
+  const lockFl = l && ST.sent && !ST.editing;
+  document.querySelectorAll("#dbLeft .fi").forEach(x => x.contentEditable = l && !lockFl ? "true" : "false");
+  document.querySelectorAll("#dbLeft .ph select, .gfl button, #lesson button, .logf input, .logf select, #flInternal").forEach(x => x.disabled = !l || lockFl);
+  $("ackInfo").textContent = ST.ack ? `Noah hat gelesen (${ST.ack}). Sein Ziel: «${ST.goal}»` : ST.sent ? "Noah hat das Feedback noch nicht als gelesen bestätigt." : "";
   $("bReveal").disabled = s && !ST.self && rated < 3;
   $("relStatus").innerHTML = ST.released ? `<span class="stamp">${esc($("flStamp").textContent)}</span>${$("flNote").value.trim() ? `<br>Notiz: ${esc($("flNote").value.trim())}` : ""}` : `Wartet auf die Freigabe durch FL Weber. ${q.pass ? "Dein Test ist bestanden." : "Zuerst den Test oben machen."}`;
   document.querySelectorAll("#dbLeft .me input, #dbLeft .pair > textarea").forEach(x => { if (x.dataset.ph === undefined) x.dataset.ph = x.placeholder; x.disabled = lock; x.placeholder = s ? x.dataset.ph : "Noch nichts eingetragen"; });
   document.querySelectorAll("#dbLeft .gsel button").forEach(x => x.disabled = lock);
   document.querySelectorAll("#myGoal, #pilot, #bAck").forEach(x => x.disabled = !s);
-  document.querySelectorAll("#dbLeft .fi").forEach(x => x.contentEditable = l ? "true" : "false");
-  document.querySelectorAll("#dbLeft .ph select").forEach(x => x.disabled = !l);
+
   ["flName", "flNote", "bRelease"].forEach(id => $(id).disabled = !l);
   if (l && !$("flName").value) $("flName").value = "FL Weber";
   $("flHint").textContent = s ? (ST.released ? "Freigegeben. Gute Vorbereitung!" : "Dein Fluglehrer gibt den Flug hier frei, sobald er dein Pre-Briefing angeschaut hat.")
     : ST.released ? (q.pass ? "Freigegeben." : `Freigegeben, obwohl der Test ${q.done < Q.length ? "nicht fertig" : "nicht bestanden"} ist. Im Briefing besprechen.`)
     : q.pass ? "Test bestanden, du kannst freigeben." : q.done < Q.length ? `Der Schüler hat ${q.done} von ${Q.length} Fragen beantwortet. Freigeben geht trotzdem.` : `Test nicht bestanden (${q.right} von ${Q.length}). Vor der Freigabe besprechen.`;
   $("preBar").innerHTML = `<b>Ansicht Fluglehrer</b> Noah Keller bereitet Flug 7.1 vor. Test: ${q.done < Q.length ? `${q.done} von ${Q.length} beantwortet` : q.pass ? `bestanden, ${q.right} von ${Q.length}` : `nicht bestanden, ${q.right} von ${Q.length}`}. ${ST.released ? "Freigegeben." : "Freigabe unten."}`;
-  $("sendStamp").textContent = $("sendStamp2").textContent = ST.sent ? `Unterschrieben und gesendet von FL Weber, ${ST.sentAt}` : "";
+  $("sendStamp").textContent = $("sendStamp2").textContent = ST.sent ? `Bestätigt und gesendet von FL Weber, ${ST.sentAt}` : "";
   const pr = sendProblems(); $("sendCheck").textContent = pr.length ? "Vor dem Senden: " + pr.join(", ") + "." : "Bereit zum Senden.";
-  $("nextTitle").textContent = LES.v === "rep" ? "Flug 7.1 wiederholen: diesmal besonders üben" : "Flug 7.2: diesmal besonders üben";
+  const lv = l ? LES.v : LES.sent;
+  $("nextTitle").textContent = lv === "rep" ? "Flug 7.1 wiederholen: diesmal besonders üben" : lv === "part" ? "Flug 7.2, offene Ziele aus 7.1 mitnehmen: diesmal besonders üben" : "Flug 7.2: diesmal besonders üben";
   $("myGoal").placeholder = LES.v === "rep" ? "Mein Ziel für die Wiederholung, in einem Satz" : "Mein Ziel für Flug 7.2, in einem Satz";
   $("fsInternal").innerHTML = ST.sent ? `<span><b>Lektion:</b> ${LES.v === "ok" ? "erfüllt" : LES.v === "part" ? "teilweise erfüllt" : "wiederholen"} · ${esc($("lgTime").value)} h · ${esc($("lgLdg").value)} Landungen · ${esc($("lgKind").value)}${$("lgReg").value ? " · " + esc($("lgReg").value) : ""}. ${$("flInternal").value.trim() ? "<b>Hinweis für den nächsten FL:</b> " + esc($("flInternal").value.trim()) : ""}</span>` : "";
-  $("bSend").textContent = ST.sent ? "Nochmals senden" : "Unterschreiben und senden"; $("bSend2").textContent = ST.sent ? "Nochmals senden" : "Unterschreiben und an Noah senden";
+  $("bSend").textContent = $("bSend2").textContent = ST.sent && !ST.editing ? "Ändern" : ST.editing ? "Änderung bestätigen und senden" : "Bestätigen und an Noah senden";
   $("selfNote").textContent = ST.self ? "Noah hat sich selbst eingeschätzt (links)." : "Noah hat sich noch nicht selbst eingeschätzt. Er sieht dein Feedback erst danach.";
 }
 $("bReveal").onclick = () => { ST.self = true; roleHints(); if (ST.sent) $("dbLeft").scrollTo({top: 0, behavior: "smooth"}); else toast("Einschätzung abgegeben. Das Feedback erscheint, sobald dein Fluglehrer es sendet."); };
+const LESTXT = {ok:"erfüllt", part:"teilweise erfüllt", rep:"wiederholen"};
+$("bPrint").onclick = () => print();
+$("dbLeft").addEventListener("input", () => { document.querySelectorAll("#dbLeft .unsure").forEach(u => { if (!/\[/.test(u.textContent)) u.classList.remove("unsure"); }); });
 $("bSend").onclick = $("bSend2").onclick = () => {
+  if (ST.sent && !ST.editing){ ST.editing = true; roleHints(); toast("Ändern: Noah und die Flugschule sehen die Änderung erst nach dem erneuten Senden."); return; }
   const pr = sendProblems(); if (pr.length){ toast("Vor dem Senden: " + pr.join(", ") + "."); $("lesson").scrollIntoView({behavior:"smooth", block:"center"}); return; }
-  ST.sent = true; ST.sentAt = stamp(); roleHints(); toast("An Noah gesendet. Er sieht dein Feedback nach seiner Selbsteinschätzung. Die Punkte zählen jetzt in der Statistik der Flugschule."); };
+  ST.resent = ST.sent; ST.sent = true; ST.editing = false; ST.sentAt = stamp(); LES.sent = LES.v; freeze(); roleHints(); toast("An Noah gesendet. Er sieht dein Feedback nach seiner Selbsteinschätzung. Die Punkte zählen jetzt in der Statistik der Flugschule."); };
 $("bRelease").addEventListener("click", () => { if ($("flStamp").textContent){ ST.released = true; roleHints(); } });
 $("qReset").addEventListener("click", () => { ST.released = false; roleHints(); });
 $("quiz").addEventListener("click", () => setTimeout(roleHints));
@@ -1225,7 +1257,7 @@ function renderSurvey(){
 $("survey").addEventListener("click", e => {
   const b = e.target.closest("[data-sq]");
   if (b){ svA[+b.dataset.sq] = +b.dataset.sv; renderSurvey(); $("survey").open = true; return; }
-  if (e.target.id === "svSend"){ SURV[0].q.forEach((q, i) => q.d[svA[i] - 1]++); SURV[0].resp[0] = Math.min(SURV[0].resp[1], SURV[0].resp[0] + 1); ST.survey = true; renderSurvey(); toast("Danke. Die Flugschule sieht die Antworten ohne Namen."); }
+  if (e.target.id === "svSend"){ SURV[0].pending = (SURV[0].pending || 0) + 1; ST.survey = true; renderSurvey(); toast("Danke. Die Flugschule sieht die Antworten ohne Namen."); }
 });
 
 /* ---------- example data of the school (fictitious, labelled as such) ---------- */
@@ -1270,7 +1302,7 @@ const FLT = [];
     }
   });
 })();
-const ptsOf = f => f.live ? (ST.sent ? livePoints() : null) : f.open ? null : f.pts;
+const ptsOf = f => f.live ? (ST.sent ? SNAP.pts : null) : f.open ? null : f.pts;
 const FF = {per:90, grp:"alle", fl:"alle", ph:"Navigation", table:false, rate:true, stu:"Noah Keller", q:""};
 const grpOk = (st, g) => g === "alle" || (g === "1-4" ? st <= 4 : g === "5-6" ? st >= 5 && st <= 6 : st >= 7);
 const EXPO = (p, st) => p === "Navigation" ? st >= 6 : p === "Luftraum" ? st >= 5 : p === "Notverfahren" ? st >= 3 : true;
@@ -1311,10 +1343,10 @@ const goalRate = fs => { const g = fs.filter(f => f.gm !== undefined); return g.
 
 function rHome(){
   const s30 = stats({per:30, grp:"alle", fl:"alle"}), s90 = stats({per:90, grp:"alle", fl:"alle"});
-  const act = new Set(s30.fs.map(f => f.s)).size, at = attention();
+  const act = STU.filter(u => u.last <= 21).length, at = attention();
   const flRows = FLS.map(fl => { const x = stats({per:90, grp:"alle", fl}), gr = goalRate(x.fs); return `<tr><td>${fl}</td><td class="n" data-l="Flüge">${x.fs.length}</td><td class="n" data-l="Ziele erfüllt">${gr === null ? "–" : gr + " %"}</td><td class="n" data-l="Punkte pro Flug">${x.nb ? fmt((x.np / x.nb).toFixed(1)) : "–"}</td><td class="n" data-l="offen">${x.open}</td></tr>`; }).join("");
   return `<div class="bkhead"><div><span class="lbl">Flugschule · Übersicht</span><h2>Alles an einem Ort</h2><p>Alle Schüler, Flüge, Post-Briefings und Fragebögen. Die Zahlen kommen direkt aus den Post-Briefings der Fluglehrer.</p></div>${DEMO}</div>
-  <div class="kpis"><div class="kpi"><small>Flüge, letzte 30 Tage</small><b>${s30.fs.length}</b><span>${fmt(sumF(s30.fs, "h").toFixed(1))} h · ${act} von ${STU.length} Schülern aktiv</span></div>
+  <div class="kpis"><div class="kpi"><small>Flüge, letzte 30 Tage</small><b>${s30.fs.length}</b><span>${fmt(sumF(s30.fs, "h").toFixed(1))} h · ${act} von ${STU.length} Schülern in den letzten 21 Tagen geflogen</span></div>
     <div class="kpi"><small>Post-Briefings offen</small><b>${s30.open}</b><span>noch nicht gesendet</span></div>
     <div class="kpi"><small>Ziele erfüllt, 90 Tage</small><b>${goalRate(s90.fs)} %</b><span>der bewerteten Lektionsziele</span></div>
     <div class="kpi"><small>Fragebogen Schüler</small><b>${SURV[0].resp[0]}/${SURV[0].resp[1]}</b><span>haben geantwortet, anonym</span></div></div>
@@ -1349,7 +1381,7 @@ function stuDetail(){
     <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><small>Flüge, 12 Mt.</small><b>${x.fs.length}</b></div><div class="kpi"><small>Stunden</small><b>${fmt(sumF(x.fs, "h").toFixed(1))}</b></div><div class="kpi"><small>Landungen</small><b>${sumF(x.fs, "ld")}</b></div></div>
     <span class="lbl">Punkte nach Flugphase, letzte 12 Monate</span>${bars(x.by, "", true, false)}</div>
   <div class="card"><h3>Letzte 5 Flüge</h3><ul class="flist">${fl.map(f => { const p = ptsOf(f), m = p && p.find(y => y.main);
-    return `<li><small>${daysTxt(f.d)} · Stufe ${f.st} · ${f.fl}</small>${f.live ? `<b>Flug 7.1 Navigationsflug nach Bern</b>` : ""}${m ? `<span>Hauptproblem: <b>${esc(m.p)}</b>, ${esc(m.t)}</span>` : `<span>${chip("warn", "Post-Briefing noch nicht gesendet")}</span>`}${f.live && ST.sent ? `<button data-go="post" style="align-self:flex-start;margin-top:4px">Post-Briefing öffnen</button>` : ""}</li>`; }).join("")}</ul></div></div>`;
+    return `<li><small>${daysTxt(f.d)} · Stufe ${f.st} · ${f.fl}</small>${f.live ? `<b>Flug 7.1 Navigationsflug nach Bern</b>` : ""}${m ? `<span>Hauptproblem: <b>${esc(m.p)}</b>, ${esc(m.t)}</span>` : `<span>${chip("warn", "Post-Briefing noch nicht gesendet")}</span>`}${f.live && ST.ack ? `<small>Gelesen ${esc(ST.ack)} · Ziel: ${esc(ST.goal)}</small>` : ""}${f.live && ST.sent ? `<button data-go="post" style="align-self:flex-start;margin-top:4px">Post-Briefing öffnen</button>` : ""}</li>`; }).join("")}</ul></div></div>`;
 }
 function rStud(){
   return `<div class="bkhead"><div><span class="lbl">Flugschule · Schüler</span><h2>Schüler</h2><p>Stand jedes Schülers, Stunden, wiederholte Lektionen und wo es hakt. Pro Schüler ein Ausbildungsnachweis als Datei.</p></div>${DEMO}</div>
@@ -1358,9 +1390,10 @@ function rStud(){
   ${stuDetail()}`;
 }
 function csv(name){
-  const rows = [["Schüler", "Tage her", "Stufe", "Fluglehrer", "Stunden", "Landungen", "Ziele erfüllt", "Flugphase", "Punkt", "Hauptproblem"]];
+  const rows = [["Schüler", "Datum", "Stufe", "Lektion", "Fluglehrer", "Kennzeichen", "Art", "Stunden", "Landungen", "Ziele erfüllt", "Lektion bewertet", "Bestätigt", "Flugphase", "Punkt", "Hauptproblem"]];
+  const day = d => new Date(Date.now() - d * 864e5).toLocaleDateString("de-CH");
   FLT.filter(f => name === "*" || f.s === name).forEach(f => { const p = ptsOf(f);
-    (p || [{p:"", t:"Post-Briefing offen", main:false}]).forEach(x => rows.push([f.s, f.d, f.st, f.fl, (f.h || 0).toFixed(1), f.ld || 0, f.gm === undefined ? "" : f.gm ? "ja" : "nein", x.p, x.t, x.main ? "ja" : ""])); });
+    (p || [{p:"", t:"Post-Briefing offen", main:false}]).forEach(x => rows.push([f.s, day(f.d), f.st, f.lesson || "", f.fl, f.reg || "", f.kind || "", (f.h || 0).toFixed(1), f.ld || 0, f.gm === undefined ? "" : Math.round(f.gm * 100) + " %", f.les ? LESTXT[f.les] : "", f.by || (p ? f.fl : ""), x.p, x.t, x.main ? "ja" : ""])); });
   const txt = "﻿" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type:"text/csv"})); a.download = `ausbildungsnachweis_${name === "*" ? "alle" : name.replace(/\s+/g, "_").toLowerCase()}_beispiel.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Datei mit Beispieldaten erstellt.");
@@ -1371,7 +1404,7 @@ const NEWQ = {t:"", an:"Schüler", rh:"jeden Monat", q:[{t:"Wie sicher hast du d
 function rFrag(){
   return `<div class="bkhead"><div><span class="lbl">Flugschule · Fragebögen</span><h2>Fragebögen</h2><p>Regelmässig und anonym. Schüler sehen sie im Pre-Briefing, Fluglehrer in ihrer Übersicht. Ergebnisse erscheinen erst ab ${MINR} Antworten, damit niemand erkennbar ist.</p></div>${DEMO}</div>
   ${SURV.map(s => { const few = s.resp[0] < MINR;
-    return `<div class="card"><div class="ch"><h3>${esc(s.t)}</h3><span class="lbl">an ${s.an} · ${s.rh} · nächste Runde ${s.next}</span></div><span>${chip(s.resp[1] && s.resp[0] >= s.resp[1] * .75 ? "ok" : "warn", `${s.resp[0]} von ${s.resp[1]} haben geantwortet`)}</span>
+    return `<div class="card"><div class="ch"><h3>${esc(s.t)}</h3><span class="lbl">an ${s.an} · ${s.rh} · nächste Runde ${s.next}</span></div><span>${chip(s.resp[1] && s.resp[0] >= s.resp[1] * .75 ? "ok" : "warn", `${s.resp[0]} von ${s.resp[1]} haben geantwortet`)}${s.pending ? ` <span class="note">Neue Antworten dieser Runde erscheinen erst nach Rundenschluss, damit niemand einzeln erkennbar ist.</span>` : ""}</span>
     ${few ? `<p class="empty">Zu wenige Antworten für eine anonyme Auswertung. Ergebnisse erscheinen ab ${MINR} Antworten${s.resp[1] < MINR ? `. Diese Gruppe hat nur ${s.resp[1]} Personen: Fragen zusammen mit einer grösseren Gruppe stellen oder nur Freitext gesammelt am Jahresende zeigen` : ""}.</p>` :
     s.q.map(q => { const n = q.d.reduce((a, b) => a + b, 0), avg = n ? q.d.reduce((a, b, i) => a + b * (i + 1), 0) / n : 0;
       return `<div class="qrow"><div><p style="margin:0 0 4px">${esc(q.t)}</p><span class="avg">${avg.toFixed(1).replace(".", ",")}</span> <span class="note">Schnitt von ${n} Antworten · 1 = gar nicht, 5 = sehr</span></div>${histo(q.d)}</div>`; }).join("")
@@ -1385,7 +1418,7 @@ function rSl(){
   const q = quizState(), mine = STU.filter(u => u.fl === "FL Weber"), x = stats({per:30, grp:"alle", fl:"FL Weber"});
   const top = PH.map(p => [p, x.by[p].n]).sort((a, b) => b[1] - a[1])[0];
   const row = u => u.n === "Noah Keller"
-    ? `<tr data-act="noah" tabindex="0" role="button"><td><b>Noah Keller</b><br><span class="note">${esc(u.nx)}</span></td><td data-l="Test">${q.done < Q.length ? chip("warn", `${q.done} von ${Q.length}`) : q.pass ? chip("ok", `bestanden ${q.right}/${Q.length}`) : chip("bad", `${q.right} von ${Q.length}`)}</td><td data-l="Freigabe">${ST.released ? chip("ok", "freigegeben") : chip("warn", "offen")}</td><td data-l="Selbsteinschätzung">${ST.self ? chip("ok", "abgegeben") : chip("", "noch nicht")}</td><td data-l="Post-Briefing">${ST.sent ? chip("ok", "gesendet") : chip("warn", "schreiben")}${ST.sent && !ST.released ? " " + chip("bad", "ohne Freigabe geflogen?") : ""}</td></tr>`
+    ? `<tr data-act="noah" tabindex="0" role="button"><td><b>Noah Keller</b><br><span class="note">${esc(u.nx)}</span></td><td data-l="Test">${q.done < Q.length ? chip("warn", `${q.done} von ${Q.length}`) : q.pass ? chip("ok", `bestanden ${q.right}/${Q.length}`) : chip("bad", `${q.right} von ${Q.length}`)}</td><td data-l="Freigabe">${ST.released ? chip("ok", "freigegeben") : chip("warn", "offen")}</td><td data-l="Selbsteinschätzung">${ST.self ? chip("ok", "abgegeben") : chip("", "noch nicht")}</td><td data-l="Post-Briefing">${ST.ack ? chip("ok", "gelesen") : ST.sent ? chip("ok", "gesendet") : chip("warn", "schreiben")}${ST.sent && !ST.released ? " " + chip("bad", "ohne Freigabe geflogen?") : ""}</td></tr>`
     : `<tr data-act="demo" tabindex="0" role="button"><td><b>${esc(u.n)}</b><br><span class="note">${esc(u.nx)}</span></td><td data-l="Test">${u.last >= 21 ? chip("", "nicht begonnen") : chip("ok", "bestanden 4/4")}</td><td data-l="Freigabe">${u.last >= 21 ? chip("", "–") : chip("ok", "freigegeben")}</td><td data-l="Selbsteinschätzung">${u.last >= 21 ? chip("", "–") : chip("ok", "abgegeben")}</td><td data-l="Post-Briefing">${u.last >= 21 ? chip("warn", `seit ${u.last} Tagen nicht geflogen`) : chip("ok", "gesendet")}</td></tr>`;
   return `<div class="bkhead"><div><span class="lbl">Fluglehrer · FL Weber</span><h2>Meine Schüler</h2><p>Wer ist bereit, wer braucht eine Freigabe, welches Post-Briefing fehlt noch.</p></div>${DEMO}</div>
   <div class="card"><div class="tw"><table class="tb"><thead><tr><th>Schüler und Lektion</th><th>Test</th><th>Freigabe</th><th>Selbst&shy;einschätzung</th><th>Post-Briefing</th></tr></thead><tbody>${mine.map(row).join("")}</tbody></table></div>
