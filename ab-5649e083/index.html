@@ -791,8 +791,8 @@ function open3d(box, pts, whole){
     V.px = P3.map((p, i) => mixed ? i / Math.max(1, P3.length - 1) * 100 : (p.t - T0) / (T1 - T0) * 100);
     $("v3svg").innerHTML = `<polyline points="${P3.map((p, i) => (V.px[i]*9).toFixed(1) + "," + (56 - (p.alt - lo) / (hi - lo) * 50).toFixed(1)).join(" ")}" fill="none" stroke="#12243D" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     V.py = P3.map(p => (56 - (p.alt - lo) / (hi - lo) * 50) / 60 * 100); }
-  const info = () => { const ag = V.P3.filter(p => p.gnd !== undefined); let lo = null; for (const p of ag) if (!lo || p.alt - p.gnd < lo.alt - lo.gnd) lo = p;
-    $("v3info").textContent = `${P3.length} Punkte, GPS-Höhe ${minA} bis ${maxA} ft${lo ? `, tiefste Höhe über Grund ${Math.round(lo.alt - lo.gnd)} ft um ${hm(TR[lo.k].start, lo.t).slice(0, 5)}` : ""}. Ziehen dreht und kippt, Shift, rechte Maustaste oder zwei Finger verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`; };
+  const info = () => { const ag = V.P3.filter(p => p.gnd !== undefined && p.gs >= 50); let lo = null; for (const p of ag) if (!lo || p.alt - p.gnd < lo.alt - lo.gnd) lo = p;
+    $("v3info").textContent = `${P3.length} Punkte, GPS-Höhe ${minA} bis ${maxA} ft${lo ? `, im Flug tiefste Höhe über Grund ${Math.max(0, Math.round(lo.alt - lo.gnd))} ft um ${hm(TR[lo.k].start, lo.t).slice(0, 5)}` : ""}. Ziehen dreht und kippt, Shift, rechte Maustaste oder zwei Finger verschieben, Mausrad oder zwei Finger zoomen. Höhe überhöht.`; };
   V.gNote = "Gelände wird geladen"; info(); $("v3d").hidden = false; v3pos(0);
   const V0 = V; terrainAlong(P3, pts).then(gs => { if (V !== V0) return;
     if (gs){ P3.forEach((p, i) => p.gnd = gs[i]); const [gLo] = mnmx(gs, x => x); V.ground = Math.min(gLo, minA); V.gNote = "Gelände swisstopo unter jedem Punkt"; }
@@ -912,7 +912,7 @@ function draw3d(){
 function v3pos(i){ if (!V) return; V.pos = Math.max(0, Math.min(V.P3.length - 1, i)); const p = V.P3[V.pos];
   $("v3Line").style.left = $("v3Knob").style.left = $("v3Thumb").style.left = V.px[V.pos] + "%"; $("v3Knob").style.top = `calc(${V.py[V.pos]}% * 60 / 66)`;
   const fl = TR[p.k], inA = $("v3as").checked ? V.as.filter(a => p.alt >= a.lo && p.alt <= a.hi0 && a.inside(p.x, p.y)).map(a => a.name) : [];
-  $("v3now").innerHTML = `${fl.noTime ? "" : hm(fl.start, p.t) + " · "}<b>${p.alt}</b> ft GPS · ${p.gnd !== undefined ? `<b>${Math.round(p.alt - p.gnd)}</b> ft über Grund` : V.noGnd ? "über Grund unbekannt" : "über Grund wird geladen"}${fl.noTime ? "" : ` · <b>${p.gs}</b> kt über Grund`}${inA.length ? ` · in ${esc([...new Set(inA)].join(", "))}` : ""}`; req3(); }
+  $("v3now").innerHTML = `${fl.noTime ? "" : hm(fl.start, p.t) + " · "}<b>${p.alt}</b> ft GPS · ${p.gnd !== undefined ? `<b>${Math.max(0, Math.round(p.alt - p.gnd))}</b> ft über Grund` : V.noGnd ? "über Grund unbekannt" : "über Grund wird geladen"}${fl.noTime ? "" : ` · <b>${p.gs}</b> kt über Grund`}${inA.length ? ` · in ${esc([...new Set(inA)].join(", "))}` : ""}`; req3(); }
 function v3stop(){ if (V && V.play){ clearInterval(V.play); V.play = null; } $("v3play").textContent = "▶"; }
 { let sc = false; const pr3 = $("v3prof");
   const to = e => { const r = pr3.getBoundingClientRect(), x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); let best = 0;
