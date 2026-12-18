@@ -27,3 +27,7 @@ Christoph asked to hide the site until the GmbH is founded. `main` serves a plac
 
 - `zeitreise/` is a copy of `C:\QNH\02_Apps\Zeitreise-Web\site` (source of truth there, owner chat «Zeitreise-Web»). Do not edit here; re-copy with `robocopy ... /MIR` (see that project's README).
 - The placeholder (index.html and 404.html) has a second box «Zeitreise Schweiz» linking to `/zeitreise/`.
+
+## Ausbildungs-App (seit 18.12.2026)
+
+- `ab-5649e083/` is a copy of `C:\QNH\02_Apps\Ausbildungs-App\site` (source of truth there, owner chat «Ausbildungs-App»). Hidden on purpose: not linked anywhere, no password (Christoph's choice). Do not edit here.
