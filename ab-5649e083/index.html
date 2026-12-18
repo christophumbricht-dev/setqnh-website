@@ -74,6 +74,8 @@ body.v-flug #setBox{bottom:228px}
 .sw button.auto{width:auto;border-radius:10px;padding:0 10px;border:1px solid var(--line);box-shadow:none}
 .sw button.auto.on{box-shadow:none}
 #layers{top:94px;left:50%;transform:translateX(-50%);padding:5px;z-index:4}
+body.v-post #layers{left:auto;right:16px;transform:none;top:94px}
+body.v-post .attr{top:auto;bottom:4px;right:72px}
 #layers button{min-height:34px;padding:5px 12px;font-size:13px;white-space:nowrap}
 #dbBottom{left:16px;right:16px;bottom:16px;height:196px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .tl{display:flex;align-items:center;gap:12px}
@@ -120,7 +122,8 @@ body.v-flug #setBox{bottom:228px}
  body .mapbtn,body.v-flug .mapbtn,body.v-post .mapbtn{bottom:12px;right:12px;transform:none}
  .attr{top:auto;bottom:4px;left:4px;right:auto}
  #dbNow{white-space:normal}
- #layers{top:12px}
+ #layers,body.v-post #layers{top:12px;left:50%;right:auto;transform:translateX(-50%)}
+ body.v-post .attr{bottom:4px;left:4px;right:auto}
  #setBox,body.v-post #setBox,body.v-flug #setBox{right:64px;bottom:12px;top:auto}
  .pair{grid-template-columns:1fr}.pair.head{display:none}
  #dbLeft,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
@@ -457,6 +460,7 @@ function profile(){
   const pc = pts[Math.min(idx, pts.length-1)], xp = pc[0] / T * 100, yp = ya(pc[3]) / 80 * 100;
   $("pLine").style.left = $("pKnob").style.left = $("pTip").style.left = `clamp(48px, ${xp}%, calc(100% - 48px))`;
   $("pLine").style.left = $("pKnob").style.left = xp + "%"; $("pKnob").style.top = yp + "%";
+  $("pTip").style.top = yp < 45 ? "auto" : "4px"; $("pTip").style.bottom = yp < 45 ? "4px" : "auto";
   $("pTip").textContent = `${hm(TR[cur].start, pc[0]).slice(0, 5)} · ${pc[3]} ft`;
 }
 function setIdx(i){
