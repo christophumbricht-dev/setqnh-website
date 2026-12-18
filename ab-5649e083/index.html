@@ -54,23 +54,27 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 #post{position:fixed;inset:0}
 #mapwrap{position:absolute;inset:0;overflow:hidden;background:#F3F6F9;touch-action:none}
 #map{position:absolute;inset:0}
-#map img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none}
-#mapwrap.grey #map img{filter:grayscale(1) contrast(.9) brightness(1.08)}
+#map img{position:absolute;user-select:none;-webkit-user-drag:none}
+#mapwrap.grey #map img.lk{filter:grayscale(1) contrast(.9) brightness(1.08)}
 .attr{position:absolute;right:12px;bottom:8px;font:10px var(--f-mono);background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
-.mapbtn{right:362px;bottom:206px;transform:translateY(-12px);display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
+.mapbtn{right:362px;bottom:16px;display:flex;flex-direction:column;gap:4px;padding:5px;z-index:4}
 .mapbtn button{width:40px;padding:0;font:500 18px var(--f-mono)}
-#dbLeft{top:94px;left:16px;width:420px;bottom:206px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
-#dbRight{top:94px;right:16px;width:330px;bottom:206px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:4}
+#dbLeft{top:94px;left:16px;width:420px;bottom:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
+#dbRight{top:94px;right:16px;width:330px;bottom:16px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:4}
+body.v-flug .mapbtn{right:16px;bottom:206px;transform:translateY(-12px)}
+#layers{top:94px;left:50%;transform:translateX(-50%);padding:5px;z-index:4}
+#layers button{min-height:34px;padding:5px 12px;font-size:13px}
 #dbBottom{left:16px;right:16px;bottom:16px;height:174px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .tl{display:flex;align-items:center;gap:12px}
 .tl input[type=range]{flex:1;accent-color:#1673BD;height:28px}
 #dbPlay{width:44px;padding:0;font-size:16px}
 #dbNow{font:500 13px var(--f-mono);color:var(--muted);white-space:nowrap}
-#dbSvg{width:100%;height:80px;background:var(--soft);border-radius:8px;cursor:pointer}
+#dbSvg{width:100%;height:62px;background:var(--soft);border-radius:8px;cursor:pointer}
 #dbSvg text{font:10px var(--f-mono);fill:var(--muted)}
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:5px 10px;font-size:13px}
 .legend{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
-@media (max-width:1240px){#dbLeft{width:340px}#dbRight{width:280px}.mapbtn{right:312px}}
+@media (max-width:1240px){#dbLeft{width:340px}#dbRight{width:280px}body.v-post .mapbtn{right:312px}}
+#dbNow b{color:var(--ink)}
 @media (max-width:1000px){
  #top{position:sticky;top:0;left:0;right:0;margin:0;border-radius:0;flex-wrap:wrap;height:auto;padding:10px 12px}
  #tabs{order:5;flex-basis:100%;justify-content:flex-start}
@@ -81,7 +85,8 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
  .bgrid{grid-template-columns:1fr}
  #post{position:static;display:flex;flex-direction:column}
  #mapwrap{position:relative;height:56vh}
- .mapbtn{bottom:12px;right:12px;transform:none}
+ .mapbtn,body.v-flug .mapbtn{bottom:12px;right:12px;transform:none}
+ #layers{top:12px}
  #dbLeft,#dbRight,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
  .tl{flex-wrap:wrap}
 }
@@ -126,7 +131,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
 <header class="glass" id="top">
   <strong>Ausbildung</strong>
   <span class="lbl">PPL · Testkapitel</span>
-  <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tPost">Post-Briefing</button></div>
+  <div id="tabs"><button id="tPre" class="on">Pre-Briefing</button><button id="tFlug">Flug</button><button id="tPost">De-Briefing</button></div>
   <input id="pilot" placeholder="Name Schüler" aria-label="Name des Schülers" autocomplete="off">
 </header>
 
@@ -184,7 +189,7 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
       <span class="note" id="flHint">Freigabe erst nach bestandenem Test.</span>
     </div>
     <p class="note">Beispiel nach SwissPSA, Praktische Ausbildung PPL, Flug 7.1 (© SwissPSA 2021), in eigenen Worten. GuV = SPHAIR Grundlagen und Verfahren. Testfragen vor dem Einsatz durch einen Fluglehrer prüfen. Die App ist Vorbereitung, keine Ausbildungszeit. Testversion, nichts wird gespeichert.</p>
-    <div class="brow"><span class="note">Fragen klären, dann zum Flug.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig</button></div>
+    <div class="brow"><span class="note">Fragen klären, dann fliegen.</span><button class="primary go" id="bPreDone" disabled>Pre-Briefing fertig, zum Flug</button></div>
   </div>
 </main>
 
@@ -193,10 +198,11 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <div id="map"></div>
     <canvas id="overlay"></canvas>
     <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button></div>
-    <div class="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
+    <div class="glass seg" id="layers"><button id="lLk" class="on">Landeskarte</button><button id="lIcao">ICAO-Karte</button></div>
+    <div class="attr" id="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
   </div>
   <aside class="glass" id="dbLeft">
-    <span class="lbl">Post-Briefing · Flug 7.1</span>
+    <span class="lbl">De-Briefing · Flug 7.1</span>
     <h2 style="font-size:30px">Navigationsflug nach Bern</h2>
     <span class="step">1 · Zuerst der Schüler</span>
     <label class="note" for="dbSelf">Wie ist es gelaufen? Was ist dir aufgefallen?</label>
@@ -246,9 +252,10 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
     <p class="note">Hier erst ein Flug. Ab dem zweiten Flug zählt die App mit.</p>
   </aside>
   <section class="glass" id="dbBottom">
-    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><button id="dbPlay" title="Abspielen">▶</button><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><span id="dbNow">lade Flug …</span></div>
+    <div class="tl"><div class="seg"><button id="fHin" class="on">Hinflug LSZF–LSZB</button><button id="fRueck">Rückflug LSZB–LSZF</button></div><div class="seg"><button id="dbBack" title="Ein Punkt zurück">◀</button><button id="dbPlay" title="Abspielen">▶</button><button id="dbFwd" title="Ein Punkt vor">▶|</button></div><div class="seg"><button id="sp10">10×</button><button id="sp60" class="on">60×</button><button id="dbFollow" title="Karte folgt dem Flugzeug">Folgen</button></div><input id="dbT" type="range" min="0" max="1" step="1" value="0" aria-label="Zeitpunkt im Flug"><button id="bFlugDone" class="primary">Zum De-Briefing</button></div>
+    <span id="dbNow">lade Flug …</span>
     <svg id="dbSvg" viewBox="0 0 900 80" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" style="color:var(--bad)">● Hauptproblem</span><span class="lbl">Aufzeichnung mit Downwind, Wiedergabe 60-fach. Antippen im Profil springt dorthin.</span></div>
+    <div class="legend"><span class="lbl" style="color:var(--ink)">— Höhe</span><span class="lbl" style="color:var(--accent-text)">— Grundgeschwindigkeit</span><span class="lbl" style="color:var(--muted)">┄ geplante Strecke</span><span class="lbl" id="dbInfo">Aufzeichnung mit Downwind.</span><span class="lbl">Antippen im Profil springt dorthin.</span></div>
   </section>
 </section>
 
@@ -287,19 +294,28 @@ $("bRelease").onclick = () => {
   const n = $("flName").value.trim(); if (!n){ $("flName").focus(); return; }
   $("flStamp").textContent = `Freigegeben von ${n}, ${stamp()}`; $("bPreDone").disabled = false;
 };
-$("bPreDone").onclick = () => { location.hash = "post"; };
+$("bPreDone").onclick = () => { location.hash = "flug"; };
 $("bAck").onclick = () => { $("ackStamp").textContent = `Gelesen ${stamp()}${$("pilot").value.trim() ? ", " + $("pilot").value.trim() : ""}`; };
 quiz();
 
 /* views */
+/* three chapters: pre-briefing, flight (recording), de-briefing */
+let view = "pre";
+const viewOf = () => ["#flug", "#post"].includes(location.hash) ? location.hash.slice(1) : "pre";
 function show(v){
-  $("pre").hidden = v !== "pre"; $("post").hidden = v !== "post";
-  $("tPre").classList.toggle("on", v === "pre"); $("tPost").classList.toggle("on", v === "post");
-  if (v === "post"){ fit(); drawTiles(); } else scrollTo(0, 0);
+  view = v; document.body.className = "v-" + v;
+  $("pre").hidden = v !== "pre"; $("post").hidden = v === "pre";
+  $("dbLeft").hidden = $("dbRight").hidden = v !== "post"; $("dbBottom").hidden = v !== "flug";
+  $("tPre").classList.toggle("on", v === "pre"); $("tFlug").classList.toggle("on", v === "flug"); $("tPost").classList.toggle("on", v === "post");
+  if (v === "pre"){ stop(); scrollTo(0, 0); return; }
+  if (v === "post") stop();
+  fit(); drawTiles();
 }
 $("tPre").onclick = () => { location.hash = "pre"; };
+$("tFlug").onclick = () => { location.hash = "flug"; };
 $("tPost").onclick = () => { location.hash = "post"; };
-addEventListener("hashchange", () => show(location.hash === "#post" ? "post" : "pre"));
+$("bFlugDone").onclick = () => { location.hash = "post"; };
+addEventListener("hashchange", () => show(viewOf()));
 
 /* planned route, town centres only (no VFR reporting points) */
 const OUT = [["Birrfeld LSZF",47.4433,8.2338],["Wohlen",47.3517,8.2783],["Sursee",47.1714,8.1083],["Huttwil",47.1150,7.8478],["Sumiswald",47.0278,7.7453],["Bern LSZB",46.9141,7.4971]];
@@ -307,7 +323,12 @@ const BACK = [["Bern LSZB",46.9141,7.4971],["Wangen a. Aare",47.2337,7.6526],["B
 const PROBLEM = {lat:46.93, lon:7.56, t:"Hauptproblem: Navigation in der CTR Bern"};
 
 /* map: swisstopo tiles, web mercator */
-const TILE = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg";
+/* base maps: national map, or ICAO chart 1:500 000 (tiles up to zoom 12, scaled up beyond) */
+const LAYERS = {
+  lk: {url:"https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg", max:17, attr:"Karte © swisstopo"},
+  icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"Luftfahrtkarte ICAO 1:500 000 © BAZL, swisstopo · nicht für die Navigation"}
+};
+let layer = "lk";
 let Z = 10, center = {lat:47.22, lon:7.86};
 const wrap = $("mapwrap"), mapEl = $("map"), ov = $("overlay"), tiles = new Map();
 function px(lat, lon, z){ const n = 256 * 2 ** z, s = Math.sin(lat*Math.PI/180);
@@ -316,13 +337,14 @@ function ll(x, y, z){ const n = 256 * 2 ** z, lon = x/n*360-180, k = Math.PI - 2
   return {lat:180/Math.PI*Math.atan(0.5*(Math.exp(k)-Math.exp(-k))), lon}; }
 function drawTiles(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
+  const Lr = LAYERS[layer], tz = Math.min(Z, Lr.max), sz = 256 * 2 ** (Z - tz);
   const c = px(center.lat, center.lon, Z), x0 = c.x - W/2, y0 = c.y - H/2, want = new Set();
-  for (let tx = Math.floor(x0/256); tx <= Math.floor((x0+W)/256); tx++)
-    for (let ty = Math.floor(y0/256); ty <= Math.floor((y0+H)/256); ty++){
-      const k = `${Z}/${tx}/${ty}`; want.add(k);
+  for (let tx = Math.floor(x0/sz); tx <= Math.floor((x0+W)/sz); tx++)
+    for (let ty = Math.floor(y0/sz); ty <= Math.floor((y0+H)/sz); ty++){
+      const k = `${layer}/${Z}/${tx}/${ty}`; want.add(k);
       let im = tiles.get(k);
-      if (!im){ im = new Image(); im.alt = ""; im.src = TILE.replace("{z}",Z).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
-      im.style.left = (tx*256 - x0) + "px"; im.style.top = (ty*256 - y0) + "px";
+      if (!im){ im = new Image(); im.alt = ""; im.className = layer; im.src = Lr.url.replace("{z}",tz).replace("{x}",tx).replace("{y}",ty); mapEl.appendChild(im); tiles.set(k, im); }
+      im.style.left = (tx*sz - x0) + "px"; im.style.top = (ty*sz - y0) + "px"; im.style.width = im.style.height = sz + "px";
     }
   for (const [k, im] of tiles) if (!want.has(k)){ im.remove(); tiles.delete(k); }
   drawOverlay();
@@ -339,7 +361,8 @@ function drawOverlay(){
   lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)");
   if (TR) for (const k of ["hin", "rueck"]){
     const sel = k === cur, pts = TR[k].pts;
-    g.strokeStyle = sel ? "#1673BD" : "rgba(79,176,243,.75)"; g.lineWidth = sel ? 3.5 : 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
+    const hi = sel || view === "post";
+    g.strokeStyle = hi ? "#1673BD" : "rgba(79,176,243,.75)"; g.lineWidth = hi ? 3 : 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
@@ -348,12 +371,14 @@ function drawOverlay(){
     g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
     g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4);
   }
+  if (view === "post"){
   const [px_, py_] = P(PROBLEM.lat, PROBLEM.lon);
   g.fillStyle = "rgba(184,54,42,.18)"; g.beginPath(); g.arc(px_, py_, 22, 0, 7); g.fill();
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
   g.font = "600 12.5px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.95)";
   g.strokeText(PROBLEM.t, px_ - 60, py_ + 38); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ - 60, py_ + 38);
-  if (TR){ const pts = TR[cur].pts, i = Math.min(idx, pts.length - 1), a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)];
+  }
+  if (TR && view === "flug"){ const pts = TR[cur].pts, i = Math.min(idx, pts.length - 1), a = pts[Math.max(0, i - 3)], b = pts[Math.min(pts.length - 1, i + 3)];
     const [x, y] = P(pts[i][1], pts[i][2]), [xa, ya] = P(a[1], a[2]), [xb, yb] = P(b[1], b[2]);
     drawPlane(g, x, y, (xb === xa && yb === ya) ? 0 : Math.atan2(xb - xa, -(yb - ya)) * 180 / Math.PI); }
 }
@@ -365,8 +390,16 @@ function drawPlane(g, x, y, hdg){
   g.stroke(); g.fill(); g.restore();
 }
 /* recorded example flights (Downwind GPX, 6.10.2026), time, position, altitude ft, ground speed kt */
-let TR = null, cur = "hin", idx = 0, playing = null;
-const hm = (iso, s) => new Date(Date.parse(iso) + s*1000).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Zurich"});
+let TR = null, cur = "hin", idx = 0, playing = null, speed = 60, follow = false;
+const hm = (iso, s) => new Date(Date.parse(iso) + s*1000).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Europe/Zurich"});
+/* vertical speed and track over ground from the neighbouring points (plus or minus 2 points, about 4 s) */
+function derived(pts, i){
+  const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)], dt = b[0] - a[0];
+  const vs = dt ? Math.round((b[3] - a[3]) / dt * 60 / 10) * 10 : 0;
+  const f1 = a[1]*Math.PI/180, f2 = b[1]*Math.PI/180, dl = (b[2]-a[2])*Math.PI/180;
+  const trk = (Math.atan2(Math.sin(dl)*Math.cos(f2), Math.cos(f1)*Math.sin(f2) - Math.sin(f1)*Math.cos(f2)*Math.cos(dl)) * 180/Math.PI + 360) % 360;
+  return {vs, trk: Math.round(trk)};
+}
 function profile(){
   const pts = TR[cur].pts, T = pts[pts.length-1][0], A = Math.max(...pts.map(p => p[3])), lo = Math.min(...pts.map(p => p[3]));
   const xs = t => (t / T * 900).toFixed(1), ya = a => (76 - (a - lo) / (A - lo) * 68).toFixed(1), yg = v => (76 - v / 120 * 68).toFixed(1);
@@ -377,30 +410,40 @@ function profile(){
 function setIdx(i){
   if (!TR) return; const pts = TR[cur].pts; idx = Math.max(0, Math.min(pts.length - 1, i)); $("dbT").value = idx;
   const p = pts[idx];
-  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} <b>${p[3]}</b> ft <b>${p[4]}</b> kt`;
-  profile(); drawOverlay();
+  const d = derived(pts, idx);
+  $("dbNow").innerHTML = `${hm(TR[cur].start, p[0])} · Punkt ${idx + 1} von ${pts.length} · <b>${p[3]}</b> ft · <b>${p[4]}</b> kt · <b>${d.vs > 0 ? "+" : ""}${d.vs}</b> ft/min · Kurs über Grund <b>${String(d.trk).padStart(3, "0")}°</b>`;
+  profile();
+  if (follow && view === "flug"){ center = {lat:p[1], lon:p[2]}; drawTiles(); } else drawOverlay();
 }
 function pick(k){ cur = k; $("fHin").classList.toggle("on", k === "hin"); $("fRueck").classList.toggle("on", k === "rueck");
-  stop(); $("dbT").max = TR[cur].pts.length - 1; setIdx(0); }
+  stop(); $("dbT").max = TR[cur].pts.length - 1;
+  const pts = TR[cur].pts, gaps = pts.slice(1).map((p, i) => p[0] - pts[i][0]).sort((a, b) => a - b), med = gaps[gaps.length >> 1];
+  $("dbInfo").textContent = `Aufzeichnung mit Downwind: alle ${pts.length} Punkte, etwa alle ${med} s, Position auf rund 1 m, Höhe auf 1 ft, nichts ausgedünnt.`;
+  setIdx(0); }
 function stop(){ if (playing){ clearInterval(playing); playing = null; } $("dbPlay").textContent = "▶"; }
 $("fHin").onclick = () => TR && pick("hin");
 $("fRueck").onclick = () => TR && pick("rueck");
 $("dbT").oninput = e => { stop(); setIdx(+e.target.value); };
 $("dbSvg").onclick = e => { if (!TR) return; const r = e.currentTarget.getBoundingClientRect(), pts = TR[cur].pts, t = (e.clientX - r.left) / r.width * pts[pts.length-1][0];
   stop(); setIdx(pts.findIndex(p => p[0] >= t)); };
+$("dbBack").onclick = () => { stop(); setIdx(idx - 1); };
+$("dbFwd").onclick = () => { stop(); setIdx(idx + 1); };
+$("sp10").onclick = () => { speed = 10; $("sp10").classList.add("on"); $("sp60").classList.remove("on"); };
+$("sp60").onclick = () => { speed = 60; $("sp60").classList.add("on"); $("sp10").classList.remove("on"); };
+$("dbFollow").onclick = () => { follow = !follow; $("dbFollow").classList.toggle("on", follow); if (follow && TR){ if (Z < 13) Z = 13; setIdx(idx); } };
 $("dbPlay").onclick = () => {
   if (!TR) return; if (playing) return stop();
   const pts = TR[cur].pts; if (idx >= pts.length - 1) idx = 0;
   $("dbPlay").textContent = "❚❚"; let t = pts[idx][0];
-  playing = setInterval(() => { t += 6; let i = idx; while (i < pts.length - 1 && pts[i+1][0] <= t) i++; setIdx(i); if (i >= pts.length - 1) stop(); }, 100);
+  playing = setInterval(() => { t += speed / 10; let i = idx; while (i < pts.length - 1 && pts[i+1][0] <= t) i++; setIdx(i); if (i >= pts.length - 1) stop(); }, 100);
 };
-fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (!$("post").hidden){ fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
+fetch("tracks.json").then(r => r.json()).then(d => { TR = d; pick("hin"); if (view !== "pre"){ fit(); drawTiles(); } }).catch(() => { $("dbNow").textContent = "Flug konnte nicht geladen werden"; });
 /* fit the whole route into the map area not covered by the panels */
 function fit(){
   const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
-  const pts = [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])], small = innerWidth <= 1000;
-  const L = small ? 20 : $("dbLeft").getBoundingClientRect().right + 20, R = small ? W - 70 : $("dbRight").getBoundingClientRect().left - 20;
-  const T = small ? 20 : 110, B = small ? H - 20 : $("dbBottom").getBoundingClientRect().top - 30;
+  const pts = [...OUT, ...BACK, ...(TR ? [...TR.hin.pts, ...TR.rueck.pts] : [])], small = innerWidth <= 1000, db = view === "post";
+  const L = small ? 20 : db ? $("dbLeft").getBoundingClientRect().right + 20 : 30, R = small ? W - 70 : db ? $("dbRight").getBoundingClientRect().left - 20 : W - 80;
+  const T = small ? 60 : 150, B = small ? H - 20 : db ? H - 30 : $("dbBottom").getBoundingClientRect().top - 30;
   for (Z = 13; Z > 7; Z--){
     const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
     const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
@@ -413,13 +456,20 @@ function fit(){
 $("zin").onclick = () => { Z = Math.min(17, Z+1); drawTiles(); };
 $("zout").onclick = () => { Z = Math.max(8, Z-1); drawTiles(); };
 $("grey").onclick = e => { e.currentTarget.classList.toggle("on", wrap.classList.toggle("grey")); };
+function setLayer(k){
+  layer = k; $("lLk").classList.toggle("on", k === "lk"); $("lIcao").classList.toggle("on", k === "icao");
+  $("grey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr + " · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026";
+  for (const im of tiles.values()) im.remove(); tiles.clear(); drawTiles();
+}
+$("lLk").onclick = () => setLayer("lk");
+$("lIcao").onclick = () => setLayer("icao");
 let drag = null;
-wrap.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; wrap.setPointerCapture(e.pointerId); });
+wrap.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; if (follow){ follow = false; $("dbFollow").classList.remove("on"); } drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; wrap.setPointerCapture(e.pointerId); });
 wrap.addEventListener("pointermove", e => { if (!drag) return; center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); drawTiles(); });
 wrap.addEventListener("pointerup", () => drag = null);
 wrap.addEventListener("wheel", e => { e.preventDefault(); Z = Math.max(8, Math.min(17, Z + (e.deltaY < 0 ? 1 : -1))); drawTiles(); }, {passive:false});
 addEventListener("resize", drawTiles);
-show(location.hash === "#post" ? "post" : "pre");
+show(viewOf());
 </script>
 </body>
 </html>
