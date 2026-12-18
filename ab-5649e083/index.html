@@ -186,10 +186,10 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 </main>
 
 <section id="post" hidden>
-  <div id="mapwrap">
+  <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" title="Karte grau oder farbig">G</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button></div>
     <div class="attr">Karte © swisstopo · Strecke vereinfacht über Ortsmitten</div>
   </div>
   <aside class="glass" id="dbLeft">
@@ -292,7 +292,7 @@ quiz();
 function show(v){
   $("pre").hidden = v !== "pre"; $("post").hidden = v !== "post";
   $("tPre").classList.toggle("on", v === "pre"); $("tPost").classList.toggle("on", v === "post");
-  if (v === "post") drawTiles(); else scrollTo(0, 0);
+  if (v === "post"){ fit(); drawTiles(); } else scrollTo(0, 0);
 }
 $("tPre").onclick = () => { location.hash = "pre"; };
 $("tPost").onclick = () => { location.hash = "post"; };
@@ -343,6 +343,21 @@ function drawOverlay(){
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
   g.font = "600 12.5px 'IBM Plex Sans',sans-serif"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.95)";
   g.strokeText(PROBLEM.t, px_ - 60, py_ + 38); g.fillStyle = "#B8362A"; g.fillText(PROBLEM.t, px_ - 60, py_ + 38);
+}
+/* fit the whole route into the map area not covered by the panels */
+function fit(){
+  const W = wrap.clientWidth, H = wrap.clientHeight; if (!W) return;
+  const pts = [...OUT, ...BACK], small = innerWidth <= 1000;
+  const L = small ? 20 : $("dbLeft").getBoundingClientRect().right + 20, R = small ? W - 70 : $("dbRight").getBoundingClientRect().left - 20;
+  const T = small ? 20 : 110, B = small ? H - 20 : $("dbBottom").getBoundingClientRect().top - 30;
+  for (Z = 13; Z > 7; Z--){
+    const xs = pts.map(p => px(p[1], p[2], Z).x), ys = pts.map(p => px(p[1], p[2], Z).y);
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    if (w + 90 <= R - L && h <= B - T){
+      const cx = (Math.max(...xs) + Math.min(...xs))/2 - ((L + R)/2 - W/2), cy = (Math.max(...ys) + Math.min(...ys))/2 - ((T + B)/2 - H/2);
+      center = ll(cx, cy, Z); break;
+    }
+  }
 }
 $("zin").onclick = () => { Z = Math.min(17, Z+1); drawTiles(); };
 $("zout").onclick = () => { Z = Math.max(8, Z-1); drawTiles(); };
