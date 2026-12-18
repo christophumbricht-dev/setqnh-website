@@ -364,8 +364,8 @@ function drawOverlay(){
     const hi = sel || view === "post", icao = layer === "icao";
     g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = (hi ? 3 : 2.5) + 4; g.stroke();
-    g.strokeStyle = hi ? (icao ? "#12243D" : "#1673BD") : (icao ? "rgba(18,36,61,.55)" : "rgba(79,176,243,.75)"); g.lineWidth = hi ? 3 : 2.5; g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = (hi ? 4 : 3) + 4; g.stroke();
+    g.strokeStyle = hi ? (icao ? "#12243D" : "#1673BD") : (icao ? "rgba(18,36,61,.55)" : "rgba(79,176,243,.75)"); g.lineWidth = hi ? 4 : 3; g.stroke();
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
   for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
@@ -432,7 +432,7 @@ $("dbBack").onclick = () => { stop(); setIdx(idx - 1); };
 $("dbFwd").onclick = () => { stop(); setIdx(idx + 1); };
 $("sp10").onclick = () => { speed = 10; $("sp10").classList.add("on"); $("sp60").classList.remove("on"); };
 $("sp60").onclick = () => { speed = 60; $("sp60").classList.add("on"); $("sp10").classList.remove("on"); };
-$("dbFollow").onclick = () => { follow = !follow; $("dbFollow").classList.toggle("on", follow); if (follow && TR){ if (Z < 13) Z = 13; setIdx(idx); } };
+$("dbFollow").onclick = () => { follow = !follow; $("dbFollow").classList.toggle("on", follow); if (follow && TR){ const fz = layer === "icao" ? 11 : 13; if (Z < fz) Z = fz; setIdx(idx); } };
 $("dbPlay").onclick = () => {
   if (!TR) return; if (playing) return stop();
   const pts = TR[cur].pts; if (idx >= pts.length - 1) idx = 0;
