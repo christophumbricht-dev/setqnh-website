@@ -993,7 +993,16 @@ function loadAirspace(v){
         v.as.push({name:pr_.name, hit, inside, ccw:ar > 0, onB, area:Math.abs(ar), ctr:pr_.type === "CTR", lo, hi:Math.min(hi0, cap), hi0, cut:hi0 > cap, label:`${pr_.name} · ${fmt(pr_.loli_value, pr_.loli_type)} bis ${fmt(pr_.upli_value, pr_.upli_type)}`, ring});
       }
     }
-    v.as.sort((a, b) => b.lo - a.lo); req3(); });
+    v.as.sort((a, b) => b.lo - a.lo);
+    /* where the track enters or leaves an airspace (by name, so sectors of one TMA count as one) */
+    const names = [...new Set(v.as.map(a => a.name))], isIn = (n, q) => v.as.some(a => a.name === n && q.alt >= a.lo && q.alt <= a.hi0 && a.inside(q.x, q.y));
+    v.cross = [];
+    for (let i = 1; i < v.P3.length; i++){ const a = v.P3[i-1], b = v.P3[i]; if (b.i !== a.i + 1 || b.k !== a.k) continue;
+      for (const n of names){ const ia = isIn(n, a); if (ia === isIn(n, b)) continue;
+        let lo = 0, hi = 1; const at = u => ({x:a.x + (b.x - a.x)*u, y:a.y + (b.y - a.y)*u, alt:a.alt + (b.alt - a.alt)*u});
+        for (let k = 0; k < 12; k++){ const m = (lo + hi) / 2; if (isIn(n, at(m)) === ia) lo = m; else hi = m; }
+        v.cross.push({...at((lo + hi) / 2), enter:!ia, ctr:v.as.find(x => x.name === n).ctr, name:n, idx:i}); } }
+    req3(); });
 }
 function clipRect(pts, x0, y0, x1, y1){
   const edge = (pts, inside, cut) => { const out = []; for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
@@ -1067,6 +1076,11 @@ function draw3d(){
       const col = a.ctr ? "184,54,42" : "22,115,189"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(a.label, cx, cy); g.fillStyle = `rgb(${col})`; g.fillText(a.label, cx, cy); }
     g.textAlign = "start"; }
   dot(V.P3[0], "#2E7D4F"); dot(V.P3[V.P3.length - 1], "#B8362A");
+  if (showAs && V.cross){ g.font = "600 11px 'IBM Plex Sans',sans-serif";
+    for (const c of V.cross){ const [x, y] = pr(c.x, c.y, zf(c.alt)), rgb = c.ctr ? "184,54,42" : "22,115,189";
+      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 3; g.strokeStyle = `rgb(${rgb})`; g.stroke();
+      g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fillStyle = `rgb(${rgb})`; g.fill();
+      const t = c.enter ? "ein" : "aus"; g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.92)"; g.strokeText(t, x + 10, y - 8); g.fillStyle = `rgb(${rgb})`; g.fillText(t, x + 10, y - 8); } }
   const cp = V.P3[V.pos]; if (cp){ const [x0, y0] = pr(cp.x, cp.y, 0), [x, y] = pr(cp.x, cp.y, zf(cp.alt));
     g.strokeStyle = "#A86B12"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
     g.fillStyle = "#A86B12"; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.stroke(); }
