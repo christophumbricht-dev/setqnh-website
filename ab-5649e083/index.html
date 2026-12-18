@@ -361,9 +361,11 @@ function drawOverlay(){
   lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)");
   if (TR) for (const k of ["hin", "rueck"]){
     const sel = k === cur, pts = TR[k].pts;
-    const hi = sel || view === "post";
-    g.strokeStyle = hi ? "#1673BD" : "rgba(79,176,243,.75)"; g.lineWidth = hi ? 3 : 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
-    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    const hi = sel || view === "post", icao = layer === "icao";
+    g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
+    pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = (hi ? 3 : 2.5) + 4; g.stroke();
+    g.strokeStyle = hi ? (icao ? "#12243D" : "#1673BD") : (icao ? "rgba(18,36,61,.55)" : "rgba(79,176,243,.75)"); g.lineWidth = hi ? 3 : 2.5; g.stroke();
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
   for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
@@ -468,7 +470,7 @@ wrap.addEventListener("pointerdown", e => { if (e.target.closest("button")) retu
 wrap.addEventListener("pointermove", e => { if (!drag) return; center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); drawTiles(); });
 wrap.addEventListener("pointerup", () => drag = null);
 wrap.addEventListener("wheel", e => { e.preventDefault(); Z = Math.max(8, Math.min(17, Z + (e.deltaY < 0 ? 1 : -1))); drawTiles(); }, {passive:false});
-addEventListener("resize", drawTiles);
+let rsz; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (view !== "pre" && !follow) fit(); drawTiles(); }, 150); });
 show(viewOf());
 </script>
 </body>
