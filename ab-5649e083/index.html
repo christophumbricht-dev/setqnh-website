@@ -398,9 +398,8 @@ function drawOverlay(){
     g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     const col = S.col === "auto" ? (icao ? "#12243D" : "#1673BD") : S.col, w = hi ? S.w : Math.max(2, Math.round(S.w * 0.6));
-    g.globalAlpha = hi ? 1 : 0.5;
     g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = w + 4; g.stroke();
-    g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1;
+    g.globalAlpha = hi ? 1 : 0.55; g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1;
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
   if (S.plan || S.labels) for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
