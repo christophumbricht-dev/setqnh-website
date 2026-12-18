@@ -62,6 +62,19 @@ textarea{font:14px/1.45 var(--f-body);color:var(--ink);border:1px solid var(--li
 #dbLeft{top:94px;left:16px;width:420px;bottom:16px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:4}
 #dbRight{top:94px;right:16px;width:330px;bottom:16px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto;z-index:4}
 body.v-flug .mapbtn{right:16px;bottom:206px;transform:translateY(-12px)}
+#setBox{right:72px;bottom:16px;width:290px;padding:14px;z-index:5;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 120px);overflow:auto}
+body.v-post #setBox{right:418px}
+body.v-flug #setBox{bottom:206px}
+#setBox .row{display:flex;flex-direction:column;gap:5px}
+#setBox .row > span{font:500 12px var(--f-mono);color:var(--muted)}
+#setBox input[type=range]{width:100%;accent-color:#1673BD}
+#setBox label.ck{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+#setBox label.ck input{width:18px;height:18px;accent-color:#1673BD}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.sw button.auto{width:auto;border-radius:10px;padding:0 10px;border:1px solid var(--line);box-shadow:none}
+.sw button.auto.on{box-shadow:none}
 #layers{top:94px;left:50%;transform:translateX(-50%);padding:5px;z-index:4}
 #layers button{min-height:34px;padding:5px 12px;font-size:13px}
 #dbBottom{left:16px;right:16px;bottom:16px;height:174px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;z-index:4}
@@ -87,6 +100,7 @@ body.v-flug .mapbtn{right:16px;bottom:206px;transform:translateY(-12px)}
  #mapwrap{position:relative;height:56vh}
  .mapbtn,body.v-flug .mapbtn{bottom:12px;right:12px;transform:none}
  #layers{top:12px}
+ #setBox,body.v-post #setBox,body.v-flug #setBox{right:64px;bottom:12px;top:auto}
  #dbLeft,#dbRight,#dbBottom{position:static;width:auto;height:auto;margin:12px;overflow:visible}
  .tl{flex-wrap:wrap}
 }
@@ -197,7 +211,23 @@ a.guv{color:var(--accent-text);text-decoration:none;border-bottom:1px solid var(
   <div id="mapwrap" class="grey">
     <div id="map"></div>
     <canvas id="overlay"></canvas>
-    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button></div>
+    <div class="glass mapbtn"><button id="zin" title="Näher">+</button><button id="zout" title="Weiter weg">−</button><button id="grey" class="on" title="Karte grau oder farbig">G</button><button id="bSet" title="Einstellungen" aria-expanded="false">⚙</button></div>
+    <div class="glass" id="setBox" hidden>
+      <div class="brow"><h3>Einstellungen</h3><button id="setClose" title="Schliessen" style="min-height:32px;padding:2px 10px">✕</button></div>
+      <div class="row"><span>Karte</span><div class="seg"><button data-layer="lk">Landeskarte</button><button data-layer="icao">ICAO-Karte</button></div>
+        <label class="ck"><input type="checkbox" id="sGrey"> Landeskarte grau</label></div>
+      <div class="row"><span>Dicke der Flugspur: <b id="sWv"></b> px</span><input type="range" id="sW" min="2" max="14" step="1"></div>
+      <div class="row"><span>Farbe der Flugspur</span><div class="sw" id="sCol"></div></div>
+      <div class="row"><span>Auf der Karte zeigen</span>
+        <label class="ck"><input type="checkbox" id="sOther"> Anderen Flug blass zeigen</label>
+        <label class="ck"><input type="checkbox" id="sPlan"> Geplante Strecke (gestrichelt)</label>
+        <label class="ck"><input type="checkbox" id="sLabels"> Ortsnamen der Strecke</label>
+        <label class="ck"><input type="checkbox" id="sProb"> Marker Hauptproblem (De-Briefing)</label></div>
+      <div class="row"><span>Flugzeug</span><div class="seg"><button data-plane="0.8">klein</button><button data-plane="1">mittel</button><button data-plane="1.4">gross</button></div></div>
+      <div class="row"><span>Wiedergabe</span><div class="seg"><button data-sp="1">1×</button><button data-sp="10">10×</button><button data-sp="60">60×</button><button data-sp="120">120×</button></div></div>
+      <button id="sReset" style="align-self:flex-start">Zurücksetzen</button>
+      <p class="note">Bleibt in diesem Browser gespeichert.</p>
+    </div>
     <div class="glass seg" id="layers"><button id="lLk" class="on">Landeskarte</button><button id="lIcao">ICAO-Karte</button></div>
     <div class="attr" id="attr">Karte © swisstopo · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026</div>
   </div>
@@ -329,6 +359,12 @@ const LAYERS = {
   icao: {url:"https://wmts.geo.admin.ch/1.0.0/ch.bazl.luftfahrtkarten-icao/default/current/3857/{z}/{x}/{y}.png", max:12, attr:"Luftfahrtkarte ICAO 1:500 000 © BAZL, swisstopo · nicht für die Navigation"}
 };
 let layer = "lk";
+/* settings, kept in this browser */
+const DEF = {w:7, col:"auto", other:true, plan:true, labels:true, prob:true, plane:1, sp:60, layer:"lk", grey:true};
+const COLS = ["auto", "#1673BD", "#12243D", "#B8362A", "#C2185B", "#2E7D4F", "#E67E00"];
+let S = {...DEF};
+try { S = {...DEF, ...JSON.parse(localStorage.getItem("ab-settings") || "{}")}; } catch (e) {}
+function setS(o){ Object.assign(S, o); try { localStorage.setItem("ab-settings", JSON.stringify(S)); } catch (e) {} applyS(); }
 let Z = 10, center = {lat:47.22, lon:7.86};
 const wrap = $("mapwrap"), mapEl = $("map"), ov = $("overlay"), tiles = new Map();
 function px(lat, lon, z){ const n = 256 * 2 ** z, s = Math.sin(lat*Math.PI/180);
@@ -358,22 +394,25 @@ function drawOverlay(){
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
   const lineP = (pts, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([7, 6]); g.lineCap = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
-  lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)");
-  if (TR) for (const k of ["hin", "rueck"]){
+  if (S.plan){ lineP(OUT, "rgba(94,115,144,.8)"); lineP(BACK, "rgba(94,115,144,.8)"); }
+  if (TR) for (const k of (cur === "hin" ? ["rueck", "hin"] : ["hin", "rueck"])){
+    if (k !== cur && view === "flug" && !S.other) continue;
     const sel = k === cur, pts = TR[k].pts;
     const hi = sel || view === "post", icao = layer === "icao";
     g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
     pts.forEach(([, la, lo], i) => { const [x, y] = P(la, lo); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = (hi ? 4 : 3) + 4; g.stroke();
-    g.strokeStyle = hi ? (icao ? "#12243D" : "#1673BD") : (icao ? "rgba(18,36,61,.55)" : "rgba(79,176,243,.75)"); g.lineWidth = hi ? 4 : 3; g.stroke();
+    const col = S.col === "auto" ? (icao ? "#12243D" : "#1673BD") : S.col, w = hi ? S.w : Math.max(2, Math.round(S.w * 0.6));
+    g.globalAlpha = hi ? 1 : 0.5;
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = w + 4; g.stroke();
+    g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.globalAlpha = 1;
   }
   g.font = "600 12px 'IBM Plex Sans',sans-serif";
-  for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
+  if (S.plan || S.labels) for (const [n, la, lo] of [...OUT, ...BACK.slice(1, -1)]){
     const [x, y] = P(la, lo); g.fillStyle = "#fff"; g.strokeStyle = "#12243D"; g.lineWidth = 2;
     g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke();
-    g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4);
+    if (S.labels){ g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.9)"; g.strokeText(n, x + 9, y + 4); g.fillStyle = "#12243D"; g.fillText(n, x + 9, y + 4); }
   }
-  if (view === "post"){
+  if (view === "post" && S.prob){
   const [px_, py_] = P(PROBLEM.lat, PROBLEM.lon);
   g.fillStyle = "rgba(184,54,42,.18)"; g.beginPath(); g.arc(px_, py_, 22, 0, 7); g.fill();
   g.fillStyle = "#B8362A"; g.beginPath(); g.arc(px_, py_, 7, 0, 7); g.fill();
@@ -385,7 +424,7 @@ function drawOverlay(){
     drawPlane(g, x, y, (xb === xa && yb === ya) ? 0 : Math.atan2(xb - xa, -(yb - ya)) * 180 / Math.PI); }
 }
 function drawPlane(g, x, y, hdg){
-  g.save(); g.translate(x, y); g.rotate(hdg*Math.PI/180);
+  g.save(); g.translate(x, y); g.rotate(hdg*Math.PI/180); g.scale(S.plane, S.plane);
   g.fillStyle = "#12243D"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath();
   g.moveTo(0,-13); g.lineTo(2,-6); g.lineTo(14,-2); g.lineTo(14,1); g.lineTo(2,1); g.lineTo(1.5,8); g.lineTo(5,10);
   g.lineTo(5,12); g.lineTo(-5,12); g.lineTo(-5,10); g.lineTo(-1.5,8); g.lineTo(-2,1); g.lineTo(-14,1); g.lineTo(-14,-2); g.lineTo(-2,-6); g.closePath();
@@ -430,8 +469,8 @@ $("dbSvg").onclick = e => { if (!TR) return; const r = e.currentTarget.getBoundi
   stop(); setIdx(pts.findIndex(p => p[0] >= t)); };
 $("dbBack").onclick = () => { stop(); setIdx(idx - 1); };
 $("dbFwd").onclick = () => { stop(); setIdx(idx + 1); };
-$("sp10").onclick = () => { speed = 10; $("sp10").classList.add("on"); $("sp60").classList.remove("on"); };
-$("sp60").onclick = () => { speed = 60; $("sp60").classList.add("on"); $("sp10").classList.remove("on"); };
+$("sp10").onclick = () => setS({sp:10});
+$("sp60").onclick = () => setS({sp:60});
 $("dbFollow").onclick = () => { follow = !follow; $("dbFollow").classList.toggle("on", follow); if (follow && TR){ const fz = layer === "icao" ? 11 : 13; if (Z < fz) Z = fz; setIdx(idx); } };
 $("dbPlay").onclick = () => {
   if (!TR) return; if (playing) return stop();
@@ -457,19 +496,44 @@ function fit(){
 }
 $("zin").onclick = () => { Z = Math.min(17, Z+1); drawTiles(); };
 $("zout").onclick = () => { Z = Math.max(8, Z-1); drawTiles(); };
-$("grey").onclick = e => { e.currentTarget.classList.toggle("on", wrap.classList.toggle("grey")); };
 function setLayer(k){
   layer = k; $("lLk").classList.toggle("on", k === "lk"); $("lIcao").classList.toggle("on", k === "icao");
-  $("grey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr + " · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026";
+  $("grey").disabled = $("sGrey").disabled = k === "icao"; $("attr").textContent = LAYERS[k].attr + " · gestrichelt: Plan über Ortsmitten · Spur: Beispielflug 6.10.2026";
   for (const im of tiles.values()) im.remove(); tiles.clear(); drawTiles();
 }
-$("lLk").onclick = () => setLayer("lk");
-$("lIcao").onclick = () => setLayer("icao");
+$("lLk").onclick = () => setS({layer:"lk"});
+$("lIcao").onclick = () => setS({layer:"icao"});
+$("grey").onclick = () => setS({grey:!S.grey});
+$("sCol").innerHTML = COLS.map(c => c === "auto" ? `<button class="auto" data-col="auto" title="Blau auf der Landeskarte, dunkel auf der ICAO-Karte">Auto</button>` : `<button data-col="${c}" style="background:${c}" title="${c}"></button>`).join("");
+function applyS(){
+  speed = S.sp;
+  $("sp10").classList.toggle("on", S.sp === 10); $("sp60").classList.toggle("on", S.sp === 60);
+  wrap.classList.toggle("grey", S.grey); $("grey").classList.toggle("on", S.grey); $("sGrey").checked = S.grey;
+  $("sW").value = S.w; $("sWv").textContent = S.w;
+  for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"],["sProb","prob"]]) $(id).checked = S[k];
+  document.querySelectorAll("#setBox [data-col]").forEach(b => b.classList.toggle("on", b.dataset.col === S.col));
+  document.querySelectorAll("#setBox [data-layer]").forEach(b => b.classList.toggle("on", b.dataset.layer === S.layer));
+  document.querySelectorAll("#setBox [data-plane]").forEach(b => b.classList.toggle("on", +b.dataset.plane === S.plane));
+  document.querySelectorAll("#setBox [data-sp]").forEach(b => b.classList.toggle("on", +b.dataset.sp === S.sp));
+  if (S.layer !== layer) setLayer(S.layer); else if (view !== "pre") drawOverlay();
+}
+$("setBox").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.col) setS({col:b.dataset.col}); else if (b.dataset.layer) setS({layer:b.dataset.layer});
+  else if (b.dataset.plane) setS({plane:+b.dataset.plane}); else if (b.dataset.sp) setS({sp:+b.dataset.sp}); });
+$("sW").oninput = e => setS({w:+e.target.value});
+$("sGrey").onchange = e => setS({grey:e.target.checked});
+for (const [id, k] of [["sOther","other"],["sPlan","plan"],["sLabels","labels"],["sProb","prob"]]) $(id).onchange = e => setS({[k]:e.target.checked});
+$("sReset").onclick = () => setS({...DEF});
+const toggleSet = open => { $("setBox").hidden = !open; $("bSet").classList.toggle("on", open); $("bSet").setAttribute("aria-expanded", open); };
+$("bSet").onclick = () => toggleSet($("setBox").hidden);
+$("setClose").onclick = () => toggleSet(false);
+addEventListener("keydown", e => { if (e.key === "Escape") toggleSet(false); });
+applyS();
 let drag = null;
-wrap.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; if (follow){ follow = false; $("dbFollow").classList.remove("on"); } drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; wrap.setPointerCapture(e.pointerId); });
+wrap.addEventListener("pointerdown", e => { if (e.target.closest("button, #setBox")) return; if (follow){ follow = false; $("dbFollow").classList.remove("on"); } drag = {x:e.clientX, y:e.clientY, c:px(center.lat, center.lon, Z)}; wrap.setPointerCapture(e.pointerId); });
 wrap.addEventListener("pointermove", e => { if (!drag) return; center = ll(drag.c.x - (e.clientX - drag.x), drag.c.y - (e.clientY - drag.y), Z); drawTiles(); });
 wrap.addEventListener("pointerup", () => drag = null);
-wrap.addEventListener("wheel", e => { e.preventDefault(); Z = Math.max(8, Math.min(17, Z + (e.deltaY < 0 ? 1 : -1))); drawTiles(); }, {passive:false});
+wrap.addEventListener("wheel", e => { if (e.target.closest("#setBox")) return; e.preventDefault(); Z = Math.max(8, Math.min(17, Z + (e.deltaY < 0 ? 1 : -1))); drawTiles(); }, {passive:false});
 let rsz; addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (view !== "pre" && !follow) fit(); drawTiles(); }, 150); });
 show(viewOf());
 </script>
