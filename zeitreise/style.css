@@ -162,10 +162,55 @@ dialog h2{font:700 1.882rem/1.1 var(--f-display);margin:0 0 10px}
 dialog p{margin:0 0 12px}
 .close{height:52px;width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:1.059rem;font-weight:600}
 
-/* Computer: Steuerung kompakter am Rand */
-@media (min-width:900px){
-  .card{right:auto;width:520px;left:84px}
-  .zoom{height:min(360px,calc(100% - 148px - 260px))}
+/* iPad und Computer: Bedienung kompakt am Rand, die Karte bleibt frei. Zielflächen mindestens 44 px. */
+@media (min-width:768px) and (min-height:600px){
+  .top{height:52px;padding:0 20px}
+  .brand{font-size:1.294rem}
+  .topstack{right:auto;max-width:none;flex-direction:row;align-items:center;gap:10px}
+  .search{width:400px;border-radius:12px}
+  .search input{height:48px;font-size:max(16px,0.941rem)}
+  .go{height:44px;padding:0 14px;font-size:0.882rem;border-radius:9px;margin-right:-2px}
+  .mode{padding:3px;border-radius:12px}
+  .mode button{flex:none;min-height:46px;padding:0 16px;font-size:0.941rem;border-radius:9px}
+  .zoom{top:72px;width:52px;padding:4px 0;border-radius:26px;height:min(260px,calc(100% - 72px - 24px))}
+  .badge,.status{top:72px}
+  .badge{font-size:1.765rem}
+  .badge-l{left:76px}
+  .card{left:50%;right:auto;transform:translateX(-50%);width:min(730px,calc(100% - 152px));max-width:none;padding:10px 14px;gap:8px;border-radius:16px;
+    flex-direction:row;flex-wrap:wrap;align-items:center}
+  .card>*{flex:1 1 100%;min-width:0}
+  .card>.actions{flex:1 1 auto;flex-wrap:wrap}
+  .card>.kind{flex:0 0 auto;margin-left:auto}
+  .card:has(#startBox:not([hidden])){width:min(440px,calc(100% - 152px))}
+  .lbl{font-size:0.941rem}
+  .lbl b{font-size:1.176rem}
+  .ends{font-size:0.824rem;margin-top:-4px;padding:0 4px}
+  .here,.story{font-size:0.824rem}
+  .step{width:44px;height:44px}
+  .actions{gap:6px}
+  .act{flex:0 1 auto;flex-direction:row;gap:6px;height:44px;padding:0 10px;font-size:0.824rem;border-radius:10px}
+  .actions.tight{display:flex}
+  .actions.tight .act{height:44px}
+  .kind{gap:4px}
+  .kind button{flex:none;min-height:44px;padding:0 10px;font-size:0.882rem;border-radius:10px}
+  .credit{font-size:0.706rem;margin-top:-2px}
+  .wide{height:46px;font-size:0.941rem}
+  .chip-old{min-height:44px}
+  body.clean .badge,body.clean .status{top:12px}
+}
+/* Maus oder Trackpad (nicht Finger): Knöpfe dürfen kleiner sein. Am iPad (Finger) bleiben 44 px. */
+@media (min-width:768px) and (min-height:600px) and (pointer:fine){
+  .search input{height:40px}
+  .go{height:34px}
+  .mode button{min-height:36px}
+  .zoom{width:44px;border-radius:22px}
+  .zoom button{width:36px;height:36px}
+  .step{width:36px;height:36px}
+  .act,.actions.tight .act,.kind button{height:36px;min-height:36px}
+  .cleanbar .round{width:44px;height:44px}
+  .cleanbar .round.play{width:50px;height:50px}
+  .show-btn{height:44px}
+  .badge-l{left:68px}
 }
 /* Handy quer: Suche links oben, Bedienung als Spalte rechts, Bild in der Mitte frei */
 @media (orientation:landscape) and (max-height:520px){

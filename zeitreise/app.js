@@ -80,14 +80,14 @@
       var err = new Error("HTTP " + r.status); err.status = r.status; throw err;
     });
   }
-  function parentTile(url, signal, depth) {
+  function parentTile(url, signal, depth, quiet) {
     var m = /\/(\d+)\/(\d+)\/(\d+)\.(jpeg|png)$/.exec(url);
     if (!m || depth > 3 || Number(m[1]) < 9) return Promise.reject(new Error("kein Ersatz"));
     var z = Number(m[1]), x = Number(m[2]), y = Number(m[3]);
     var up = url.replace(/\/\d+\/\d+\/\d+\.(jpeg|png)$/, "/" + (z - 1) + "/" + (x >> 1) + "/" + (y >> 1) + "." + m[4]);
-    return fetchTile(up, signal).catch(function (e) {
+    return fetchTile(up, signal).then(function (buf) { if (depth >= 2 && !quiet) markCoarse(url); return buf; }).catch(function (e) {
       if (e.status !== 501) throw e;
-      return parentTile(up, signal, depth + 1).then(function (buf) { return buf; });
+      return parentTile(up, signal, depth + 1, quiet).then(function (buf) { return buf; });
     }).then(function (buf) {
       return createImageBitmap(new Blob([buf])).then(function (bmp) {
         var c = document.createElement("canvas"); c.width = 256; c.height = 256;
@@ -98,12 +98,132 @@
       }).then(function (blob) { return blob.arrayBuffer(); });
     });
   }
+  // Ist das Luftbild eines Jahres hier nur zwei oder mehr Stufen gröber vorhanden, sagen wir das einmal (sonst wirkt es wie ein Fehler)
+  var coarse = {}, coarseTold = {}, coarseTimer = null;
+  function markCoarse(url) {
+    var m = /\/default\/([^/]+)\/3857\//.exec(url);
+    if (!m) return;
+    coarse[m[1]] = true;
+    clearTimeout(coarseTimer); coarseTimer = setTimeout(checkCoarse, 1500);
+  }
+  var emptyBuf = null;
+  function emptyTile() {
+    if (emptyBuf) return Promise.resolve(emptyBuf.slice(0));
+    var c = document.createElement("canvas"); c.width = 1; c.height = 1;
+    return new Promise(function (ok) { c.toBlob(ok, "image/png"); }).then(function (b) { return b.arrayBuffer(); }).then(function (a) { emptyBuf = a; return a.slice(0); });
+  }
+  var placeholders = {};
+  function shownEntries() {
+    if (!state.lists[state.kind].length) return [];
+    return state.mode === "vergl" ? [cur("a"), cur("b")] : [cur()];
+  }
+  function shownTimes() { var o = {}; shownEntries().forEach(function (e) { if (e) o[e.time] = true; }); return o; }
+  function refreshPlaceholders() {
+    shownEntries().forEach(function (e) {
+      if (!e || !placeholders[e.time]) return;
+      var list = placeholders[e.time]; delete placeholders[e.time];
+      [[mapA, poolA], [mapB, poolB]].forEach(function (mp) {
+        var id = mp[0] && mp[1][keyOf(e)];
+        if (id && mp[0].getSource(id)) { try { mp[0].refreshTiles(id, list); } catch (err) {} }
+      });
+    });
+  }
+  function checkCoarse() {
+    if (!state.lists[state.kind].length) return;
+    var shown = state.mode === "vergl" ? [cur("a"), cur("b")] : [cur()];
+    shown.forEach(function (e) {
+      if (!e || e.layer !== "ch.swisstopo.swissimage-product" || !coarse[e.time] || coarseTold[e.time]) return;
+      coarseTold[e.time] = true;
+      sayFor(T.coarse.replace("{y}", disp(e)), 6000);
+    });
+  }
+  // Viel besser als vergrössern: swisstopo hat dieselben Luftbilder im Schweizer Raster (LV95) fast lückenlos.
+  // Fehlt eine Web-Mercator-Kachel, setzen wir sie aus den LV95-Kacheln zusammen (umgerechnet, auf etwa 1 m genau).
+  var LV_RES = [4000,3750,3500,3250,3000,2750,2500,2250,2000,1750,1500,1250,1000,750,650,500,250,100,50,20,10,5,2.5,2,1.5,1,0.5,0.25,0.1];
+  function toLV95(lat, lon) { // Näherungsformeln von swisstopo
+    var p = (lat * 3600 - 169028.66) / 10000, l = (lon * 3600 - 26782.5) / 10000;
+    return [2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l * l * l,
+            1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p * p * p];
+  }
+  // Eine LV95-Kachel liegt unter bis zu vier Web-Mercator-Kacheln: jede nur einmal holen
+  var lvCache = new Map();
+  function lvBitmap(u, signal) {
+    var hit = lvCache.get(u);
+    if (hit) { lvCache.delete(u); lvCache.set(u, hit); return hit; }
+    var pr = fetchTile(u).then(function (b) { return createImageBitmap(new Blob([b])); });
+    pr.catch(function () { lvCache.delete(u); });
+    lvCache.set(u, pr);
+    if (lvCache.size > 400) { var old = lvCache.keys().next().value; var op = lvCache.get(old); lvCache.delete(old); op.then(function (bm) { if (bm.close) bm.close(); }, function () {}); }
+    if (!signal) return pr;
+    return new Promise(function (ok, no) { // Abbruch betrifft nur diese Anfrage, die geteilte Kachel lädt weiter
+      if (signal.aborted) return no(new DOMException("aborted", "AbortError"));
+      signal.addEventListener("abort", function () { no(new DOMException("aborted", "AbortError")); });
+      pr.then(ok, no);
+    });
+  }
+  function lvTile(url, signal) {
+    var m = /\/default\/([^/]+)\/3857\/(\d+)\/(\d+)\/(\d+)\.jpeg$/.exec(url);
+    if (!m || Number(m[2]) < 12) return Promise.reject(new Error("kein LV95"));
+    var time = m[1], z = Number(m[2]), x = Number(m[3]), y = Number(m[4]), n = Math.pow(2, z);
+    function ll(px, py) { var lon = (x + px / 256) / n * 360 - 180, t = Math.PI * (1 - 2 * (y + py / 256) / n); return toLV95(Math.atan(Math.sinh(t)) * 180 / Math.PI, lon); }
+    var c0 = ll(0, 0), c1 = ll(256, 0), c2 = ll(0, 256), c3 = ll(256, 256);
+    var mpp = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) / 256; // Meter pro Bildpunkt der gewünschten Kachel
+    var levels = [];
+    for (var L = LV_RES.length - 2; L >= 20; L--) if (LV_RES[L] >= mpp * 0.6) levels.push(L); // fein zuerst, aber nicht feiner als nötig
+    levels = levels.filter(function (L, i) { return i < 4; }); // höchstens vier Stufen probieren
+    function tryLevel(i) {
+      if (i >= levels.length) return Promise.reject(new Error("kein LV95"));
+      var L = levels[i], r = LV_RES[L];
+      var g = [c0, c1, c2, c3].map(function (c) { return [(c[0] - 2420000) / r, (1350000 - c[1]) / r]; });
+      var tx0 = Math.floor(Math.min(g[0][0], g[2][0]) / 256), tx1 = Math.floor(Math.max(g[1][0], g[3][0]) / 256);
+      var ty0 = Math.floor(Math.min(g[0][1], g[1][1]) / 256), ty1 = Math.floor(Math.max(g[2][1], g[3][1]) / 256);
+      if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 16) return tryLevel(i + 1);
+      var jobs = [];
+      for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) (function (tx, ty) {
+        var u = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage-product/default/" + time + "/2056/" + L + "/" + tx + "/" + ty + ".jpeg";
+        jobs.push(lvBitmap(u, signal).then(function (bmp) { return [tx, ty, bmp]; }));
+      })(tx, ty);
+      return Promise.all(jobs).then(function (imgs) {
+        var bx = tx0 * 256, by = ty0 * 256;
+        // Affine Abbildung: LV95-Bildpunkt (relativ zu bx/by) -> Bildpunkt der Kachel
+        var ox = g[0][0] - bx, oy = g[0][1] - by;
+        var ux = (g[1][0] - g[0][0]) / 256, uy = (g[1][1] - g[0][1]) / 256, vx = (g[2][0] - g[0][0]) / 256, vy = (g[2][1] - g[0][1]) / 256;
+        var det = ux * vy - vx * uy, p = vy / det, q = -vx / det, rr = -uy / det, s2 = ux / det;
+        // Erst alle LV95-Kacheln gerade nebeneinander legen (keine Nähte), dann einmal gedreht und skaliert zeichnen
+        var mo = document.createElement("canvas"); mo.width = (tx1 - tx0 + 1) * 256; mo.height = (ty1 - ty0 + 1) * 256;
+        var mc = mo.getContext("2d");
+        imgs.forEach(function (t) { mc.drawImage(t[2], (t[0] - tx0) * 256, (t[1] - ty0) * 256); });
+        var cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+        var gc = cv.getContext("2d"); gc.imageSmoothingQuality = "high";
+        gc.setTransform(p, rr, q, s2, -(p * ox + q * oy), -(rr * ox + s2 * oy));
+        gc.drawImage(mo, 0, 0);
+        if (r > mpp * 2.2) markCoarse(url);
+        return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.9); }).then(function (blob) { return blob.arrayBuffer(); });
+      }, function (e) {
+        if (signal && signal.aborted) throw e;
+        return tryLevel(i + 1);
+      });
+    }
+    return tryLevel(0);
+  }
   if (maplibregl.addProtocol) {
     maplibregl.addProtocol("zrt", function (params, abort) {
-      var url = params.url.replace("zrt://", "https://");
-      return fetchTile(url, abort && abort.signal).catch(function (e) {
+      var url = params.url.replace("zrt://", "https://"), sig = abort && abort.signal;
+      return fetchTile(url, sig).catch(function (e) {
         if (e.status !== 501) throw e;
-        return parentTile(url, abort && abort.signal, 1);
+        // Vorgeladene Nachbarjahre: vorerst grob (spart Anfragen), sobald das Jahr gezeigt wird, laden wir scharf nach
+        var tm = /\/default\/([^/]+)\/3857\/(\d+)\/(\d+)\/(\d+)\./.exec(url);
+        if (tm && !shownTimes()[tm[1]]) {
+          (placeholders[tm[1]] = placeholders[tm[1]] || []).push({ z: Number(tm[2]), x: Number(tm[3]), y: Number(tm[4]) });
+          return parentTile(url, sig, 1, true).catch(function (e4) { if (sig && sig.aborted) throw e4; return emptyTile(); });
+        }
+        return lvTile(url, sig).catch(function (e2) {
+          if (sig && sig.aborted) throw e2;
+          return parentTile(url, sig, 1).catch(function (e3) {
+            if (sig && sig.aborted) throw e3;
+            return emptyTile(); // nirgends ein Bild: leer lassen statt Fehler
+          });
+        });
       }).then(function (buf) { return { data: buf }; });
     });
   }
@@ -546,6 +666,7 @@
       applySplit();
     }
     if ((force || shown.a !== right) && showOn(mapA, poolA, right, neighbours(vergl ? state.b : state.i))) shown.a = right;
+    setTimeout(refreshPlaceholders, 0);
     setHash();
     warmSoon();
   }
@@ -741,11 +862,11 @@
   el.zOut.addEventListener("click", function () { mapA.easeTo({ zoom: Math.max(6.5, mapA.getZoom() - 1), duration: REDUCED ? 0 : 300 }); });
   function sizeZoom() {
     var tr = el.zoom.parentNode, box = tr.parentNode, card = $("card");
-    if (window.innerWidth < 900 && !window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && card.offsetParent) {
+    if (!window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && card.offsetParent) {
       var room = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
       // Wenig Platz (grosse Schrift): nur Plus und Minus, ohne Schieber, damit nichts übereinander liegt
       box.classList.toggle("short", room < 170);
-      box.style.height = room < 170 ? "" : Math.min(360, room) + "px";
+      box.style.height = room < 170 ? "" : Math.min(window.innerWidth >= 768 ? 260 : 360, room) + "px";
     } else { box.style.height = ""; box.classList.remove("short"); }
     el.zoom.style.setProperty("--len", Math.max(80, tr.clientHeight - 4) + "px");
   }
