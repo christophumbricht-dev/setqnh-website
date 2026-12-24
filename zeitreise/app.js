@@ -887,12 +887,15 @@
   el.zOut.addEventListener("click", function () { mapA.easeTo({ zoom: Math.max(6.5, mapA.getZoom() - 1), duration: REDUCED ? 0 : 300 }); });
   function sizeZoom() {
     var tr = el.zoom.parentNode, box = tr.parentNode, card = $("card");
-    if (!window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && card.offsetParent) {
+    // Ab Tablet sitzt der Zoom unten rechts (apple.css), dort keine Höhe rechnen
+    if (!window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && !window.matchMedia("(min-width:768px) and (min-height:600px)").matches && card.offsetParent) {
       var room = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
       // Wenig Platz (grosse Schrift): nur Plus und Minus, ohne Schieber, damit nichts übereinander liegt
       box.classList.toggle("short", room < 170);
+      // Kein Platz (kleines iPhone): Regler weg, Zoomen mit zwei Fingern geht weiter
+      box.classList.toggle("gone", room < 104);
       box.style.height = room < 170 ? "" : Math.min(window.innerWidth >= 768 ? 260 : 360, room) + "px";
-    } else { box.style.height = ""; box.classList.remove("short"); }
+    } else { box.style.height = ""; box.classList.remove("short", "gone"); }
     el.zoom.style.setProperty("--len", Math.max(80, tr.clientHeight - 4) + "px");
   }
   window.addEventListener("resize", function () { sizeZoom(); if (mapB) mapB.resize(); });

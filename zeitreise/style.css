@@ -54,6 +54,7 @@ a{color:var(--accent)}
 .zoom-track{position:relative;flex:1;width:50px}
 .zoom.short{height:auto;min-height:0;gap:8px}
 .zoom.short .zoom-track{display:none}
+.zoom.gone{display:none}
 .zoom-track input.vz{position:absolute;left:50%;top:50%;width:var(--len,180px);transform:translate(-50%,-50%) rotate(-90deg)}
 
 /* Jahreszahlen im Bild */
@@ -267,3 +268,7 @@ dialog .order-close{background:transparent;color:var(--accent);text-decoration:u
 #oProd button small{font-size:0.824rem;font-weight:400}
 @media (max-width:767px){.order-soonbar{display:none}.order-bar .order-hint{font-size:0.941rem}.order-warn button{margin-top:6px}}
 body.ordering .badge,body.ordering .status{display:none!important}
+/* Grosser Bestellknopf unten in der Bedienung, Link zum Shop im Preisfenster */
+.order-cta{width:100%}
+.order-more{margin:12px 0;text-align:center;font-size:1rem}
+.order-more a{font-weight:600}

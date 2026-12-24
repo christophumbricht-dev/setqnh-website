@@ -21,7 +21,7 @@
   };
   var TXT = {
     de: {
-      btn: "Vormerken", region: "Bild vormerken: Ausschnitt wählen",
+      btn: "Als Bild bestellen", more: "Mehr zu Drucken, Rahmen und Preisen", region: "Bild vormerken: Ausschnitt wählen",
       soonBar: "Bestellen können Sie ab Januar 2027. Heute gestalten Sie Ihr Bild und merken es gratis vor.",
       hint: "Verschieben und zoomen Sie die Karte. Gedruckt wird, was im Rahmen ist.",
       pairHint: "Beide Jahre zeigen denselben Ausschnitt, nebeneinander.",
@@ -43,7 +43,7 @@
       preview: "Vorschau: "
     },
     fr: {
-      btn: "Réserver", region: "Réserver une image : choisir le cadrage",
+      btn: "Commander en image", more: "En savoir plus sur les tirages, cadres et prix", region: "Réserver une image : choisir le cadrage",
       soonBar: "Les commandes ouvrent en janvier 2027. Aujourd'hui, composez votre image et réservez-la gratuitement.",
       hint: "Déplacez et zoomez la carte. Nous imprimons ce qui est dans le cadre.",
       pairHint: "Les deux années montrent le même cadrage, côte à côte.",
@@ -65,7 +65,7 @@
       preview: "Aperçu : "
     },
     it: {
-      btn: "Prenota", region: "Prenotare un'immagine: scegliere il riquadro",
+      btn: "Ordinare come quadro", more: "Di più su stampe, cornici e prezzi", region: "Prenotare un'immagine: scegliere il riquadro",
       soonBar: "Gli ordini aprono a gennaio 2027. Oggi componete la vostra immagine e la prenotate gratis.",
       hint: "Spostate e zoomate la carta. Stampiamo ciò che è nel riquadro.",
       pairHint: "Entrambi gli anni mostrano lo stesso riquadro, uno accanto all'altro.",
@@ -212,6 +212,7 @@
       '<div class="order-soon" id="oSoon"><p id="oSoonTxt"></p>' +
       '<a class="wide" id="oMail" href="#"></a>' +
       '<p class="order-nomail" id="oNoMail"></p><button type="button" class="wide alt" id="oCopy"></button></div>' +
+      '<p class="order-more"><a id="oMore" href="shop/"></a></p>' +
       '<div class="order-go"><button type="button" class="wide alt" id="oBack"></button></div>' +
       '<p class="credit" id="oCredit"></p>' +
       '<form method="dialog"><button class="close order-close" id="oClose"></button></form>';
@@ -240,7 +241,7 @@
     $("orderTitle").textContent = t.title; $("oFrameLbl").textContent = t.frame; $("oFrames").setAttribute("aria-label", t.frame);
     $("oIncl").textContent = t.incl; $("oNote").textContent = t.prevNote; $("oSoonTxt").textContent = t.soon;
     $("oMail").textContent = t.mail; $("oNoMail").textContent = f(t.noMail, { m: MAIL }); $("oCopy").textContent = t.copy;
-    $("oBack").textContent = t.back; $("oClose").textContent = t.close; $("oCredit").textContent = t.credit;
+    $("oBack").textContent = t.back; $("oClose").textContent = t.close; $("oCredit").textContent = t.credit; $("oMore").textContent = t.more;
     var sp = document.querySelector("#orderBtn span"); if (sp) sp.textContent = t.btn;
   }
   function chip(group, label, on, fn) {
@@ -399,11 +400,11 @@
   }
   // Wasserzeichen über der Vorschau: locker gesetzt, damit man das eigene Haus noch sieht
   function mark(g, W, H, font) {
-    var t = "VORSCHAU";
+    var t = "VORSCHAU · © swisstopo";
     g.save(); g.translate(W / 2, H / 2); g.rotate(-0.49);
     g.font = "600 34px " + font; g.textAlign = "center";
     g.fillStyle = "rgba(255,255,255,.30)"; g.strokeStyle = "rgba(18,36,61,.18)"; g.lineWidth = 1.2;
-    var step = g.measureText(t).width + 220;
+    var step = g.measureText(t).width + 160;
     for (var y = -H; y < H; y += 170) for (var x = -W - ((y / 170) % 2) * step / 2; x < W; x += step) { g.strokeText(t, x, y); g.fillText(t, x, y); }
     g.restore();
   }
@@ -430,10 +431,13 @@
   function init() {
     if (!window.ZR_APP || !window.maplibregl) return;
     build();
-    var b = h("button", { type: "button", "class": "act", id: "orderBtn" });
-    b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><rect x="7" y="8" width="10" height="8"/></svg><span></span>';
+    var b = h("button", { type: "button", "class": "wide order-cta", id: "orderBtn" });
+    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><rect x="7" y="8" width="10" height="8"/></svg><span></span>';
     b.addEventListener("click", function () { lookupTown(); open(); });
-    var acts = A().actions; acts.insertBefore(b, acts.lastElementChild);
+    var acts = A().actions, kind = document.getElementById("kindSeg");
+    kind.parentNode.insertBefore(b, kind.nextSibling);
+    var sync = function () { b.hidden = acts.hidden; };
+    sync(); new MutationObserver(sync).observe(acts, { attributes: true, attributeFilter: ["hidden"] });
     texts();
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (x) {
       x.addEventListener("click", function () { setTimeout(function () { texts(); if (document.body.classList.contains("ordering")) chips(); }, 0); });
