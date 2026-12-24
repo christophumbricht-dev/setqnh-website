@@ -66,3 +66,41 @@
   new MutationObserver(place).observe(d, { attributes: true, attributeFilter: ["open"] });
   d.addEventListener("click", function (e) { if (e.target === d && d.classList.contains("wheel")) d.close(); });
 })();
+
+/* Laptop: «Alte Karten / Luftbilder» oben neben «Zeitreise / Vergleich», damit unten mehr Platz bleibt */
+(function () {
+  var kind = document.getElementById("kindSeg"), top = document.querySelector(".topstack");
+  if (!kind || !top) return;
+  var home = document.createComment("kindSeg"), wide = window.matchMedia("(min-width:1100px) and (min-height:600px)");
+  function sync() {
+    if (wide.matches) { if (kind.parentNode !== top) { if (!home.parentNode) kind.parentNode.insertBefore(home, kind); top.appendChild(kind); } }
+    else if (home.parentNode && kind.parentNode === top) home.parentNode.insertBefore(kind, home);
+  }
+  // erst verschieben, wenn der Bestellknopf hinter dem Umschalter eingesetzt ist
+  var tries = 0;
+  (function wait() { if (document.getElementById("orderBtn") || ++tries > 40) { sync(); (wide.addEventListener ? wide.addEventListener("change", sync) : wide.addListener(sync)); } else setTimeout(wait, 150); })();
+})();
+
+/* Jedes Fenster bekommt oben rechts ein X. Ein Tippen neben das Fenster schliesst es auch. */
+(function () {
+  var LBL = { de: "Schliessen", fr: "Fermer", it: "Chiudi" };
+  var X = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  function lang() { return LBL[(document.documentElement.lang || "de").slice(0, 2)] || LBL.de; }
+  function add(d) {
+    if (d.querySelector(":scope > .dlg-x")) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "dlg-x"; b.innerHTML = X; b.setAttribute("aria-label", lang());
+    b.addEventListener("click", function () { d.close(); });
+    d.insertBefore(b, d.firstChild);
+    d.addEventListener("click", function (e) {
+      if (e.target !== d || d.classList.contains("wheel")) return;
+      var r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+  }
+  function all() { Array.prototype.forEach.call(document.querySelectorAll("dialog"), add); }
+  all();
+  new MutationObserver(all).observe(document.body, { childList: true });
+  new MutationObserver(function () { Array.prototype.forEach.call(document.querySelectorAll(".dlg-x"), function (b) { b.setAttribute("aria-label", lang()); }); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+})();

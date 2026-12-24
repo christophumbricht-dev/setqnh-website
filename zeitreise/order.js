@@ -37,10 +37,12 @@
       copy: "Text kopieren", copied: "Kopiert. Jetzt in eine E-Mail an {m} einfügen.",
       back: "Ändern", close: "Zurück zur Karte",
       credit: "damals heute, ein Angebot von Christoph Umbricht. Karten und Luftbilder: © swisstopo. Kein Angebot von swisstopo.",
-      map: "Karte", aerial: "Luftbild", and: " und ", allYears: " (alle Jahre dazwischen)", frameIs: ". Rahmen: ",
+      map: "Karte", aerial: "Luftbild", edited: "bearbeitet", Map: "Karte", Aerial: "Luftbild", and: " und ", allYears: " (alle Jahre dazwischen)", frameIs: ". Rahmen: ",
       wandel: "{o} im Wandel", bis: "{a} bis {b}", yourPlace: "Ihr Ort", fail: "Das Bild konnte nicht vorbereitet werden. Bitte nochmals «Weiter» drücken.",
       mailIntro: "Guten Tag\n\nIch möchte dieses Bild vormerken:\n", mailPrice: "Preis: CHF ", mailEnd: "\n\nName:\nOrt:\n", subj: "Vormerken: ",
-      preview: "Vorschau: "
+      preview: "Vorschau: ",
+      own: "Eigener Satz", ownAdd: "+ CHF 9", ownPh: "z. B. Unser Haus seit 1987", ownHint: "Eine Zeile, höchstens 40 Zeichen. Wir lesen jeden Satz vor dem Druck.", ownIs: " Eigener Satz: «{s}».",
+      pagesLbl: "Alle Seiten", cover: "Umschlag", pageN: "Seite {n}", busyN: "Seite {a} von {b} wird vorbereitet …"
     },
     fr: {
       btn: "Commander en image", more: "En savoir plus sur les tirages, cadres et prix", region: "Réserver une image : choisir le cadrage",
@@ -59,10 +61,12 @@
       copy: "Copier le texte", copied: "Copié. Collez-le dans un e-mail à {m}.",
       back: "Modifier", close: "Retour à la carte",
       credit: "damals heute, une offre de Christoph Umbricht. Cartes et images aériennes : © swisstopo. Pas une offre de swisstopo.",
-      map: "carte", aerial: "image aérienne", and: " et ", allYears: " (toutes les années)", frameIs: ". Cadre : ",
+      map: "carte", aerial: "image aérienne", edited: "retravaillée", Map: "Carte", Aerial: "Image aérienne", and: " et ", allYears: " (toutes les années)", frameIs: ". Cadre : ",
       wandel: "{o} au fil du temps", bis: "{a} à {b}", yourPlace: "Votre lieu", fail: "L'image n'a pas pu être préparée. Appuyez encore une fois sur «Continuer».",
       mailIntro: "Bonjour\n\nJe souhaite réserver cette image :\n", mailPrice: "Prix : CHF ", mailEnd: "\n\nNom :\nLocalité :\n", subj: "Réservation : ",
-      preview: "Aperçu : "
+      preview: "Aperçu : ",
+      own: "Votre phrase", ownAdd: "+ CHF 9", ownPh: "p. ex. Notre maison depuis 1987", ownHint: "Une ligne, 40 caractères au plus. Nous lisons chaque phrase avant l'impression.", ownIs: " Votre phrase : «{s}».",
+      pagesLbl: "Toutes les pages", cover: "Couverture", pageN: "Page {n}", busyN: "Préparation de la page {a} sur {b} …"
     },
     it: {
       btn: "Ordinare come quadro", more: "Di più su stampe, cornici e prezzi", region: "Prenotare un'immagine: scegliere il riquadro",
@@ -81,13 +85,31 @@
       copy: "Copiare il testo", copied: "Copiato. Incollatelo in un'e-mail a {m}.",
       back: "Modificare", close: "Torna alla carta",
       credit: "damals heute, un'offerta di Christoph Umbricht. Carte e immagini aeree: © swisstopo. Non è un'offerta di swisstopo.",
-      map: "carta", aerial: "immagine aerea", and: " e ", allYears: " (tutti gli anni)", frameIs: ". Cornice: ",
+      map: "carta", aerial: "immagine aerea", edited: "rielaborata", Map: "Carta", Aerial: "Immagine aerea", and: " e ", allYears: " (tutti gli anni)", frameIs: ". Cornice: ",
       wandel: "{o} nel tempo", bis: "{a} fino al {b}", yourPlace: "Il vostro luogo", fail: "Non è stato possibile preparare l'immagine. Premete di nuovo «Avanti».",
       mailIntro: "Buongiorno\n\nVorrei prenotare questa immagine:\n", mailPrice: "Prezzo: CHF ", mailEnd: "\n\nNome:\nLocalità:\n", subj: "Prenotazione: ",
-      preview: "Anteprima: "
+      preview: "Anteprima: ",
+      own: "La vostra frase", ownAdd: "+ CHF 9", ownPh: "p. es. La nostra casa dal 1987", ownHint: "Una riga, al massimo 40 caratteri. Leggiamo ogni frase prima della stampa.", ownIs: " La vostra frase: «{s}».",
+      pagesLbl: "Tutte le pagine", cover: "Copertina", pageN: "Pagina {n}", busyN: "Preparazione della pagina {a} di {b} …"
     }
   };
-  var sel = { product: "single", format: "30x40", frame: "natur" };
+  var sel = { product: "single", format: "30x40", frame: "natur", own: false, text: "", page: 0 };
+  var OWN = 9; // Aufpreis eigener Satz, CHF
+  var spec = null; // genaue Auftragsdaten: Ausschnitt, Ebenen, Jahre
+  function makeSpec(ys) {
+    var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
+    var p = function (x, y) { var q = map.unproject([x - box.left, y - box.top]); return [Math.round(q.lng * 1e6) / 1e6, Math.round(q.lat * 1e6) / 1e6]; };
+    var sw = p(fr.left, fr.bottom), ne = p(fr.right, fr.top), d = new Date();
+    var id = "DH-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    return { v: 1, id: id, product: sel.product, format: sel.format, kind: A().state.kind,
+      bbox: [sw[0], sw[1], ne[0], ne[1]], zoom: Math.round(map.getZoom() * 100) / 100,
+      years: ys.map(function (e) { var o = { label: A().disp(e), layer: e.layer, time: e.time }; if (e.url) o.url = e.url; return o; }) };
+  }
+  function specText() {
+    if (!spec) return "";
+    var o = JSON.parse(JSON.stringify(spec)); o.frame = sel.product === "book" ? null : sel.frame; o.text = ownText() || null; o.price = price();
+    return JSON.stringify(o);
+  }
   var shots = null; // Bilder aus dem Rahmen: [{ canvas, label }]
   var town = "", townAt = null, townJob = null;
 
@@ -104,9 +126,11 @@
   function fmt() { return PRODUCTS[sel.product].formats.filter(function (x) { return x[0] === sel.format; })[0]; }
   function ratio() { var x = fmt(); return x ? x[2] : 1; }
   function frameRatio() { var x = fmt(); return x ? (x[3] || x[2]) : 1; }
+  function ownText() { return sel.own ? sel.text.replace(/\s+/g, " ").trim().slice(0, 40) : ""; }
   function price() {
-    if (sel.product === "book") return PRICE["book/" + sel.format];
-    return PRICE[sel.product + "/" + sel.format + "/" + (sel.frame === "none" ? "none" : "frame")];
+    var extra = ownText() ? OWN : 0;
+    if (sel.product === "book") return PRICE["book/" + sel.format] + extra;
+    return PRICE[sel.product + "/" + sel.format + "/" + (sel.frame === "none" ? "none" : "frame")] + extra;
   }
   function minPrice(p) {
     return Math.min.apply(null, Object.keys(PRICE).filter(function (k) { return k.indexOf(p + "/") === 0; }).map(function (k) { return PRICE[k]; }));
@@ -136,6 +160,12 @@
       return a.num <= b.num ? [a, b] : [b, a];
     }
     return [list[0], list[list.length - 1]]; // Buch: Umschlag mit erstem und letztem Jahr
+  }
+  function bookYears() { // pro Seite ein Jahr, höchstens 30
+    var st = A().state, list = st.lists[st.kind].slice();
+    if (list.length <= 30) return list;
+    var out = []; for (var k = 0; k < 30; k++) out.push(list[Math.round(k * (list.length - 1) / 29)]);
+    return out;
   }
   function available(p) {
     var st = A().state, n = st.lists[st.kind].length;
@@ -190,7 +220,7 @@
     frameEl = h("div", { "class": "order-frame", id: "orderFrame", "aria-hidden": "true" });
     barEl = h("div", { "class": "order-bar", id: "orderBar", role: "region" });
     barEl.innerHTML =
-      '<p class="order-soonbar" id="oSoonBar"></p>' +
+      '<div class="order-barhead"><svg class="dh-logo" viewBox="0 0 284 64" width="118" height="27" aria-label="damals heute" role="img"><text x="0" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#12243D">damals</text><line x1="154" y1="6" x2="154" y2="58" stroke="#1673BD" stroke-width="4"/><circle cx="154" cy="32" r="9" fill="#fff" stroke="#1673BD" stroke-width="4"/><text x="176" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#1673BD">heute</text></svg><p class="order-soonbar" id="oSoonBar"></p></div>' +
       '<p class="order-hint" id="oHint"></p>' +
       '<p class="sub-hint" id="oHint2" hidden></p>' +
       '<div class="order-row" role="group" id="oProd"></div>' +
@@ -203,11 +233,14 @@
     $("oFit").addEventListener("click", fit);
     var d = h("dialog", { id: "order", "class": "sheet", "aria-labelledby": "orderTitle" });
     d.innerHTML =
-      '<h2 id="orderTitle"></h2>' +
+      '<div class="order-head"><h2 id="orderTitle"></h2><svg class="dh-logo" viewBox="0 0 284 64" width="118" height="27" aria-label="damals heute" role="img"><text x="0" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#12243D">damals</text><line x1="154" y1="6" x2="154" y2="58" stroke="#1673BD" stroke-width="4"/><circle cx="154" cy="32" r="9" fill="#fff" stroke="#1673BD" stroke-width="4"/><text x="176" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#1673BD">heute</text></svg></div>' +
       '<canvas id="oPreview" class="order-preview" width="900" height="700" role="img"></canvas>' +
+      '<div id="oPagesBox" hidden><p class="sub-hint" id="oPagesLbl"></p><div class="order-pages" id="oPages" role="group"></div></div>' +
       '<p class="order-note" id="oNote"></p>' +
       '<p class="order-sum" id="oSum"></p>' +
       '<div id="oFrameBox"><p class="sub-hint" id="oFrameLbl"></p><div class="order-row" role="group" id="oFrames"></div></div>' +
+      '<div class="order-own"><label class="order-own-on"><input type="checkbox" id="oOwn"> <span id="oOwnLbl"></span> <b id="oOwnAdd"></b></label>' +
+      '<input type="text" id="oOwnTxt" maxlength="40" autocomplete="off" hidden><p class="sub-hint" id="oOwnHint" hidden></p></div>' +
       '<p class="order-price"><span id="oPrice"></span> <small id="oIncl"></small></p>' +
       '<div class="order-soon" id="oSoon"><p id="oSoonTxt"></p>' +
       '<a class="wide" id="oMail" href="#"></a>' +
@@ -218,6 +251,9 @@
       '<form method="dialog"><button class="close order-close" id="oClose"></button></form>';
     document.body.appendChild(d);
     $("oBack").addEventListener("click", function () { d.close(); open(); });
+    $("oOwn").addEventListener("change", function () { sel.own = this.checked; showDialog(); if (sel.own) $("oOwnTxt").focus(); });
+    var ownT = 0;
+    $("oOwnTxt").addEventListener("input", function () { sel.text = this.value; clearTimeout(ownT); ownT = setTimeout(function () { refresh(); }, 250); });
     $("oCopy").addEventListener("click", function () {
       var t = L(), txt = mailBody();
       var done = function () { $("oNoMail").textContent = f(t.copied, { m: MAIL }); };
@@ -314,13 +350,14 @@
     });
   }
   // Ein Jahr nach dem andern zeigen, abfotografieren, danach alles zurück wie vorher (auch nach einem Fehler)
-  function shoot(list) {
+  function shoot(list, step) {
     var app = A(), st = app.state, map = app.mapA();
     var keep = { mode: st.mode, i: st.i, a: st.a, b: st.b };
     var all = st.lists[st.kind], out = [];
     function restore() { st.mode = keep.mode; st.i = keep.i; st.a = keep.a; st.b = keep.b; }
     return list.reduce(function (p, e) {
       return p.then(function () {
+        if (step) step(out.length);
         st.mode = "reise"; st.i = all.indexOf(e); app.render(false);
         return waitIdle(map).then(function () { return grab(map); }).then(function (c) { out.push({ canvas: c, label: app.disp(e) }); });
       });
@@ -330,8 +367,9 @@
     if (!check()) return;
     var btn = $("oNext"), t = L(); btn.disabled = true; btn.textContent = t.busy;
     document.body.classList.add("order-shooting");
-    var ys = sel.product === "book" ? years().slice(0, 1) : years();
-    withTimeout(lookupTown(), 3000).then(function () { return shoot(ys); }).then(function (s) {
+    var ys = sel.product === "book" ? bookYears() : years();
+    sel.page = 0; spec = makeSpec(ys);
+    withTimeout(lookupTown(), 3000).then(function () { return shoot(ys, ys.length > 2 ? function (k) { btn.textContent = f(t.busyN, { a: k + 1, b: ys.length }); } : null); }).then(function (s) {
       shots = s;
       document.body.classList.remove("ordering");
       showDialog();
@@ -349,9 +387,10 @@
     var t = L(), y = years().map(function (e) { return A().disp(e); });
     var kind = A().state.kind === "k" ? t.map : t.aerial;
     return prodName(sel.product, true) + ", " + fmtLabel(sel.product, fmt()) + ". " + placeName() + ", " + kind + " " + y.join(t.and) +
-      (sel.product === "book" ? t.allYears : t.frameIs + t.frames[FRAMES.map(function (x) { return x[0]; }).indexOf(sel.frame)]) + ".";
+      (sel.product === "book" ? t.allYears : t.frameIs + t.frames[FRAMES.map(function (x) { return x[0]; }).indexOf(sel.frame)]) + "." +
+      (ownText() ? f(t.ownIs, { s: ownText() }) : "");
   }
-  function mailBody() { var t = L(); return t.mailIntro + summary() + "\n" + t.mailPrice + price() + ".–\nLink: " + location.href + t.mailEnd; }
+  function mailBody() { var t = L(); return t.mailIntro + summary() + "\n" + t.mailPrice + price() + ".–\nLink: " + location.href + t.mailEnd + "\n\n" + (spec ? spec.id + "\n" + specText() : ""); }
   function showDialog() {
     var d = $("order"), t = L();
     texts();
@@ -360,19 +399,54 @@
     FRAMES.forEach(function (x, k) {
       chip(g, t.frames[k], sel.frame === x[0], function () { sel.frame = x[0]; showDialog(); });
     });
+    $("oOwn").checked = sel.own; $("oOwnLbl").textContent = t.own; $("oOwnAdd").textContent = t.ownAdd;
+    $("oOwnTxt").hidden = $("oOwnHint").hidden = !sel.own; $("oOwnTxt").placeholder = t.ownPh; $("oOwnHint").textContent = t.ownHint;
+    if ($("oOwnTxt").value !== sel.text) $("oOwnTxt").value = sel.text;
+    pages();
+    refresh();
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  }
+  // Vorschau, Text und Preis neu, ohne die Knöpfe neu zu bauen
+  function refresh() {
+    var t = L();
     draw();
     var sum = summary(), y = years().map(function (e) { return A().disp(e); });
     $("oSum").textContent = sum;
     $("oPreview").setAttribute("aria-label", t.preview + sum);
     $("oPrice").textContent = "CHF " + price() + ".–";
-    $("oMail").href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(t.subj + placeName() + " " + y.join("/")) + "&body=" + encodeURIComponent(mailBody());
-    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+    $("oMail").href = "mailto:" + MAIL + "?subject=" + encodeURIComponent(t.subj + placeName() + " " + y.join("/") + (spec ? " (" + spec.id + ")" : "")) + "&body=" + encodeURIComponent(mailBody());
+    if (sel.product === "book") thumbs();
   }
-  function draw() {
-    var c = $("oPreview"), g = c.getContext("2d"), W = c.width, H = c.height;
+  // Buch: kleine Bilder aller Seiten, Tippen zeigt die Seite gross
+  function pages() {
+    var box = $("oPages"), t = L(), on = sel.product === "book" && shots && shots.length > 1;
+    $("oPagesBox").hidden = !on; box.textContent = ""; if (!on) return;
+    $("oPagesLbl").textContent = t.pagesLbl;
+    for (var k = 0; k <= shots.length; k++) (function (k) {
+      var b = h("button", { type: "button", "aria-pressed": String(k === sel.page), "aria-label": k ? f(t.pageN, { n: k }) + ", " + shots[k - 1].label : t.cover });
+      b.appendChild(h("canvas", { width: "150", height: "117" }));
+      b.appendChild(h("small", { text: k ? shots[k - 1].label : t.cover }));
+      b.addEventListener("click", function () {
+        sel.page = k; Array.prototype.forEach.call(box.children, function (x, i) { x.setAttribute("aria-pressed", String(i === k)); });
+        draw();
+      });
+      box.appendChild(b);
+    })(k);
+  }
+  function thumbs() {
+    var box = $("oPages"), big = document.createElement("canvas"); big.width = 900; big.height = 700;
+    var keep = sel.page;
+    Array.prototype.forEach.call(box.children, function (b, k) {
+      sel.page = k; paint(big.getContext("2d"), 900, 700, true);
+      var c = b.querySelector("canvas"), g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.drawImage(big, 0, 0, c.width, c.height);
+    });
+    sel.page = keep;
+  }
+  function draw() { var c = $("oPreview"); paint(c.getContext("2d"), c.width, c.height); }
+  function paint(g, W, H) {
     g.fillStyle = "#E7ECF1"; g.fillRect(0, 0, W, H);
     var font = getComputedStyle(document.body).getPropertyValue("--f-display") || "sans-serif";
-    if (sel.product === "book") { drawBook(g, W, H, font); return mark(g, W, H, font); }
+    if (sel.product === "book") { if (sel.page > 0 && shots[sel.page - 1]) drawPage(g, W, H, font, shots[sel.page - 1], sel.page); else drawBook(g, W, H, font); return mark(g, W, H, font); }
     var r = ratio(), frameC = FRAMES.filter(function (x) { return x[0] === sel.frame; })[0][1];
     var maxW = W * 0.78, maxH = H * 0.84, fw = Math.min(maxW, maxH * r), fh = fw / r;
     var x = (W - fw) / 2, y = (H - fh) / 2;
@@ -391,12 +465,32 @@
       if (n > 1) g.fillText(s.label, cx + cw / 2, iy + ih + cap * 0.55);
     });
     g.textAlign = "center"; g.fillStyle = "#12243D";
-    var title = placeName() + (n === 1 ? " · " + shots[0].label : "");
-    if (n === 1) { g.font = "700 " + Math.round(cap * 0.6) + "px " + font; g.fillText(title, ix + iw / 2, iy + ih + cap * 0.55); }
-    else { g.font = "600 " + Math.round(cap * 0.4) + "px " + font; g.fillText(placeName(), ix + iw / 2, iy + ih + cap * 0.92); }
-    g.font = Math.max(10, Math.round(cap * 0.26)) + "px sans-serif"; g.fillStyle = "#5E7390";
-    g.fillText("© swisstopo", ix + iw / 2, iy + ih + cap * (n === 1 ? 0.9 : 1.18));
+    var own = ownText(), title = placeName() + (n === 1 ? " · " + shots[0].label : "");
+    if (n === 1 && own) {
+      g.font = "700 " + fitFont(g, own, cap * 0.5, iw, font) + "px " + font; g.fillText(own, ix + iw / 2, iy + ih + cap * 0.5);
+      g.font = "600 " + Math.round(cap * 0.3) + "px " + font; g.fillStyle = "#5E7390"; g.fillText(title, ix + iw / 2, iy + ih + cap * 0.88); g.fillStyle = "#12243D";
+    }
+    else if (n === 1) { g.font = "700 " + Math.round(cap * 0.6) + "px " + font; g.fillText(title, ix + iw / 2, iy + ih + cap * 0.55); }
+    else { var line = own || placeName(); g.font = "600 " + fitFont(g, line, cap * 0.4, iw * 0.6, font) + "px " + font; g.fillText(line, ix + iw / 2, iy + ih + cap * 0.92); }
+    // dezent am Papierrand: Logo unten links, Quelle unten rechts
+    var foot = y + fh - bw - pad * 0.3;
+    logo(g, ix, foot, cap * 0.26, font);
+    g.font = Math.max(7, Math.round(cap * 0.17)) + "px sans-serif"; g.fillStyle = "#8A99AD"; g.textAlign = "right";
+    g.fillText(srcLine(), ix + iw, foot); g.textAlign = "center";
     mark(g, W, H, font);
+  }
+  function srcLine() { var t = L(); return (A().state.kind === "k" ? t.Map : t.Aerial) + " © swisstopo, " + t.edited; }
+  // Logo «damals | heute» einfarbig grau, Grundlinie bei y, Schrifthöhe hh
+  function logo(g, x, y, hh, font) {
+    g.save(); g.fillStyle = g.strokeStyle = "#9AA5B4"; g.textAlign = "left";
+    g.font = "700 " + Math.round(hh) + "px \"Barlow Condensed\", " + font;
+    var w1 = g.measureText("damals").width, gap = hh * 0.42;
+    g.fillText("damals", x, y);
+    var lx = x + w1 + gap, top = y - hh * 0.84, bot = y + hh * 0.2;
+    g.lineWidth = Math.max(1, hh * 0.08); g.beginPath(); g.moveTo(lx, top); g.lineTo(lx, bot); g.stroke();
+    g.beginPath(); g.arc(lx, (top + bot) / 2, hh * 0.18, 0, 7); g.fillStyle = "#fff"; g.fill(); g.stroke();
+    g.fillStyle = "#9AA5B4"; g.fillText("heute", lx + gap, y);
+    g.restore();
   }
   // Wasserzeichen über der Vorschau: locker gesetzt, damit man das eigene Haus noch sieht
   function mark(g, W, H, font) {
@@ -416,10 +510,29 @@
     cover(g, shots[0].canvas, x + s * 0.08, y + s * 0.08, s * 0.84, s * 0.62);
     var y0 = years();
     g.fillStyle = "#12243D"; g.textAlign = "center";
-    g.font = "700 " + Math.round(s * 0.07) + "px " + font; g.fillText(f(t.wandel, { o: placeName() }), x + s / 2, y + s * 0.83);
+    var head = ownText() || f(t.wandel, { o: placeName() });
+    g.font = "700 " + fitFont(g, head, s * 0.07, s * 0.86, font) + "px " + font; g.fillText(head, x + s / 2, y + s * 0.83);
     g.font = "600 " + Math.round(s * 0.045) + "px " + font; g.fillStyle = "#1673BD";
-    g.fillText(f(t.bis, { a: A().disp(y0[0]), b: A().disp(y0[1]) }), x + s / 2, y + s * 0.91);
-    g.font = Math.round(s * 0.025) + "px sans-serif"; g.fillStyle = "#5E7390"; g.fillText("© swisstopo", x + s / 2, y + s * 0.97);
+    g.fillText((ownText() ? placeName() + ", " : "") + f(t.bis, { a: A().disp(y0[0]), b: A().disp(y0[1]) }), x + s / 2, y + s * 0.91);
+    logo(g, x + s * 0.03, y + s * 0.985, s * 0.03, font); g.font = Math.max(7, Math.round(s * 0.018)) + "px sans-serif"; g.fillStyle = "#8A99AD"; g.textAlign = "right"; g.fillText(srcLine(), x + s * 0.97, y + s * 0.985); g.textAlign = "center";
+  }
+  // Buchseite: ein Jahr pro Seite
+  function drawPage(g, W, H, font, shot, n) {
+    var s = Math.min(W, H) * 0.72, x = (W - s) / 2, y = (H - s) / 2;
+    g.fillStyle = "rgba(18,36,61,.2)"; g.fillRect(x + 8, y + 8, s, s);
+    g.fillStyle = "#FFFFFF"; g.fillRect(x, y, s, s);
+    cover(g, shot.canvas, x + s * 0.08, y + s * 0.08, s * 0.84, s * 0.7);
+    g.fillStyle = "#12243D"; g.textAlign = "center";
+    g.font = "700 " + Math.round(s * 0.08) + "px " + font; g.fillText(shot.label, x + s / 2, y + s * 0.88);
+    g.font = "600 " + Math.round(s * 0.032) + "px " + font; g.fillStyle = "#5E7390"; g.fillText(placeName(), x + s / 2, y + s * 0.93);
+    g.font = Math.max(7, Math.round(s * 0.018)) + "px sans-serif"; g.fillStyle = "#8A99AD"; g.textAlign = "right"; g.fillText(srcLine(), x + s * 0.97, y + s * 0.985);
+    g.textAlign = "left"; g.fillText(String(n), x + s * 0.03, y + s * 0.985); g.textAlign = "center";
+  }
+  // Schrift so gross wie möglich, aber nie breiter als w
+  function fitFont(g, txt, size, w, font) {
+    var px = Math.round(size); g.font = "700 " + px + "px " + font;
+    while (px > 8 && g.measureText(txt).width > w) { px--; g.font = "700 " + px + "px " + font; }
+    return px;
   }
   function cover(g, img, x, y, w, hh) { // Bild füllt die Fläche, Mitte bleibt
     var r = w / hh, ir = img.width / img.height, sw = img.width, sh = img.height, sx = 0, sy = 0;

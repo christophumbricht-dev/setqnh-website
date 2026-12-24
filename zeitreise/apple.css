@@ -297,3 +297,61 @@ dialog#pick.wheel{width:120px}
 @media (min-width:1100px) and (min-height:600px){
   .stage:has(#badgeL:not([hidden])) .credit-mini{top:4px;right:12px;bottom:auto;left:auto;transform:none}
 }
+/* Laptop: Umschalter Karten/Luftbilder oben, Schieber unten wieder länger und nie zu kurz */
+@media (min-width:1100px) and (min-height:600px){
+  .topstack>.kind{flex:none;margin:0}
+  .topstack>.kind button{min-height:44px;padding:0 16px;font-size:.941rem}
+  .stage:has(#badgeL:not([hidden])) #verglBox{flex:1 1 auto}
+  .stage:has(#badgeL:not([hidden])) #verglBox .steprow{flex:1 1 240px;width:auto;max-width:280px}
+  .card input[type=range]{min-width:110px}
+  .stage:has(#badgeL:not([hidden])) .card{width:calc(100% - 290px);max-width:1000px}
+}
+/* Laptop: Bestellknopf unten gross, immer mit Text */
+@media (min-width:1100px) and (min-height:600px){
+  .card .order-cta,.stage:has(#badgeL:not([hidden])) .card .order-cta{width:auto;height:48px;padding:0 24px;font-size:1.059rem;gap:10px;justify-content:center}
+}
+@media (min-width:1100px) and (min-height:600px){
+  .stage:has(#badgeL:not([hidden])) .badge{height:64px}
+}
+/* damals-heute-Logo im Bestellteil */
+.order-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-head h2{margin:0}
+.order-barhead{display:flex;align-items:center;gap:12px}
+.order-barhead .dh-logo{flex:none}
+.order-barhead .order-soonbar{flex:1;margin:0}
+.dh-logo{display:block}
+/* Laptop: Umschalter oben braucht denselben Glas-Hintergrund wie Zeitreise/Vergleich */
+@media (min-width:1100px) and (min-height:600px){
+  .topstack>.kind{background:var(--glass);border-radius:16px;padding:4px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:0 1px 3px rgba(18,36,61,.12)}
+  body.ordering .order-bar>.order-barhead{grid-column:1/-1}
+  body.ordering .order-bar>.order-barhead .order-soonbar{display:none}
+}
+@media (min-width:1100px) and (min-height:600px){
+  .topstack>.kind{box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+  body.ordering .order-bar>.order-barhead{display:none}
+}
+/* Bestellfenster: eigener Satz und Buchseiten */
+.order-own{margin:12px 0 4px}
+.order-own-on{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.order-own-on input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.order-own-on b{margin-left:auto;color:var(--accent);font-weight:600}
+#oOwnTxt{display:block;width:100%;box-sizing:border-box;height:46px;margin:6px 0 4px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:1rem;background:#fff;color:var(--ink)}
+#oOwnTxt[hidden]{display:none}
+#oOwnTxt:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.order-pages{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.order-pages button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border:2px solid transparent;border-radius:12px;background:#F4F6F9;scroll-snap-align:start;cursor:pointer}
+.order-pages button canvas{display:block;width:96px;height:75px;border-radius:8px}
+.order-pages button small{font:600 .765rem/1 var(--f-body);color:var(--muted)}
+.order-pages button[aria-pressed=true]{border-color:var(--accent)}
+.order-pages button[aria-pressed=true] small{color:var(--accent)}
+/* Fokusrahmen nach innen, damit sich Knöpfe nie überschneiden */
+.seg button:focus-visible,.order-row button:focus-visible,.order-pages button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+/* X oben rechts in jedem Fenster */
+dialog{position:fixed}
+dialog .dlg-x{position:sticky;top:0;z-index:3;width:36px;height:36px;margin:-8px -8px -28px auto;display:flex;align-items:center;justify-content:center;
+  border:0;border-radius:50%;background:#EEF1F5;color:var(--ink);cursor:pointer}
+dialog .dlg-x:hover{background:#E1E6EC}
+dialog .dlg-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+dialog#pick.wheel .dlg-x{display:none}
+dialog .order-head{padding-right:4px}
+dialog .dlg-x{box-shadow:0 2px 8px rgba(18,36,61,.18)}
