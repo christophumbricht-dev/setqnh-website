@@ -6,6 +6,9 @@
 (function () {
   "use strict";
   var MAIL = "hello@setqnh.ch";
+  // Vormerken geht direkt in die Bestell-Liste im QNH Cockpit (Funktion shop_reserve, prüft alles und begrenzt pro Stunde).
+  // Öffentlicher Schlüssel (publishable), sieht nur diese eine Funktion, nie die Liste.
+  var DB = "https://ermlfcvlaxaruhxczfek.supabase.co", DBKEY = "sb_publishable_twqG8M8-Lek99ein7XHrFQ_DEQHXASS";
   // Bodenauflösung der Luftbilder (SWISSIMAGE und SWISSIMAGE HIST): 0,5 m. Für den Druck mindestens 150 dpi.
   var GROUND_M = 0.5, MIN_DPI = 150;
   var PRODUCTS = { // [id, Breite cm, Verhältnis, Verhältnis des Rahmens auf der Karte]
@@ -33,7 +36,12 @@
       incl: "inklusive Versand in der Schweiz",
       prevNote: "Vorschau. Der Druck hat keinen Schriftzug und ist schärfer.",
       soon: "Der Shop öffnet im Januar 2027. Merken Sie dieses Bild vor: Wir schreiben Ihnen, sobald Sie bestellen können. Vormerken kostet nichts.",
-      mail: "Per E-Mail vormerken", noMail: "Geht kein Mailprogramm auf? Kopieren Sie den Text und schicken Sie ihn an {m}.",
+      mail: "Lieber per E-Mail vormerken",
+      resMail: "E-Mail", resName: "Name (freiwillig)", resBtn: "Gratis vormerken", resBusy: "Wird vorgemerkt …",
+      resOk: "Vorgemerkt. Ihre Nummer: {i}. Wir schreiben Ihnen an {m}, sobald Sie bestellen können.",
+      resBadMail: "Bitte eine gültige E-Mail-Adresse eingeben.", resFull: "Gerade kommen sehr viele Vormerkungen. Bitte später nochmals versuchen oder per E-Mail vormerken.",
+      resFail: "Das hat nicht geklappt. Bitte nochmals versuchen oder per E-Mail vormerken.",
+      resPriv: "Wir brauchen Ihre E-Mail nur für diese Vormerkung und löschen sie danach.", resPrivLink: "Datenschutz", noMail: "Geht kein Mailprogramm auf? Kopieren Sie den Text und schicken Sie ihn an {m}.",
       copy: "Text kopieren", copied: "Kopiert. Jetzt in eine E-Mail an {m} einfügen.",
       back: "Ändern", close: "Zurück zur Karte",
       credit: "damals heute, ein Angebot von Christoph Umbricht. Karten und Luftbilder: © swisstopo. Kein Angebot von swisstopo.",
@@ -57,7 +65,12 @@
       incl: "livraison en Suisse comprise",
       prevNote: "Aperçu. L'impression n'a pas de filigrane et elle est plus nette.",
       soon: "La boutique ouvre en janvier 2027. Réservez cette image : nous vous écrirons dès que la commande sera possible. La réservation est gratuite.",
-      mail: "Réserver par e-mail", noMail: "Aucun programme de messagerie ne s'ouvre ? Copiez le texte et envoyez-le à {m}.",
+      mail: "Plutôt réserver par e-mail",
+      resMail: "E-mail", resName: "Nom (facultatif)", resBtn: "Réserver gratuitement", resBusy: "Réservation en cours …",
+      resOk: "Réservé. Votre numéro : {i}. Nous vous écrirons à {m} dès que vous pourrez commander.",
+      resBadMail: "Veuillez saisir une adresse e-mail valide.", resFull: "Beaucoup de réservations arrivent en ce moment. Veuillez réessayer plus tard ou réserver par e-mail.",
+      resFail: "Cela n'a pas fonctionné. Veuillez réessayer ou réserver par e-mail.",
+      resPriv: "Nous utilisons votre e-mail uniquement pour cette réservation et l'effaçons ensuite.", resPrivLink: "Protection des données", noMail: "Aucun programme de messagerie ne s'ouvre ? Copiez le texte et envoyez-le à {m}.",
       copy: "Copier le texte", copied: "Copié. Collez-le dans un e-mail à {m}.",
       back: "Modifier", close: "Retour à la carte",
       credit: "damals heute, une offre de Christoph Umbricht. Cartes et images aériennes : © swisstopo. Pas une offre de swisstopo.",
@@ -81,7 +94,12 @@
       incl: "spedizione in Svizzera inclusa",
       prevNote: "Anteprima. La stampa non ha la scritta ed è più nitida.",
       soon: "Il negozio apre a gennaio 2027. Prenotate questa immagine: vi scriveremo appena potrete ordinare. La prenotazione è gratuita.",
-      mail: "Prenotare per e-mail", noMail: "Non si apre nessun programma di posta? Copiate il testo e inviatelo a {m}.",
+      mail: "Meglio prenotare per e-mail",
+      resMail: "E-mail", resName: "Nome (facoltativo)", resBtn: "Prenotare gratis", resBusy: "Prenotazione in corso …",
+      resOk: "Prenotato. Il suo numero: {i}. Le scriveremo a {m} appena potrà ordinare.",
+      resBadMail: "Inserisca un indirizzo e-mail valido.", resFull: "In questo momento arrivano moltissime prenotazioni. Riprovi più tardi o prenoti per e-mail.",
+      resFail: "Non ha funzionato. Riprovi o prenoti per e-mail.",
+      resPriv: "Usiamo la sua e-mail solo per questa prenotazione e poi la cancelliamo.", resPrivLink: "Protezione dei dati", noMail: "Non si apre nessun programma di posta? Copiate il testo e inviatelo a {m}.",
       copy: "Copiare il testo", copied: "Copiato. Incollatelo in un'e-mail a {m}.",
       back: "Modificare", close: "Torna alla carta",
       credit: "damals heute, un'offerta di Christoph Umbricht. Carte e immagini aeree: © swisstopo. Non è un'offerta di swisstopo.",
@@ -100,7 +118,7 @@
     var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
     var p = function (x, y) { var q = map.unproject([x - box.left, y - box.top]); return [Math.round(q.lng * 1e6) / 1e6, Math.round(q.lat * 1e6) / 1e6]; };
     var sw = p(fr.left, fr.bottom), ne = p(fr.right, fr.top), d = new Date();
-    var id = "DH-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    var id = "DH-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "X");
     return { v: 1, id: id, product: sel.product, format: sel.format, kind: A().state.kind,
       bbox: [sw[0], sw[1], ne[0], ne[1]], zoom: Math.round(map.getZoom() * 100) / 100,
       years: ys.map(function (e) { var o = { label: A().disp(e), layer: e.layer, time: e.time }; if (e.url) o.url = e.url; return o; }) };
@@ -243,7 +261,14 @@
       '<input type="text" id="oOwnTxt" maxlength="40" autocomplete="off" hidden><p class="sub-hint" id="oOwnHint" hidden></p></div>' +
       '<p class="order-price"><span id="oPrice"></span> <small id="oIncl"></small></p>' +
       '<div class="order-soon" id="oSoon"><p id="oSoonTxt"></p>' +
-      '<a class="wide" id="oMail" href="#"></a>' +
+      '<form class="order-res" id="oRes" novalidate>' +
+      '<label class="order-field"><span id="oResMailLbl"></span><input type="email" id="oResMail" autocomplete="email" inputmode="email" maxlength="200" required></label>' +
+      '<label class="order-field"><span id="oResNameLbl"></span><input type="text" id="oResName" autocomplete="name" maxlength="100"></label>' +
+      '<input type="text" id="oResHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="order-hp">' +
+      '<button type="submit" class="wide" id="oResBtn"></button>' +
+      '<p class="sub-hint" id="oResPriv"></p></form>' +
+      '<p class="order-resmsg" id="oResMsg" role="status" aria-live="polite"></p>' +
+      '<a class="order-mail" id="oMail" href="#"></a>' +
       '<p class="order-nomail" id="oNoMail"></p><button type="button" class="wide alt" id="oCopy"></button></div>' +
       '<p class="order-more"><a id="oMore" href="shop/"></a></p>' +
       '<div class="order-go"><button type="button" class="wide alt" id="oBack"></button></div>' +
@@ -254,6 +279,7 @@
     $("oOwn").addEventListener("change", function () { sel.own = this.checked; showDialog(); if (sel.own) $("oOwnTxt").focus(); });
     var ownT = 0;
     $("oOwnTxt").addEventListener("input", function () { sel.text = this.value; clearTimeout(ownT); ownT = setTimeout(function () { refresh(); }, 250); });
+    $("oRes").addEventListener("submit", function (e) { e.preventDefault(); reserve(); });
     $("oCopy").addEventListener("click", function () {
       var t = L(), txt = mailBody();
       var done = function () { $("oNoMail").textContent = f(t.copied, { m: MAIL }); };
@@ -276,7 +302,9 @@
     $("oCancel").textContent = t.cancel; $("oFit").textContent = t.fit; $("oNext").textContent = t.next;
     $("orderTitle").textContent = t.title; $("oFrameLbl").textContent = t.frame; $("oFrames").setAttribute("aria-label", t.frame);
     $("oIncl").textContent = t.incl; $("oNote").textContent = t.prevNote; $("oSoonTxt").textContent = t.soon;
-    $("oMail").textContent = t.mail; $("oNoMail").textContent = f(t.noMail, { m: MAIL }); $("oCopy").textContent = t.copy;
+    $("oMail").textContent = t.mail;
+    $("oResMailLbl").textContent = t.resMail; $("oResNameLbl").textContent = t.resName; $("oResBtn").textContent = res.busy ? t.resBusy : t.resBtn;
+    $("oResPriv").textContent = t.resPriv + " "; $("oResPriv").appendChild(h("a", { href: "shop/datenschutz.html", target: "_blank", rel: "noopener", text: t.resPrivLink })); $("oNoMail").textContent = f(t.noMail, { m: MAIL }); $("oCopy").textContent = t.copy;
     $("oBack").textContent = t.back; $("oClose").textContent = t.close; $("oCredit").textContent = t.credit; $("oMore").textContent = t.more;
     var sp = document.querySelector("#orderBtn span"); if (sp) sp.textContent = t.btn;
   }
@@ -368,7 +396,7 @@
     var btn = $("oNext"), t = L(); btn.disabled = true; btn.textContent = t.busy;
     document.body.classList.add("order-shooting");
     var ys = sel.product === "book" ? bookYears() : years();
-    sel.page = 0; spec = makeSpec(ys);
+    sel.page = 0; spec = makeSpec(ys); res.done = null; if ($("oRes")) { mailAlt(true); resMsg(""); }
     withTimeout(lookupTown(), 3000).then(function () { return shoot(ys, ys.length > 2 ? function (k) { btn.textContent = f(t.busyN, { a: k + 1, b: ys.length }); } : null); }).then(function (s) {
       shots = s;
       document.body.classList.remove("ordering");
@@ -391,6 +419,28 @@
       (ownText() ? f(t.ownIs, { s: ownText() }) : "");
   }
   function mailBody() { var t = L(); return t.mailIntro + summary() + "\n" + t.mailPrice + price() + ".–\nLink: " + location.href + t.mailEnd + "\n\n" + (spec ? spec.id + "\n" + specText() : ""); }
+  var res = { busy: false, done: null }; // Vormerken direkt: läuft, oder die vergebene Nummer
+  function newId() { var d = new Date(); return "DH-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "X"); }
+  function mailAlt(on) { ["oRes", "oMail", "oNoMail", "oCopy"].forEach(function (k) { $(k).hidden = !on; }); }
+  function resMsg(text, bad) { var m = $("oResMsg"); m.textContent = text; m.classList.toggle("bad", !!bad); }
+  function reserve(again) {
+    var t = L(), mail = $("oResMail").value.trim(), name = $("oResName").value.trim();
+    if (res.busy || !spec) return;
+    if ($("oResHp").value) return; // Feld für Programme, Menschen sehen es nicht
+    if (!/^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/i.test(mail)) { resMsg(t.resBadMail, true); $("oResMail").focus(); return; }
+    res.busy = true; $("oResBtn").disabled = true; $("oResBtn").textContent = t.resBusy; resMsg("");
+    var body = JSON.parse(specText()); body.link = location.href; body.lang = A().lang();
+    fetch(DB + "/rest/v1/rpc/shop_reserve", { method: "POST", headers: { apikey: DBKEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_spec: body, p_email: mail, p_name: name }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: r.ok, j: null }; }); })
+      .then(function (x) {
+        res.busy = false; $("oResBtn").disabled = false; $("oResBtn").textContent = t.resBtn;
+        if (x.ok) { res.done = { id: x.j, mail: mail }; mailAlt(false); resMsg(f(t.resOk, { i: String(x.j).replace(/-/g, "\u2011"), m: mail })); return; }
+        var code = x.j && x.j.code, msg = x.j && x.j.message;
+        if (code === "23505" && !again) { spec.id = newId(); refresh(); return reserve(true); }
+        resMsg(msg === "email" ? t.resBadMail : msg === "busy" ? t.resFull : t.resFail, true);
+      }, function () { res.busy = false; $("oResBtn").disabled = false; $("oResBtn").textContent = t.resBtn; resMsg(t.resFail, true); });
+  }
   function showDialog() {
     var d = $("order"), t = L();
     texts();

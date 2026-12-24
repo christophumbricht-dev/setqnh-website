@@ -355,3 +355,17 @@ dialog .dlg-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 dialog#pick.wheel .dlg-x{display:none}
 dialog .order-head{padding-right:4px}
 dialog .dlg-x{box-shadow:0 2px 8px rgba(18,36,61,.18)}
+/* Vormerken direkt (24.12.2026, Weg A): E-Mail, Name, Knopf, Antwort */
+.order-res{display:grid;gap:10px;margin:0 0 6px}
+.order-res[hidden]{display:none}
+.order-field{display:grid;gap:4px;font-size:0.941rem;font-weight:600;color:var(--ink)}
+.order-field input{display:block;width:100%;box-sizing:border-box;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-weight:400;font-size:1rem;background:#fff;color:var(--ink)}
+.order-field input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.order-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.order-res .sub-hint{margin:0}
+.order-res .sub-hint a{color:var(--accent)}
+.order-resmsg{margin:0;font-weight:600;color:#1E6B3A}
+.order-resmsg:empty{display:none}
+.order-resmsg.bad{color:#B3261E}
+.order-mail{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:600}
+.order-mail[hidden],.order-nomail[hidden],#oCopy[hidden]{display:none}
