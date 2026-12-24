@@ -229,3 +229,41 @@ dialog p{margin:0 0 12px}
   .status{top:auto;bottom:12px}
   .chips{grid-template-columns:1fr 1fr}
 }
+
+/* Bestellen (order.js): Rahmen über der Karte, Leiste unten, Vorschau im Fenster */
+.order-frame,.order-bar{display:none}
+body.ordering .order-frame{display:block;position:absolute;z-index:3;border:3px solid #fff;outline:2px solid var(--accent);box-shadow:0 0 0 100vmax rgba(18,36,61,.45);pointer-events:none}
+body.ordering .order-bar{display:flex;flex-direction:column;gap:8px;position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;margin:0 auto;max-width:560px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
+@media (max-width:767px){body.ordering .zoom{display:none}}
+body.ordering .card,body.ordering .split,body.ordering .badge-l,body.ordering .cleanbar,body.ordering .topstack .mode{display:none!important}
+body.ordering .map-b{visibility:hidden}
+body.order-shooting .order-bar{opacity:.6;pointer-events:none}
+.order-hint{margin:0;font-size:1rem;font-weight:600}
+.order-row{display:flex;flex-wrap:wrap;gap:6px}
+.order-row button{flex:1 1 auto;min-height:44px;padding:4px 10px;border:2px solid var(--accent);border-radius:10px;background:#fff;color:var(--accent);font-size:0.882rem;font-weight:600;line-height:1.2}
+.order-row button[aria-pressed=true]{background:var(--accent);color:#fff}
+.order-go{display:flex;gap:8px}
+.order-go .wide{flex:1}
+a.wide{text-decoration:none}
+.order-preview{display:block;width:100%;height:auto;border-radius:12px;margin:4px 0 10px;background:#E7ECF1}
+.order-sum{margin:0 0 8px}
+.order-price{margin:10px 0;font:700 1.882rem/1 var(--f-display);color:var(--ink)}
+.order-price small{font:400 0.941rem var(--f-body);color:var(--ink)}
+.order-soon{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.order-soon p{margin:0 0 10px}
+#order .order-go{margin-bottom:10px}
+@media (min-width:768px) and (min-height:600px){
+  body.ordering .order-bar{max-width:720px}
+}
+.order-soonbar{margin:0;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:0.941rem;line-height:1.35}
+.order-warn{margin:0;padding:8px 10px;border-radius:10px;background:#FFF4D6;color:#5A3D00;font-size:0.941rem;line-height:1.35}
+.order-note{margin:-4px 0 8px;font-size:0.882rem;color:var(--ink)}
+.order-nomail{margin:10px 0 8px;font-size:0.941rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.order-row button:disabled,.wide:disabled{opacity:.45}
+dialog .order-close{background:transparent;color:var(--accent);text-decoration:underline;height:48px}
+@media (max-width:767px){.status{top:206px}}
+.order-warn button{margin-top:8px;display:block;width:100%;min-height:44px;border:2px solid #5A3D00;border-radius:10px;background:#fff;color:#5A3D00;font-weight:600;font-size:0.941rem}
+#oProd{flex-wrap:nowrap}#oProd button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 6px}
+#oProd button small{font-size:0.824rem;font-weight:400}
+@media (max-width:767px){.order-soonbar{display:none}.order-bar .order-hint{font-size:0.941rem}.order-warn button{margin-top:6px}}
+body.ordering .badge,body.ordering .status{display:none!important}

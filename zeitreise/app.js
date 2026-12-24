@@ -178,12 +178,34 @@
       var tx0 = Math.floor(Math.min(g[0][0], g[2][0]) / 256), tx1 = Math.floor(Math.max(g[1][0], g[3][0]) / 256);
       var ty0 = Math.floor(Math.min(g[0][1], g[1][1]) / 256), ty1 = Math.floor(Math.max(g[2][1], g[3][1]) / 256);
       if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 16) return tryLevel(i + 1);
-      var jobs = [];
+      function lvUrl(LL, tx, ty) { return "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage-product/default/" + time + "/2056/" + LL + "/" + tx + "/" + ty + ".jpeg"; }
+      // Fehlt eine einzelne LV95-Kachel, füllen wir nur dieses Stück aus der nächst gröberen Stufe (bis drei Stufen).
+      // So bleibt der Rest in voller Schärfe, statt dass die ganze Kachel gröber wird.
+      function fill(tx, ty, k) {
+        var Lc = L - k; if (k > 5 || Lc < 20) return Promise.reject(new Error("kein LV95"));
+        var r2 = LV_RES[Lc], f = r / r2, gx0 = tx * 256 * f, gy0 = ty * 256 * f, sz = 256 * f;
+        var cx0 = Math.floor(gx0 / 256), cx1 = Math.floor((gx0 + sz - 1e-6) / 256), cy0 = Math.floor(gy0 / 256), cy1 = Math.floor((gy0 + sz - 1e-6) / 256);
+        var parts = [];
+        for (var cy = cy0; cy <= cy1; cy++) for (var cx = cx0; cx <= cx1; cx++) (function (cx, cy) {
+          parts.push(lvBitmap(lvUrl(Lc, cx, cy), signal).then(function (bmp) { return [cx, cy, bmp]; }));
+        })(cx, cy);
+        return Promise.all(parts).then(function (ps) {
+          return { tx: tx, ty: ty, draw: function (mc, dx, dy) {
+            mc.save(); mc.beginPath(); mc.rect(dx, dy, 256, 256); mc.clip();
+            ps.forEach(function (t) { mc.drawImage(t[2], dx + (t[0] * 256 - gx0) / f, dy + (t[1] * 256 - gy0) / f, 256 / f, 256 / f); });
+            mc.restore();
+          } };
+        }, function (e) { if (signal && signal.aborted) throw e; return fill(tx, ty, k + 1); });
+      }
+      var jobs = [], have = 0;
       for (var ty = ty0; ty <= ty1; ty++) for (var tx = tx0; tx <= tx1; tx++) (function (tx, ty) {
-        var u = "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage-product/default/" + time + "/2056/" + L + "/" + tx + "/" + ty + ".jpeg";
-        jobs.push(lvBitmap(u, signal).then(function (bmp) { return [tx, ty, bmp]; }));
+        jobs.push(lvBitmap(lvUrl(L, tx, ty), signal).then(function (bmp) { have++; return [tx, ty, bmp]; }, function (e) {
+          if (signal && signal.aborted) throw e;
+          return fill(tx, ty, 1).then(function (fl) { return [tx, ty, null, fl]; });
+        }));
       })(tx, ty);
       return Promise.all(jobs).then(function (imgs) {
+        if (!have) return tryLevel(i + 1); // ganz leer: gleich die gröbere Stufe
         var bx = tx0 * 256, by = ty0 * 256;
         // Affine Abbildung: LV95-Bildpunkt (relativ zu bx/by) -> Bildpunkt der Kachel
         var ox = g[0][0] - bx, oy = g[0][1] - by;
@@ -192,7 +214,10 @@
         // Erst alle LV95-Kacheln gerade nebeneinander legen (keine Nähte), dann einmal gedreht und skaliert zeichnen
         var mo = document.createElement("canvas"); mo.width = (tx1 - tx0 + 1) * 256; mo.height = (ty1 - ty0 + 1) * 256;
         var mc = mo.getContext("2d");
-        imgs.forEach(function (t) { mc.drawImage(t[2], (t[0] - tx0) * 256, (t[1] - ty0) * 256); });
+        imgs.forEach(function (t) {
+          var dx = (t[0] - tx0) * 256, dy = (t[1] - ty0) * 256;
+          if (t[2]) mc.drawImage(t[2], dx, dy); else t[3].draw(mc, dx, dy);
+        });
         var cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
         var gc = cv.getContext("2d"); gc.imageSmoothingQuality = "high";
         gc.setTransform(p, rr, q, s2, -(p * ox + q * oy), -(rr * ox + s2 * oy));
@@ -930,7 +955,7 @@
   var hits = [], active = -1, lastQ = "";
 
   function plain(html) {
-    var doc = new DOMParser().parseFromString(String(html).replace(/\s*<b>/, ", <b>"), "text/html"); return doc.body.textContent || "";
+    var doc = new DOMParser().parseFromString(String(html).replace(/\s*<b>/, ", <b>"), "text/html"); return (doc.body.textContent || "").replace(/^[\s,]+/, "").trim(); // kein Komma vorne, wenn der Name gleich fett beginnt
   }
 
   var search = debounce(function () {
@@ -1133,6 +1158,14 @@
     });
   });
   applyLang();
+
+  // Für den Bestellablauf (order.js): nur lesen und Jahr wechseln, sonst nichts
+  window.ZR_APP = {
+    state: state, cur: cur, disp: disp, sub: subText, T: function () { return T; }, lang: function () { return LANG; },
+    mapA: function () { return mapA; }, mapB: function () { return mapB; },
+    render: render, setMode: setMode, setClean: setClean, stopPlay: stopPlay, actions: el.actions
+  };
+  document.dispatchEvent(new Event("zr-ready"));
 
   /* ---------- Über diese Seite ---------- */
   el.aboutBtn.addEventListener("click", function () {

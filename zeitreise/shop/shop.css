@@ -1,0 +1,63 @@
+/* damals heute: Startseite des Shops. Gleiche Schriften und Farben wie die Zeitreise (Downwind-CI). */
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+:root{--ink:#12243D;--muted:#5E7390;--line:#E1E9F2;--soft:#EEF5FC;--sky:#CFE8FB;--accent:#1673BD;--bg:#F7FBFE;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 var(--f-body)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(2.4rem,7vw,3.8rem)}
+h2{font-size:clamp(1.8rem,4.5vw,2.4rem)}
+h3{font-size:1.5rem}
+.soon{margin:0;background:var(--ink);color:#fff;text-align:center;padding:8px 16px;font-size:.889rem}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font:700 1.8rem/1 var(--f-display);color:var(--ink);text-decoration:none;letter-spacing:.01em}
+.brand svg{display:block}
+.top nav{display:flex;gap:4px}
+.top nav a{padding:10px 12px;min-height:44px;color:var(--ink);text-decoration:none;font-weight:600}
+.top nav a:hover{color:var(--accent)}
+main{max-width:1120px;margin:0 auto;padding:0 20px}
+section{padding:48px 0;border-bottom:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;align-items:center}
+@media (min-width:860px){.hero{grid-template-columns:1fr 1fr;gap:48px}}
+.lead{font-size:1.111rem;max-width:34em}
+.small{font-size:.889rem;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:1.056rem}
+.btn:hover{background:#0f5b97}
+.compare{position:relative;margin:0;aspect-ratio:1/1;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(18,36,61,.16);background:var(--soft)}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.compare-old{position:absolute;inset:0}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.compare figcaption{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:rgba(255,255,255,.86);font-size:.778rem;color:var(--ink)}
+.tag{position:absolute;top:12px;background:#fff;padding:4px 10px;border-radius:8px;font:700 1.6rem/1 var(--f-display);pointer-events:none}
+.tag-l{left:12px}.tag-r{right:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:20px}
+@media (min-width:760px){.grid{grid-template-columns:repeat(3,1fr)}}
+.prod{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 6px rgba(18,36,61,.1)}
+.prod img{width:100%;height:auto;border-radius:10px;display:block;margin-bottom:12px}
+.prod p{margin:0 0 8px}
+.price{font:700 1.5rem/1 var(--f-display);color:var(--accent)}
+.table-title{margin-top:36px}
+.prices{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+.prices th,.prices td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
+.prices thead th{background:var(--soft);font-weight:600}
+.prices td{white-space:nowrap;font-weight:600}
+.steps ol{padding-left:1.3em;max-width:40em}
+.steps li{margin:0 0 12px}
+.gift p{max-width:40em;font-size:1.111rem}
+.faq details{background:#fff;border-radius:12px;padding:4px 16px;margin:0 0 10px;box-shadow:0 1px 4px rgba(18,36,61,.08)}
+.faq summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+.faq details p{margin:0 0 14px}
+.foot{max-width:1120px;margin:0 auto;padding:28px 20px 40px;color:#3E5470;font-size:1rem}
+.foot p{margin:0 0 6px}
+.hint{font-size:1rem;color:#3E5470}
+.legal{max-width:720px;margin:0 auto;padding:32px 20px 48px}
+.legal h1{font:700 2.2rem/1.1 var(--f-display);margin:0 0 18px}
+.legal h2{font:700 1.4rem/1.2 var(--f-display);margin:26px 0 8px}
+.legal .todo{background:#FFF4D6;color:#5A3D00;padding:8px 12px;border-radius:10px}
