@@ -236,7 +236,8 @@
   /* Schwarze Lücken: Zwischen zwei Flugstreifen fehlt in manchen Jahren ein Stück, swisstopo liefert dort reines Schwarz.
      Wir füllen es mit dem zeitlich nächsten Luftbild (höchstens HOLE_YEARS Jahre daneben), in Helligkeit und Kontrast angepasst,
      und sagen es dazu. Gibt es keines, bleibt die Stelle hell statt schwarz. */
-  var HOLE_YEARS = 12, S = 256;
+  // Fehlt ein ganzes Kartenblatt, liefert swisstopo dort reines Weiss: das füllen wir gleich. Ausserhalb der Schweiz bleibt es weiss.
+  var HOLE_YEARS = 12, FAR_YEARS = 25, S = 256, FULL = "2021"; // FULL: ein vollständiger Jahrgang, zeigt, wo es überhaupt Bilder gibt
   var filled = {};      // Jahr (time) -> { "z/x/y": { b: [w,s,e,n], src: { 1971: true }, open: true } }
   var filledTold = {}, filledTimer = null, toneCache = new Map();
   function pixels(buf) {
@@ -258,6 +259,17 @@
   }
   // Lücke = zusammenhängend fast reines Schwarz. Dunkler Wald und Schatten haben immer etwas Zeichnung und fallen durch.
   // Kleine Ecken zählen nur am Kachelrand: dort ist es der Zipfel einer grösseren Lücke nebenan.
+  function whiteMask(img) { // grosse, völlig weisse Flächen. Schnee hat fast immer etwas Zeichnung
+    var d = img.data, m = new Float32Array(S * S), n = 0, i;
+    for (i = 0; i < m.length; i++) if (d[i * 4] > 251 && d[i * 4 + 1] > 251 && d[i * 4 + 2] > 251) { m[i] = 1; n++; }
+    if (n < 60) return null;
+    var big = box(m, 3), k = 0;
+    for (i = 0; i < m.length; i++) if (big[i] > 0.985) { m[i] = 1; k++; } else m[i] = 0;
+    if (k < 25) return null;
+    var wide = box(m, 9);
+    for (i = 0; i < m.length; i++) wide[i] = wide[i] > 0.0001 ? 1 : 0;
+    return box(wide, 2);
+  }
   function holeMask(img) {
     var d = img.data, m = new Float32Array(S * S), n = 0, i;
     for (i = 0; i < m.length; i++) if (d[i * 4] < 9 && d[i * 4 + 1] < 9 && d[i * 4 + 2] < 9) { m[i] = 1; n++; }
@@ -287,7 +299,7 @@
     if (toneCache.has(key)) return toneCache.get(key);
     var pr = Promise.all([yearTile(ref).then(pixels), yearTile(swapTime(ref, time)).then(pixels)]).then(function (r) {
       var a = r[0].img.data, b = r[1].img.data, n = 0, sa = 0, sb = 0, qa = 0, qb = 0;
-      for (var i = 0; i < a.length; i += 4) { var u = luma(a, i), v = luma(b, i); if (u < 8 || v < 8) continue; n++; sa += u; sb += v; qa += u * u; qb += v * v; }
+      for (var i = 0; i < a.length; i += 4) { var u = luma(a, i), v = luma(b, i); if (u < 8 || v < 8 || u > 250 || v > 250) continue; n++; sa += u; sb += v; qa += u * u; qb += v * v; }
       if (n < 6000) return [1, 0];
       var ma = sa / n, mb = sb / n, da = Math.sqrt(qa / n - ma * ma), db = Math.sqrt(qb / n - mb * mb);
       var gain = Math.max(0.6, Math.min(1.6, da / Math.max(1, db)));
@@ -299,15 +311,30 @@
   }
   function fillHoles(url, buf, sig) {
     var m = /\/default\/(\d{4})\/3857\/(\d+)\/(\d+)\/(\d+)\.jpeg$/.exec(url);
-    if (!m || Number(m[2]) < 11) return Promise.resolve(buf);
+    if (!m || Number(m[2]) < 8) return Promise.resolve(buf);
     return pixels(buf).then(function (host) {
-      var mask = holeMask(host.img);
-      if (!mask) return buf;
+      var black = holeMask(host.img), white = whiteMask(host.img);
+      if (!white) return black ? fillWith(black) : buf;
+      if (!shownTimes()[m[1]]) { // vorgeladenes Jahr: erst füllen, wenn es gezeigt wird
+        (placeholders[m[1]] = placeholders[m[1]] || []).push({ z: Number(m[2]), x: Number(m[3]), y: Number(m[4]) });
+        return black ? fillWith(black) : buf;
+      }
+      return yearTile(swapTime(url, FULL), sig).then(pixels).then(function (f) {
+        var abroad = whiteMask(f.img), n = 0;
+        for (var i = 0; i < white.length; i++) { if (abroad && abroad[i] > 0) white[i] = 0; if (black && black[i] > white[i]) white[i] = black[i]; if (white[i] > 0.02) n++; }
+        if (n <= 60) return buf;
+        var all = new Float32Array(white); if (black) for (i = 0; i < white.length; i++) if (black[i] > 0 && black[i] >= white[i]) white[i] = 0; // merkt sich, was weiss war
+        return fillWith(all);
+      });
+      function fillWith(mask) {
       var me = null, year = Number(m[1]), H = host.img.data;
       state.lists.l.forEach(function (e) { if (e.time === m[1] && e.layer === "ch.swisstopo.swissimage-product") me = e; });
       var bw = !me || me.subKey === "air_bw";
-      var cands = state.lists.l.filter(function (e) { return e.layer === "ch.swisstopo.swissimage-product" && e.time !== m[1] && Math.abs(e.num - year) <= HOLE_YEARS && (bw || e.subKey !== "air_bw"); })
-        .sort(function (p, q) { return Math.abs(p.num - year) - Math.abs(q.num - year); }).slice(0, 5);
+      var cands = state.lists.l.filter(function (e) { return e.layer === "ch.swisstopo.swissimage-product" && e.time !== m[1] && Math.abs(e.num - year) <= FAR_YEARS && (bw || e.subKey !== "air_bw"); })
+        .sort(function (p, q) { return Math.abs(p.num - year) - Math.abs(q.num - year); });
+      var near = cands.filter(function (e) { return Math.abs(e.num - year) <= HOLE_YEARS; });
+      // zuerst die nächsten Jahre, dann spätere: je später, desto mehr Kartenblätter sind geflogen
+      cands = near.slice(0, 4).concat(cands.filter(function (e) { return near.indexOf(e) < 0 || near.indexOf(e) >= 4; }).filter(function (e) { return e.num > year; }).slice(-2).reverse());
       var left = new Float32Array(mask), src = {}, i; // left: was noch fehlt
       for (i = 0; i < left.length; i++) if (left[i] > 0) { H[i * 4] *= 1 - left[i]; H[i * 4 + 1] *= 1 - left[i]; H[i * 4 + 2] *= 1 - left[i]; }
       function step(k) {
@@ -315,10 +342,10 @@
         if (!rest || k >= cands.length) return Promise.resolve(rest);
         var e = cands[k];
         return Promise.all([yearTile(swapTime(url, e.time), sig).then(pixels), tone(url, e.time)]).then(function (r) {
-          var D = r[0].img.data, own = holeMask(r[0].img), t = r[1], used = 0;
+          var D = r[0].img.data, own = holeMask(r[0].img), ownW = whiteMask(r[0].img), t = r[1], used = 0;
           for (var i = 0; i < left.length; i++) {
             if (left[i] <= 0) continue;
-            var w = left[i] * (own ? 1 - own[i] : 1); if (w <= 0) continue;
+            var w = left[i] * (own ? 1 - own[i] : 1) * (ownW ? 1 - ownW[i] : 1); if (w <= 0) continue;
             var j = i * 4, L = luma(D, j);
             for (var c = 0; c < 3; c++) H[j + c] += w * Math.max(0, Math.min(255, (bw ? L : D[j + c]) * t[0] + t[1]));
             left[i] -= w; used += w;
@@ -328,7 +355,7 @@
       }
       return step(0).then(function (rest) {
         // nichts gefunden: heller, neutraler Ton statt Schwarz
-        if (rest) for (var i = 0; i < left.length; i++) if (left[i] > 0) { H[i * 4] += left[i] * 226; H[i * 4 + 1] += left[i] * 230; H[i * 4 + 2] += left[i] * 234; }
+        if (rest) for (var i = 0; i < left.length; i++) if (left[i] > 0) { var wh = white && white[i] > 0; H[i * 4] += left[i] * (wh ? 255 : 226); H[i * 4 + 1] += left[i] * (wh ? 255 : 230); H[i * 4 + 2] += left[i] * (wh ? 255 : 234); }
         host.g.putImageData(host.img, 0, 0);
         var z = Number(m[2]), x = Number(m[3]), y = Number(m[4]), n = Math.pow(2, z);
         function lat(v) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI; }
@@ -336,6 +363,7 @@
         clearTimeout(filledTimer); filledTimer = setTimeout(checkFilled, 900);
         return new Promise(function (ok) { host.c.toBlob(ok, "image/jpeg", 0.93); }).then(function (bl) { return bl.arrayBuffer(); });
       });
+      }
     }).catch(function (err) { if (sig && sig.aborted) throw err; return buf; }); // im Zweifel das Original
   }
   // Welche Jahre stecken im sichtbaren Ausschnitt? { years: ["1971"], open: false } oder null
@@ -460,6 +488,9 @@
     // nicht isStyleLoaded(): das meldet «nicht bereit», solange irgendein Bild lädt (zum Beispiel im Flug)
     if (!map || !entry || !map._zrReady) return false;
     clearTimeout(pool._timer);
+    // Während des Flugs zu einer Adresse bleibt das alte Bild stehen. Die Bilder am Ziel laden schon (aheadOf),
+    // aber nichts von dem, was man unterwegs nur kurz sieht.
+    if (map._fly) { pool._landing = function () { showNow(map, pool, entry, keep); }; if (map === mapA) aheadOf(entry, map._fly); return true; }
     var have = pool[keyOf(entry)], wait = 250 - (Date.now() - (pool._at || 0));
     if (wait > 0 && pool._shown && !(have && map.getSource(have) && map.isSourceLoaded(have))) {
       pool._timer = setTimeout(function () { showNow(map, pool, entry, keep); }, wait);
@@ -488,6 +519,31 @@
     if (!id || map._moving) return true;
     if (lubisMeta[id]) return pool._shown !== id;
     return !!map.getSource(id) && !map.isSourceLoaded(id);
+  }
+  // Bilder am Ziel holen: zuerst die groben, dann die scharfen von der Mitte nach aussen. Der Browser behält sie.
+  function aheadOf(e, to) {
+    if (e.src === "lubis") return;
+    var c = mapA.getContainer(), base = tileUrl(e), z1 = Math.max(0, Math.min(e.maxz, Math.round(to.z + 1)));
+    [Math.max(8, z1 - 2), z1].forEach(function (z) {
+      var n = Math.pow(2, z), s = 512 * Math.pow(2, to.z) / n, lat = to.ll[1] * Math.PI / 180; // s: Grösse einer Kachel auf dem Bildschirm
+      var fx = (to.ll[0] + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n;
+      var w = c.clientWidth / 2 / s, h = c.clientHeight / 2 / s, all = [];
+      for (var x = Math.floor(fx - w); x <= Math.floor(fx + w); x++)
+        for (var y = Math.floor(fy - h); y <= Math.floor(fy + h); y++) all.push([x, y]);
+      all.sort(function (a, b) { return Math.hypot(a[0] + 0.5 - fx, a[1] + 0.5 - fy) - Math.hypot(b[0] + 0.5 - fx, b[1] + 0.5 - fy); });
+      all.slice(0, 60).forEach(function (t) {
+        var u = base.replace("{z}", z).replace("{x}", t[0]).replace("{y}", t[1]);
+        if (!warmed[u]) { warmed[u] = true; fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).catch(function () {}); }
+      });
+    });
+  }
+  function landed() {
+    [[mapA, poolA], [mapB, poolB]].forEach(function (mp) {
+      if (!mp[0]) return;
+      mp[0]._fly = null;
+      var go = mp[1]._landing; mp[1]._landing = null;
+      if (go) go();
+    });
   }
   function showNow(map, pool, entry, keep) {
     if (!pool._base && (entry !== HEUTE_KARTE || pool._shown)) underlay(map, pool, entry); // zuerst anfragen: wenige Bilder, schnell da
@@ -604,7 +660,7 @@
   });
   function tilesFor(e, pad, coarser) {
     if (e.src === "lubis") return [];
-    var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1)) - (coarser || 0));
+    var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1) - (coarser || 0)));
     var n = Math.pow(2, z), b = mapA.getBounds();
     var tx = function (lon) { return Math.floor((lon + 180) / 360 * n); };
     var ty = function (lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
@@ -613,8 +669,8 @@
     for (var x = x0 - p; x <= x1 + p; x++)
       for (var y = y0 - p; y <= y1 + p; y++)
         if (!pad || x < x0 || x > x1 || y < y0 || y > y1) all.push([x, y]);
-    if (pad) { // zuerst dorthin, wohin zuletzt geschoben wurde
-      var cx = (x0 + x1) / 2 + drift[0] * (x1 - x0 + 1) / 2, cy = (y0 + y1) / 2 + drift[1] * (y1 - y0 + 1) / 2;
+    if (pad || coarser < 0) { // zuerst dorthin, wohin zuletzt geschoben wurde (fürs Zoomen: von der Mitte aus)
+      var dr = pad ? drift : [0, 0], cx = (x0 + x1) / 2 + dr[0] * (x1 - x0 + 1) / 2, cy = (y0 + y1) / 2 + dr[1] * (y1 - y0 + 1) / 2;
       all.sort(function (a, c) { return Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(c[0] - cx, c[1] - cy); });
     }
     all.forEach(function (t) { urls.push(base.replace("{z}", z).replace("{x}", t[0]).replace("{y}", t[1])); });
@@ -644,6 +700,7 @@
     // zuerst die Landschaft rundherum im gezeigten Jahr, damit das Verschieben ohne Nachladen geht
     var queue = [], rough = {};
     (state.mode === "vergl" ? [state.a, state.b] : [state.i]).forEach(function (n) { if (list[n]) queue = queue.concat(tilesFor(list[n], 1, 2).map(function (u) { rough[u] = true; return u; }), tilesFor(list[n], state.mode === "vergl" ? 1 : 2)); });
+    if (list[center]) queue = queue.concat(tilesFor(list[center], 0, 1), tilesFor(list[center], 0, -1).slice(0, list[center].ext === "png" ? 12 : 30)); // eine Stufe weiter weg und die Mitte eine Stufe näher
     order.forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(list[n])); });
     // danach die andere Art (Karten oder Luftbilder), damit auch der Wechsel sofort geht
     var other = state.lists[state.kind === "k" ? "l" : "k"];
@@ -666,6 +723,16 @@
     next();
   }
   var warmSoon = debounce(warm, 250);
+
+  // Das erste Bild aus index.html weg, sobald die Karte selbst etwas zeigt oder bewegt wird
+  function firstOff() {
+    var f = $("firstPic"); if (!f || f.className.indexOf("off") > 0) return;
+    f.classList.add("off"); setTimeout(function () { f.remove(); }, 250);
+  }
+  mapA.on("idle", function () { if (poolA._shown) firstOff(); });
+  mapA.on("render", function () { var b = poolA._base; if (poolA._shown && mapA.getSource(poolA._shown) && mapA.isSourceLoaded(poolA._shown) || b && mapA.getSource(b.id) && mapA.isSourceLoaded(b.id)) firstOff(); });
+  ["dragstart", "zoomstart"].forEach(function (n) { mapA.on(n, function (ev) { if (ev.originalEvent) firstOff(); }); });
+  setTimeout(firstOff, 12000);
 
   quietWhileMoving(mapA, poolA);
   if (/[?&]debug/.test(location.search)) window.__zr = { mapA: mapA, poolA: poolA, poolB: poolB, getB: function () { return mapB; }, state: state };
@@ -695,7 +762,10 @@
   function identify(layer, lon, lat, offset) {
     var u = API + "/MapServer/identify?geometryType=esriGeometryPoint&geometry=" + lon + "," + lat +
       "&sr=4326&layers=all:" + layer + "&tolerance=0&mapExtent=0,0,1,1&imageDisplay=0,0,0&returnGeometry=false&lang=de&offset=" + offset;
-    return fetch(u).then(function (r) {
+    // Beim Start hat der kleine Vorspann in index.html diese Abfrage vielleicht schon gestellt
+    var early = window.ZR_EARLY && window.ZR_EARLY[u];
+    if (early) delete window.ZR_EARLY[u];
+    return (early || Promise.reject()).catch(function () { return fetch(u); }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) { return j.results || []; });
@@ -1231,7 +1301,10 @@
   function goTo(ll, z, name, pin, preset, story) {
     stopPlay();
     state.story = story || null;
-    mapA.flyTo({ center: ll, zoom: z, duration: REDUCED ? 0 : 900 });
+    mapA.stop(); landed();
+    var to = { ll: ll, z: z }; mapA._fly = to; if (mapB) mapB._fly = to;
+    mapA.once("moveend", function () { if (mapA._fly === to) setTimeout(landed, 0); });
+    mapA.flyTo({ center: ll, zoom: z, duration: REDUCED ? 0 : 700 });
     if (markerA) markerA.remove();
     if (markerB) markerB.remove();
     markerA = pin ? new maplibregl.Marker({ color: "#1673BD", className: "pin-new" }).setLngLat(ll).addTo(mapA) : null;

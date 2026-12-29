@@ -10,10 +10,29 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://wmts.geo.admin.ch" crossorigin>
 <link rel="preconnect" href="https://api3.geo.admin.ch" crossorigin>
-<link rel="preload" href="vendor/maplibre-gl.js" as="script">
-<link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261229h">
-<link rel="stylesheet" href="apple.css?v=20261229h">
+<script>
+/* Vorspann: fragt schon beim Öffnen ab, was gleich gebraucht wird, während die Programme noch laden (app.js holt es sich ab) */
+(function () {
+  try {
+    var E = window.ZR_EARLY = {}, q = new URLSearchParams(location.hash.slice(1));
+    var lat = Number(q.get("lat")), lon = Number(q.get("lon")), there = lat && lon, zoom = there ? Number(q.get("z")) || 16 : 7, photo = q.get("art") === "luftbild", y = q.get("jahr") || "";
+    function get(u) { var p = fetch(u); p.catch(function () {}); return p; }
+    if (there) {
+      var known = false; try { var hit = (JSON.parse(localStorage.getItem("zr-jahre-v2")) || {})[lon.toFixed(3) + "," + lat.toFixed(3)]; known = hit && Date.now() - hit.t < 6048e5; } catch (e) {}
+      if (!known) [["ch.swisstopo.zeitreihen", 0], ["ch.swisstopo.zeitreihen", 200], ["ch.swisstopo.swissimage-product.metadata", 0]].forEach(function (l) {
+        var u = "https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=" + lon + "," + lat + "&sr=4326&layers=all:" + l[0] + "&tolerance=0&mapExtent=0,0,1,1&imageDisplay=0,0,0&returnGeometry=false&lang=de&offset=" + l[1];
+        E[u] = get(u);
+      });
+    }
+    window.ZR_FIRST = { there: there, lon: there ? lon : 8.23, lat: there ? lat : 46.82, zoom: zoom,
+      layer: !there ? "ch.swisstopo.pixelkarte-farbe/default/current" : photo && /^\d{4}$/.test(y) && !q.get("vergleich") ? "ch.swisstopo.swissimage-product/default/" + y : "" };
+  } catch (e) {}
+})();
+</script>
+<link rel="preload" href="vendor/maplibre-gl.js?v=5.24.0" as="script">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=5.24.0">
+<link rel="stylesheet" href="style.css?v=20261229i">
+<link rel="stylesheet" href="apple.css?v=20261229i">
 </head>
 <body>
 <header class="top">
@@ -26,6 +45,27 @@
 
 <main class="stage">
   <div id="map" class="map" data-i18n-aria="mapLabel" aria-label="Karte"></div>
+  <div id="firstPic" class="first" aria-hidden="true"></div>
+  <script>
+  /* Erstes Bild sofort: ein paar grobe Kacheln genau dort, wo gleich die Karte steht. app.js nimmt sie weg, sobald die Karte ihr Bild hat. */
+  (function () {
+    var f = window.ZR_FIRST, box = document.getElementById("firstPic");
+    if (!f || !f.layer) { box.remove(); return; }
+    var W = box.clientWidth, H = box.clientHeight;
+    // gleiche Rechnung wie die Karte: der Ausschnitt bleibt innerhalb der Schweiz (BOUNDS in app.js), auf breiten Bildschirmen zoomt sie dafür etwas näher
+    function mx(lon) { return (lon + 180) / 360; }
+    function my(lat) { var r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; }
+    var x0 = mx(5.4), x1 = mx(11), y0 = my(48), y1 = my(45.6);
+    var world = Math.max(512 * Math.pow(2, f.zoom), W / (x1 - x0), H / (y1 - y0)), zoom = Math.log(world / 512) / Math.LN2;
+    var cx = Math.min(Math.max(mx(f.lon), x0 + W / 2 / world), x1 - W / 2 / world), cy = Math.min(Math.max(my(f.lat), y0 + H / 2 / world), y1 - H / 2 / world);
+    var z = Math.max(f.there ? 8 : 0, Math.round(zoom + 1) - (f.there ? 2 : 1)), n = Math.pow(2, z), s = world / n, fx = cx * n, fy = cy * n;
+    for (var x = Math.floor(fx - W / 2 / s); x <= Math.floor(fx + W / 2 / s); x++) for (var y = Math.floor(fy - H / 2 / s); y <= Math.floor(fy + H / 2 / s); y++) {
+      var m = new Image(); m.alt = ""; m.crossOrigin = "anonymous"; m.onerror = function () { this.remove(); };
+      m.style.cssText = "left:" + (W / 2 + (x - fx) * s) + "px;top:" + (H / 2 + (y - fy) * s) + "px;width:" + (s + 0.5) + "px;height:" + (s + 0.5) + "px";
+      m.src = "https://wmts.geo.admin.ch/1.0.0/" + f.layer + "/3857/" + z + "/" + x + "/" + y + ".jpeg"; box.appendChild(m);
+    }
+  })();
+  </script>
   <div id="mapB" class="map map-b" aria-hidden="true" hidden></div>
 
   <div class="split" id="split" hidden>
@@ -166,13 +206,13 @@
   <form method="dialog"><button class="close" data-i18n="close">Schliessen</button></form>
 </dialog>
 
-<script src="i18n.js?v=20261229h"></script>
-<script src="entdecken.js?v=20261229h"></script>
-<script src="lubis.js?v=20261229h"></script>
-<script src="vendor/maplibre-gl.js"></script>
-<script src="app.js?v=20261229h"></script>
-<script src="order.js?v=20261229h"></script>
-<script src="ebenen.js?v=20261229h"></script>
-<script src="apple.js?v=20261229h"></script>
+<script src="i18n.js?v=20261229i"></script>
+<script src="entdecken.js?v=20261229i"></script>
+<script src="lubis.js?v=20261229i"></script>
+<script src="vendor/maplibre-gl.js?v=5.24.0"></script>
+<script src="app.js?v=20261229i"></script>
+<script src="order.js?v=20261229i"></script>
+<script src="ebenen.js?v=20261229i"></script>
+<script src="apple.js?v=20261229i"></script>
 </body>
 </html>

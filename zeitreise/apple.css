@@ -491,3 +491,10 @@ body.clean .lay-btn,body.clean .lay-panel,body.clean .lay-tag,body.ordering .lay
 /* Langsame Grafik: Bedienfelder weiss statt Milchglas (Klasse setzt ebenen.js) */
 html.lite{--glass:rgba(255,255,255,.94)}
 html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Erstes Bild, bis die Karte läuft (index.html) */
+.first{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .2s}
+.first img{position:absolute;display:block;max-width:none}
+.first.off{opacity:0}
+/* Suchvorschläge immer über den Knöpfen darunter (das Milchglas legt sie sonst dahinter) */
+.search{z-index:3}
+.topstack:has(.hits:not([hidden])){z-index:6}

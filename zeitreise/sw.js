@@ -1,7 +1,7 @@
 /* Zeitreise Schweiz: Speicher für Kartenbilder.
    Alte Karten und Luftbilder ändern sich nie. Darum hält dieser Speicher sie länger als der Browser
    (swisstopo erlaubt nur eine Stunde) und gibt sie beim nächsten Mal sofort heraus.
-   Nur Kacheln von wmts.geo.admin.ch, sonst nichts. Jeden Monat ein frischer Speicher. */
+   Nur Kacheln von wmts.geo.admin.ch und die Programme dieser Seite. Jeden Monat ein frischer Speicher. */
 "use strict";
 
 var PREFIX = "zr-kacheln-";
@@ -21,6 +21,24 @@ self.addEventListener("activate", function (ev) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+var SHELL = "zr-seite";
+function shell(req, url) {
+  return caches.open(SHELL).then(function (cache) {
+    return cache.match(req.url).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res.ok && res.status === 200 && res.type === "basic") {
+          var copy = res.clone();
+          cache.keys().then(function (keys) { // alte Fassungen derselben Datei wegräumen
+            return Promise.all(keys.filter(function (k) { return new URL(k.url).pathname === url.pathname; }).map(function (k) { return cache.delete(k); }));
+          }).then(function () { return cache.put(req.url, copy); }).catch(function () {});
+        }
+        return res;
+      });
+    });
+  }).catch(function () { return fetch(req); });
+}
+
 var puts = 0;
 function trim(cache) {
   return cache.keys().then(function (keys) {
@@ -33,6 +51,9 @@ self.addEventListener("fetch", function (ev) {
   var req = ev.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
+  // Die Programme der Seite tragen eine Versionsnummer (?v=…) und ändern sich darum nie: beim zweiten Besuch sofort da.
+  // index.html kommt immer frisch vom Server, eine neue Fassung ist also gleich sichtbar.
+  if (url.origin === self.location.origin && /^\?v=[\w.]+$/.test(url.search)) { ev.respondWith(shell(req, url)); return; }
   if (url.hostname !== "wmts.geo.admin.ch") return;
   // «heute» (current) kann sich ändern: nur eine Woche lang aus dem Speicher
   var current = url.pathname.indexOf("/default/current/") > 0;
