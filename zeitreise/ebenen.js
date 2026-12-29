@@ -86,67 +86,110 @@
   function timeFor(e) { var d = DEF[on]; if (!d || d.houses || d.quakes || !e) return null; return d.time ? d.time(e) : at(d.layer); }
   function f(s, o) { return s.replace(/\{(\w)\}/g, function (_, k) { return o[k]; }); }
   function drop(map, id) { if (map.getLayer(id)) map.removeLayer(id); if (map.getSource(id)) map.removeSource(id); map._ov = (map._ov || []).filter(function (x) { return x !== id; }); }
-  // Kachel lesen und behalten (für Auswahl, Antippen und die Frage, welche Farben gerade im Bild sind)
-  var tiles = {}, order = [];
-  function tileData(u) {
-    if (!tiles[u]) {
-      tiles[u] = fetch(u).then(function (q) { if (!q.ok) { var e = new Error("tile " + q.status); e.status = q.status; throw e; } return q.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (im) {
-        var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, 256, 256); return g.getImageData(0, 0, 256, 256);
-      });
-      tiles[u].catch(function () { delete tiles[u]; });
-      order.push(u); if (order.length > 160) delete tiles[order.shift()];
+  // Rechnen mit Kacheln: Auswahl, Grenzen und Farben ablesen. Läuft in einem eigenen Faden (Worker), damit das Verschieben
+  // der Karte nicht stockt. Ohne Worker läuft derselbe Code auf der Seite. Darf darum nichts von aussen benutzen.
+  function CORE() {
+    var tiles = {}, order = [], finders = {};
+    function canvas() { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(256, 256); var c = document.createElement("canvas"); c.width = c.height = 256; return c; }
+    function tileData(u) {
+      if (!tiles[u]) {
+        tiles[u] = fetch(u).then(function (q) { if (!q.ok) { var e = new Error("tile " + q.status); e.status = q.status; throw e; } return q.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (im) {
+          var g = canvas().getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, 256, 256); if (im.close) im.close(); return g.getImageData(0, 0, 256, 256);
+        });
+        tiles[u].catch(function () { delete tiles[u]; });
+        order.push(u); if (order.length > 160) delete tiles[order.shift()];
+      }
+      return tiles[u];
     }
-    return tiles[u];
-  }
-  function rgb(x) { var v = parseInt(x.replace("#", ""), 16); return [v >> 16, v >> 8 & 255, v & 255]; }
-  function finder(cols) { // nächste Farbe, mit Gedächtnis
-    var c = cols.map(rgb), mem = {};
-    return function (a, b, d) {
-      var k = a << 16 | b << 8 | d; if (mem[k] !== undefined) return mem[k];
-      var best = 0, bd = 1e9; c.forEach(function (q, i) { var w = Math.abs(q[0] - a) + Math.abs(q[1] - b) + Math.abs(q[2] - d); if (w < bd) { bd = w; best = i; } });
-      return mem[k] = best;
+    function rgb(x) { var v = parseInt(x.replace("#", ""), 16); return [v >> 16, v >> 8 & 255, v & 255]; }
+    function finder(cols) { // nächste Farbe, mit Gedächtnis
+      var c = cols.map(rgb), mem = {};
+      return function (a, b, d) {
+        var k = a << 16 | b << 8 | d; if (mem[k] !== undefined) return mem[k];
+        var best = 0, bd = 1e9; c.forEach(function (q, i) { var w = Math.abs(q[0] - a) + Math.abs(q[1] - b) + Math.abs(q[2] - d); if (w < bd) { bd = w; best = i; } });
+        return mem[k] = best;
+      };
+    }
+    // Nur die gewählten Klassen einer Kachel
+    function classes(u, k, pick, hex) {
+      return tileData(u).then(function (src) {
+        var find = finders[k] = finders[k] || finder(hex), out = new ImageData(new Uint8ClampedArray(src.data), 256, 256), p = out.data, cols = hex.map(rgb), i, c, q;
+        for (i = 0; i < p.length; i += 4) {
+          if (!p[i + 3]) continue; c = find(p[i], p[i + 1], p[i + 2]);
+          if (k !== "gletscher") { if (pick.indexOf(c) < 0) p[i + 3] = 0; continue; }
+          // Gletscher: die Farbe sagt, wann hier zuletzt Eis war. «1850» heisst darum: alle Flächen, in denen damals Eis lag
+          if (c === 4 && pick.indexOf(4) >= 0) continue;
+          q = Math.min(c, 3); while (q >= 0 && pick.indexOf(q) < 0) q--;
+          if (q < 0) p[i + 3] = 0; else { p[i] = cols[q][0]; p[i + 1] = cols[q][1]; p[i + 2] = cols[q][2]; }
+        }
+        return out;
+      });
+    }
+    // Gemeindegrenzen: Grenzen von 1850 orange, die des gezeigten Jahres violett darüber. Orange bleibt, was es nicht mehr gibt
+    function borders(u, pick, hex) {
+      var all = !pick.length, blank = { data: new Uint8ClampedArray(256 * 256 * 4) };
+      function get(v) { return tileData(v).catch(function (e) { if (e.status === 404 || e.status === 204 || e.status === 400) return blank; throw e; }); }
+      return Promise.all([all || pick.indexOf(0) >= 0 ? get(u) : blank, all || pick.indexOf(1) >= 0 ? get(u.replace(/default\/\w+\//, "default/1850/")) : blank]).then(function (t) {
+        var out = new ImageData(256, 256), p = out.data, A = t[0].data, B = t[1].data, n = rgb(hex[0]), o = rgb(hex[1]), i, j, a, b, dx, dy, near, c, v;
+        for (i = 0; i < p.length; i += 4) {
+          a = A[i + 3]; b = B[i + 3]; if (!a && !b) continue;
+          near = a > 40; // leicht verschobene, neu vermessene Grenzen nicht doppelt zeigen
+          if (!near && b) for (dy = -2; dy <= 2 && !near; dy++) for (dx = -2; dx <= 2; dx++) { j = i + (dy * 256 + dx) * 4 + 3; if (j > 0 && j < p.length && A[j] > 40) { near = true; break; } }
+          c = near ? n : o; v = near ? a : b; p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; p[i + 3] = Math.min(255, v * 1.7);
+        }
+        return out;
+      });
+    }
+    return {
+      tile: function (q) { return (q.k === "gemeinden" ? borders(q.u, q.pick, q.cols) : classes(q.u, q.k, q.pick, q.cols)).then(function (d) { return createImageBitmap(d); }); },
+      warm: function (q) { return Promise.all(q.list.map(function (u) { return tileData(u).catch(function () {}); })).then(function () { return 1; }); },
+      // Farbe an Punkten ablesen: Nummer der Klasse oder -1
+      sample: function (q) {
+        var cols = q.cols.map(rgb);
+        return Promise.all(q.list.map(function (j) { return tileData(j[0]).then(function (im) {
+          var p = (j[2] * 256 + j[1]) * 4, d = im.data, best = -1, bd = 60; if (d[p + 3] < 128) return -1;
+          cols.forEach(function (v, i) { var w = Math.abs(v[0] - d[p]) + Math.abs(v[1] - d[p + 1]) + Math.abs(v[2] - d[p + 2]); if (w < bd) { bd = w; best = i; } }); return best;
+        }, function (e) { if (q.list.length === 1) throw e; return -1; }); }));
+      }
     };
   }
-  function colors(k) { var d = DEF[k]; return d.scale ? d.scale.map(function (c) { return c[0]; }) : k === "boden" ? LAND.map(function (c) { return c[0]; }) : (d.legend || []).map(function (c) { return c[0]; }); }
-  var finders = {};
-  function toPng(im) {
-    var c = document.createElement("canvas"); c.width = c.height = 256; c.getContext("2d").putImageData(im, 0, 0);
-    return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) b.arrayBuffer().then(ok, no); else no(new Error("png")); }, "image/png"); });
-  }
-  // zrf://…#ebene;1.3 : nur die gewählten Klassen einer Kachel
-  function filtered(url) {
-    var m = /^zrf:\/\/(.*)#(\w+);([\d.]*)$/.exec(url), u = "https://" + m[1], k = m[2], pick = m[3] ? m[3].split(".").map(Number) : [];
-    if (k === "gemeinden") return borders(u, pick);
-    return tileData(u).then(function (src) {
-      var find = finders[k] = finders[k] || finder(colors(k)), out = new ImageData(new Uint8ClampedArray(src.data), 256, 256), p = out.data, cols = colors(k).map(rgb), i, c, q;
-      for (i = 0; i < p.length; i += 4) {
-        if (!p[i + 3]) continue; c = find(p[i], p[i + 1], p[i + 2]);
-        if (k !== "gletscher") { if (pick.indexOf(c) < 0) p[i + 3] = 0; continue; }
-        // Gletscher: die Farbe sagt, wann hier zuletzt Eis war. «1850» heisst darum: alle Flächen, in denen damals Eis lag
-        if (c === 4 && pick.indexOf(4) >= 0) continue;
-        q = Math.min(c, 3); while (q >= 0 && pick.indexOf(q) < 0) q--;
-        if (q < 0) p[i + 3] = 0; else { p[i] = cols[q][0]; p[i + 1] = cols[q][1]; p[i + 2] = cols[q][2]; }
-      }
-      return toPng(out);
+  var worker = null, local = null, jobs = {}, jobNo = 0;
+  try {
+    if (window.Worker && window.OffscreenCanvas) {
+      worker = new Worker(URL.createObjectURL(new Blob(["var C=(" + CORE + ")(),off={};onmessage=function(e){var q=e.data;if(q.off){off[q.off]=1;return;}setTimeout(function(){if(off[q.id]){delete off[q.id];return;}C[q.fn](q).then(function(r){delete off[q.id];postMessage({id:q.id,r:r},r&&r.close?[r]:[]);},function(x){postMessage({id:q.id,err:String(x&&x.message||x)});});},0);};"], { type: "text/javascript" })));
+      worker.onmessage = function (e) { var j = jobs[e.data.id]; delete jobs[e.data.id]; if (j) { if (e.data.err) j[1](new Error(e.data.err)); else j[0](e.data.r); } };
+      worker.onerror = function () { var l = jobs; jobs = {}; worker = null; Object.keys(l).forEach(function (i) { run(l[i][2]).then(l[i][0], l[i][1]); }); };
+    }
+  } catch (e) { worker = null; }
+  function run(q, sig) {
+    if (!worker) { local = local || CORE(); return local[q.fn](q); }
+    return new Promise(function (ok, no) {
+      var id = q.id = ++jobNo; jobs[id] = [ok, no, q]; worker.postMessage(q);
+      if (sig) sig.addEventListener("abort", function () { if (jobs[id]) { delete jobs[id]; if (worker) worker.postMessage({ off: id }); no(new DOMException("aborted", "AbortError")); } });
     });
   }
-  // Gemeindegrenzen: Grenzen von 1850 orange, die des gezeigten Jahres violett darüber. Orange bleibt, was es nicht mehr gibt
   var NOW = "#7A28D8", OLD = "#F26B0F";
-  function borders(u, pick) {
-    var all = !pick.length, blank = { data: new Uint8ClampedArray(256 * 256 * 4) };
-    function get(v) { return tileData(v).catch(function (e) { if (e.status === 404 || e.status === 204 || e.status === 400) return blank; throw e; }); }
-    return Promise.all([all || pick.indexOf(0) >= 0 ? get(u) : blank, all || pick.indexOf(1) >= 0 ? get(u.replace(/default\/\w+\//, "default/1850/")) : blank]).then(function (t) {
-      var out = new ImageData(256, 256), p = out.data, n = rgb(NOW), o = rgb(OLD), i, a, b, near;
-      for (i = 0; i < p.length; i += 4) {
-        a = t[0].data[i + 3]; b = t[1].data[i + 3]; if (!a && !b) continue;
-        near = a > 40; // leicht verschobene, neu vermessene Grenzen nicht doppelt zeigen
-        if (!near && b) for (var dy = -2; dy <= 2 && !near; dy++) for (var dx = -2; dx <= 2; dx++) { var j = i + (dy * 256 + dx) * 4 + 3; if (j > 0 && j < p.length && t[0].data[j] > 40) { near = true; break; } }
-        var c = near ? n : o, v = near ? a : b; p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; p[i + 3] = Math.min(255, v * 1.7);
-      }
-      return toPng(out);
-    });
-  }
-  if (window.maplibregl && window.maplibregl.addProtocol) window.maplibregl.addProtocol("zrf", function (q) { return filtered(q.url).then(function (b) { return { data: b }; }); });
+  function colors(k) { var d = DEF[k]; return k === "gemeinden" ? [NOW, OLD] : d.scale ? d.scale.map(function (c) { return c[0]; }) : k === "boden" ? LAND.map(function (c) { return c[0]; }) : (d.legend || []).map(function (c) { return c[0]; }); }
+  // zrf://…#ebene;1.3 : nur die gewählten Klassen einer Kachel
+  if (window.maplibregl && window.maplibregl.addProtocol) window.maplibregl.addProtocol("zrf", function (q, abort) {
+    var m = /^zrf:\/\/(.*)#(\w+);([\d.]*)$/.exec(q.url);
+    return run({ fn: "tile", u: "https://" + m[1], k: m[2], pick: m[3] ? m[3].split(".").map(Number) : [], cols: colors(m[2]) }, abort && abort.signal).then(function (b) { return { data: b }; });
+  });
+  // Eine Reihe Kacheln rund um den Ausschnitt vorholen, wenn die Karte ruht: dann ist beim Verschieben schon etwas da
+  var ringT = 0, ringDone = {}, ringN = 0;
+  function ring() { clearTimeout(ringT); ringT = setTimeout(function () {
+    var m = A.mapA(), d = DEF[on], c = navigator.connection; if (!d || !m._ovId || !m.getSource(m._ovId) || m.isMoving() || hideAll() || c && (c.saveData || /2g|3g/.test(c.effectiveType || ""))) return;
+    var tpl = m.getSource(m._ovId).tiles[0], z = Math.max(7, Math.min(d.maxz, Math.round(m.getZoom() + (d.big ? 0 : 1)))), n = Math.pow(2, z), b = m.getBounds(), l = [], x, y;
+    function ty(lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); }
+    var x0 = Math.floor((b.getWest() + 180) / 360 * n) - 1, x1 = Math.floor((b.getEast() + 180) / 360 * n) + 1, y0 = ty(b.getNorth()) - 1, y1 = ty(b.getSouth()) + 1;
+    for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) if (x === x0 || x === x1 || y === y0 || y === y1) {
+      var u = tpl.replace("zrf:", "https:").replace(/#.*/, "").replace("{z}", z).replace("{x}", x).replace("{y}", y); if (ringDone[u]) continue; ringDone[u] = 1; l.push(u);
+      if (d.mix) { u = u.replace(/default\/\w+\//, "default/1850/"); if (!ringDone[u]) { ringDone[u] = 1; l.push(u); } }
+    }
+    ringN += l.length; if (ringN > 1500) { ringN = 0; ringDone = {}; }
+    l = l.slice(0, 60); if (!l.length) return;
+    if (tpl.indexOf("zrf:") === 0) run({ fn: "warm", list: l }).catch(function () {}); else l.forEach(function (u) { fetch(u).catch(function () {}); });
+  }, 500); }
 
   function put(map, time) {
     if (!map || !map._zrReady) return;
@@ -158,13 +201,15 @@
     var d = DEF[on], id = "zr-ov" + (++seq);
     map.addSource(id, { type: "raster", tiles: [d.mix || pk.length ? WMTS.replace("https", "zrf").replace("{l}", time.l).replace("{t}", time.t) + "#" + on + ";" + pk.join(".") : WMTS.replace("{l}", time.l).replace("{t}", time.t)], tileSize: d.big ? 512 : 256, minzoom: 7, maxzoom: d.maxz });
     map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-opacity": 0.001, "raster-opacity-transition": { duration: 160, delay: 0 }, "raster-fade-duration": 0, "raster-resampling": d.near ? "nearest" : "linear", "raster-saturation": d.strong ? 1 : 0, "raster-brightness-max": d.strong ? 0.8 : 1, "raster-hue-rotate": d.hue || 0 } });
+    // Zwischenjahre, die nie sichtbar wurden, sofort weg: sonst laden beim schnellen Schieben alle gleichzeitig
+    old = old.filter(function (o) { if (o === map._ovSeen) return true; drop(map, o); return false; });
     map._ov = old.concat(id); map._ovId = id;
     // erst zeigen, wenn die Kacheln da sind: so flackert es beim Schieben durch die Jahre nicht
     var done = false, t = setTimeout(show, 2500);
     function show() {
       if (done) return; done = true; clearTimeout(t); map.off("sourcedata", data);
       if (map._ovId !== id || !map.getLayer(id)) { drop(map, id); return; }
-      map.setPaintProperty(id, "raster-opacity", op[on]);
+      map._ovSeen = id; map.setPaintProperty(id, "raster-opacity", op[on]);
       setTimeout(function () { old.forEach(function (o) { if (o !== map._ovId) drop(map, o); }); }, 180);
     }
     function data(ev) { if (ev.sourceId === id && map.getSource(id) && map.isSourceLoaded(id)) show(); }
@@ -177,7 +222,7 @@
     put(A.mapA(), timeFor(s[s.length - 1])); // im Vergleich zeigt mapA das rechte Bild, mapB das linke
     var mb = A.mapB();
     if (mb) { if (s.length > 1) { if (mb._zrReady) put(mb, timeFor(s[0])); else mb.once("load", function () { setTimeout(draw, 0); }); } }
-    houses(); quakes(); town(); chip(s); lift(); look(s);
+    houses(); quakes(); town(); chip(s); lift(); look(s); if (on) ring();
   }
 
   /* ---------- Baujahr der Häuser ---------- */
@@ -202,16 +247,18 @@
   }
   function pump() {
     while (busy < 4 && queue.length) (function (k) {
-      busy++; loadCell(k).then(function (l) { cells[k] = l; }, function () { delete cells[k]; }).then(function () { busy--; paint(); pump(); });
+      busy++; loadCell(k).then(function (l) { cells[k] = l; }, function () { delete cells[k]; }).then(function () { busy--; cellNo++; soon(); pump(); });
     })(queue.shift());
   }
+  var cellNo = 0, paintT = 0;
+  function soon() { if (paintT) return; paintT = setTimeout(function () { paintT = 0; if (A.mapA().isMoving()) { soon(); return; } paint(); }, busy ? 400 : 60); }
   function hideAll() { return document.body.classList.contains("ordering") || document.body.classList.contains("order-shooting"); }
   function houses() {
     var m = A.mapA(), act = on === "baujahr" && !hideAll();
     if (act && m.getZoom() >= HZ) {
       var b = m.getBounds(), x, y, k; queue = queue.filter(function (q) { delete cells[q]; return false; });
       for (x = Math.floor(b.getWest() / CX); x <= Math.floor(b.getEast() / CX); x++) for (y = Math.floor(b.getSouth() / CY); y <= Math.floor(b.getNorth() / CY); y++) { k = x + "/" + y; if (!cells[k]) { cells[k] = "wait"; queue.push(k); } }
-      pump();
+      trim(); pump();
     }
     paint();
   }
@@ -225,14 +272,20 @@
       shakes.sort(function (a, b) { return a.properties.era - b.properties.era; }); paint();
     }).catch(function (e) { shakes = null; if (window.console) console.warn("erdbeben", e); });
   }
+  // Zu viele Felder im Speicher: die weit entfernten vergessen
+  function trim() {
+    var l = Object.keys(cells); if (l.length < 260) return; var c = A.mapA().getCenter(), cx = c.lng / CX, cy = c.lat / CY;
+    function far(k) { var p = k.split("/"); return Math.max(Math.abs(p[0] - cx), Math.abs(p[1] - cy)); }
+    l.filter(function (k) { return cells[k] !== "wait"; }).sort(function (a, b) { return far(b) - far(a); }).slice(0, 120).forEach(function (k) { delete cells[k]; }); cellNo++;
+  }
   function paint() {
     var hs = on === "baujahr", act = (hs || on === "erdbeben") && !hideAll(), s = sides(), mb = A.mapB(), feats = null;
     [[A.mapA(), s[s.length - 1]], [mb, s.length > 1 ? s[0] : null]].forEach(function (v) {
       var m = v[0], e = v[1]; if (!m || !m._zrReady) return;
       if (!act || !e || m._hk !== on) { if (m.getLayer("zr-houses")) m.removeLayer("zr-houses"); if (m.getSource("zr-houses")) m.removeSource("zr-houses"); m._hk = on; if (!act || !e) return; }
-      if (!feats) { feats = []; if (hs) Object.keys(cells).forEach(function (k) { if (cells[k] !== "wait") feats = feats.concat(cells[k]); }); else feats = shakes || []; }
-      var data = { type: "FeatureCollection", features: feats }, C = hs ? ERA : QC;
-      if (m.getSource("zr-houses")) { if (m._hn !== feats.length) m.getSource("zr-houses").setData(data); }
+      if (!feats) { feats = []; if (hs) Object.keys(cells).forEach(function (k) { var l = cells[k]; if (l !== "wait") for (var i = 0; i < l.length; i++) feats.push(l[i]); }); else feats = shakes || []; }
+      var sig = hs ? "h" + cellNo : "q" + feats.length, data = { type: "FeatureCollection", features: feats }, C = hs ? ERA : QC;
+      if (m.getSource("zr-houses")) { if (m._hn !== sig) m.getSource("zr-houses").setData(data); }
       else {
         m.addSource("zr-houses", { type: "geojson", data: data });
         m.addLayer({ id: "zr-houses", type: "circle", source: "zr-houses", minzoom: hs ? HZ - 0.1 : 0, paint: {
@@ -240,7 +293,7 @@
           "circle-stroke-width": hs ? ["interpolate", ["linear"], ["zoom"], 15.5, 0.8, 17, 2] : 1.5, "circle-stroke-color": hs ? "#fff" : "#12243D",
           "circle-color": ["match", ["get", "era"], 0, C[0], 1, C[1], 2, C[2], 3, C[3], 4, ERA[4], ERA[5]] } });
       }
-      m._hn = feats.length;
+      m._hn = sig;
       var pick = picked(on, e.num); if (!pick.length) pick = [0, 1, 2, 3, 4, 5];
       m.setPaintProperty("zr-houses", "circle-opacity", op[on]); m.setPaintProperty("zr-houses", "circle-stroke-opacity", op[on]);
       m.setFilter("zr-houses", ["all", ["<=", ["get", "from"], hs ? e.num || 9999 : 9999], ["in", ["get", "era"], ["literal", pick]]]);
@@ -334,14 +387,11 @@
 
   /* ---------- Antippen ---------- */
   // Farbe einer Kachel an einem Ort lesen (Klima und Bodennutzung haben keine Abfrage)
-  function pixel(src, z, ll, list) {
+  function spot(src, z, ll) {
     var n = Math.pow(2, z), x = (ll.lng + 180) / 360 * n, r = ll.lat * Math.PI / 180, y = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
-    return tileData(WMTS.replace("{l}", src.l).replace("{t}", src.t).replace("{z}", z).replace("{x}", Math.floor(x)).replace("{y}", Math.floor(y))).then(function (im) {
-      var p = (Math.floor(y % 1 * 256) * 256 + Math.floor(x % 1 * 256)) * 4, d = im.data; if (d[p + 3] < 128) return null;
-      var best = null, bd = 1e9; list.forEach(function (c) { var v = rgb(c[0]), w = Math.abs(v[0] - d[p]) + Math.abs(v[1] - d[p + 1]) + Math.abs(v[2] - d[p + 2]); if (w < bd) { bd = w; best = c; } });
-      return bd < 60 ? best : null;
-    });
+    return [WMTS.replace("{l}", src.l).replace("{t}", src.t).replace("{z}", z).replace("{x}", Math.floor(x)).replace("{y}", Math.floor(y)), Math.floor(x % 1 * 256), Math.floor(y % 1 * 256)];
   }
+  function pixel(src, z, ll, list) { return run({ fn: "sample", list: [spot(src, z, ll)], cols: list.map(function (c) { return c[0]; }) }).then(function (r) { return r[0] < 0 ? null : list[r[0]]; }); }
   function span(c, unit) { return c[1].replace(" / ", L().to) + " " + unit; }
   var READ = {
     kultur: function (a, y, l) { return [[a.beschreibung, String(a["objektart_" + l + "_list"] || a.objektart_de_list || "").split(",").pop().trim(), [a.adresse_list, a.gemeinde].filter(Boolean).join(", ")]]; },
@@ -542,13 +592,13 @@
   var lookNo = 0;
   function look(s) {
     var k = on, d = DEF[k]; if (!d || !(d.scale || k === "boden") || hideAll()) return;
-    var no = ++lookNo, m = A.mapA(), b = m.getBounds(), z = Math.min(d.maxz, Math.max(7, Math.floor(m.getZoom() + 1))), cols = d.scale || LAND, jobs = [], i, j;
-    s.map(timeFor).filter(Boolean).forEach(function (src) { for (i = 0; i < 14; i++) for (j = 0; j < 10; j++) jobs.push(pixel(src, z, { lng: b.getWest() + (b.getEast() - b.getWest()) * (i + 0.5) / 14, lat: b.getSouth() + (b.getNorth() - b.getSouth()) * (j + 0.5) / 10 }, cols).catch(function () { return null; })); });
-    Promise.all(jobs).then(function (r) {
-      if (no !== lookNo || on !== k) return; var set = {}; r.forEach(function (c) { if (c) set[cols.indexOf(c)] = 1; });
+    var no = ++lookNo, m = A.mapA(), b = m.getBounds(), z = Math.min(d.maxz, Math.max(7, Math.floor(m.getZoom() + 1))), cols = d.scale || LAND, pts = [], i, j;
+    s.map(timeFor).filter(Boolean).forEach(function (src) { for (i = 0; i < 14; i++) for (j = 0; j < 10; j++) pts.push(spot(src, z, { lng: b.getWest() + (b.getEast() - b.getWest()) * (i + 0.5) / 14, lat: b.getSouth() + (b.getNorth() - b.getSouth()) * (j + 0.5) / 10 })); });
+    run({ fn: "sample", list: pts, cols: cols.map(function (c) { return c[0]; }) }).then(function (r) {
+      if (no !== lookNo || on !== k) return; var set = {}; r.forEach(function (c) { if (c >= 0) set[c] = 1; });
       var l = Object.keys(set).map(Number).sort(function (a, c) { return a - c; }); if (!l.length || (present[k] || []).join() === l.join()) return;
       present[k] = l; chip(sides()); lift(); if (!panel.hidden && !big.matches) list();
-    });
+    }).catch(function () {});
   }
   function jump(txt, fn) { var j = h("button", "lay-jump", txt); j.type = "button"; j.addEventListener("click", fn); return j; }
   // Klima: beide Zeiträume in der Bildmitte, so sieht man den Unterschied sofort
@@ -583,14 +633,24 @@
   function start() {
     if (A) return; A = window.ZR_APP; build(); home(); if (big.addEventListener) big.addEventListener("change", function () { home(); lift(); }); else big.addListener(home);
     if (first) { on = first; window.ZR_EBENE = on; }
-    var lastKey = ""; document.addEventListener("zr-render", function () { var k = sides().map(function (e) { return e && e.label; }).join(); if (k !== lastKey) { lastKey = k; if (!gem) unbubble(); } draw(); });
+    var lastKey = "", drawT = 0, drawAt = 0; function go() { drawAt = Date.now(); draw(); }
+    document.addEventListener("zr-render", function () { var k = sides().map(function (e) { return e && e.label; }).join(); if (k !== lastKey) { lastKey = k; if (!gem) unbubble(); } clearTimeout(drawT); var w = Date.now() - drawAt; if (w > 600) go(); else drawT = setTimeout(go, 220); drawAt = Date.now(); });
     document.addEventListener("zr-overlay-top", function () { [A.mapA(), A.mapB()].forEach(function (m) { if (m) (m._ov || []).concat("zr-town-fill", "zr-town-line", "zr-town-old", "zr-houses").forEach(function (id) { if (m.getLayer(id)) m.moveLayer(id); }); }); });
     window.addEventListener("hashchange", function () { var k = fromHash(); if (k === on) return; back = null; unbubble(); on = k; window.ZR_EBENE = k || ""; draw(); if (!panel.hidden) list(); }, true); // vor app.js lesen, das den Link neu schreibt
     new MutationObserver(function () { if (document.body.classList.contains("ordering")) { if (!panel.hidden) open(false); unbubble(); } draw(); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(function () { draw(); if (!panel.hidden) list(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
     if (window.ResizeObserver) new ResizeObserver(lift).observe(document.getElementById("card"));
     A.mapA().on("click", tapAt);
-    var moved = 0; A.mapA().on("moveend", function () { if (!on || !(DEF[on].houses || DEF[on].scale || on === "boden")) return; clearTimeout(moved); moved = setTimeout(draw, 250); });
+    // Ruckelt das Verschieben, fällt der Milchglas-Effekt der Bedienfelder weg: er kostet auf schwacher Grafik fast die halbe Zeit
+    var slow = 0, root = document.documentElement;
+    A.mapA().on("movestart", function () {
+      if (root.classList.contains("lite")) return; var t = 0, n = 0, bad = 0;
+      requestAnimationFrame(function step(now) {
+        if (!A.mapA().isMoving() || n > 40) { if (n >= 10) { slow = bad > n / 2 ? slow + 1 : 0; if (slow >= 2) root.classList.add("lite"); } return; }
+        if (t && now - t < 500) { n++; if (now - t > 28) bad++; } t = now; requestAnimationFrame(step);
+      });
+    });
+    var moved = 0; A.mapA().on("moveend", function () { if (on) ring(); if (!on || !(DEF[on].houses || DEF[on].scale || on === "boden")) return; clearTimeout(moved); moved = setTimeout(draw, 250); });
     draw(); lift();
   }
   if (window.ZR_APP) start(); else document.addEventListener("zr-ready", start);

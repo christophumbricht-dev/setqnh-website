@@ -488,3 +488,6 @@ body.clean .lay-btn,body.clean .lay-panel,body.clean .lay-tag,body.ordering .lay
   .lay-era{min-height:42px;flex:none;font-size:.824rem;padding:0 11px}
 }
 @media (max-width:767px) and (max-height:700px){body.lay-info .mode{visibility:hidden}}
+/* Langsame Grafik: Bedienfelder weiss statt Milchglas (Klasse setzt ebenen.js) */
+html.lite{--glass:rgba(255,255,255,.94)}
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

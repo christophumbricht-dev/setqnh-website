@@ -454,24 +454,46 @@
       setTimeout(function () { drop(map, id); }, FADE + 60);
     });
   }
+  // Beim schnellen Schieben durch die Jahre höchstens alle 250 ms ein neues Jahr laden. Sonst laden 20 Jahre gleichzeitig,
+  // die Leitung ist verstopft und es bleiben helle Flächen stehen. Schon geladene Jahre erscheinen sofort.
   function showOn(map, pool, entry, keep) {
     // nicht isStyleLoaded(): das meldet «nicht bereit», solange irgendein Bild lädt (zum Beispiel im Flug)
     if (!map || !entry || !map._zrReady) return false;
+    clearTimeout(pool._timer);
+    var have = pool[keyOf(entry)], wait = 250 - (Date.now() - (pool._at || 0));
+    if (wait > 0 && pool._shown && !(have && map.getSource(have) && map.isSourceLoaded(have))) {
+      pool._timer = setTimeout(function () { showNow(map, pool, entry, keep); }, wait);
+      return true;
+    }
+    return showNow(map, pool, entry, keep);
+  }
+  function showNow(map, pool, entry, keep) {
     var id = ensureLayer(map, pool, entry);
+    pool._at = Date.now();
     keep = keep || [];
-    keep.forEach(function (e) { ensureLayer(map, pool, e); });
     pool._want = id;
+    // Zwischenjahre, die niemand mehr braucht, sofort weg: das bricht auch ihre Ladevorgänge ab
+    var need = {}; need[id] = need[pool._shown] = need[pool._under] = true; keep.forEach(function (e) { need[pool[keyOf(e)]] = true; });
+    Object.keys(pool).forEach(function (k) { if (k.charAt(0) !== "_" && !need[pool[k]]) { drop(map, pool[k]); delete pool[k]; } });
+    // Nachbarjahre erst vorladen, wenn der Regler kurz ruht
+    clearTimeout(pool._keep);
+    pool._keep = setTimeout(function () { if (pool._want === id && map.getStyle()) keep.forEach(function (e) { ensureLayer(map, pool, e); }); document.dispatchEvent(new Event("zr-overlay-top")); }, pool._shown ? 300 : 0);
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible"); // das gewünschte Bild lädt immer, auch während einer Bewegung
     var done = false;
     function reveal() {
       if (done || pool._want !== id || !map.getLayer(id)) return;
       done = true;
       map.moveLayer(id); document.dispatchEvent(new Event("zr-overlay-top"));
+      if (pool._shown !== id && !pool._under) pool._under = pool._shown;
       pool._shown = id;
       map.setLayoutProperty(id, "visibility", "visible");
       map.setPaintProperty(id, "raster-opacity", 1);
-      setTimeout(function () {
+      // Fehlen noch Kacheln, bleibt das vorherige Bild darunter liegen, bis alles da ist (sonst helle Löcher in der Karte)
+      var since = Date.now();
+      setTimeout(function clean() {
         if (pool._want !== id) return;
+        if (!lubisMeta[id] && map.getSource(id) && !map.isSourceLoaded(id) && Date.now() - since < 20000) { setTimeout(clean, 250); return; }
+        pool._under = null;
         var keepIds = {}; keepIds[id] = true;
         keep.forEach(function (e) { keepIds[pool[keyOf(e)]] = true; });
         Object.keys(pool).forEach(function (k) {
@@ -497,7 +519,7 @@
       if (map.isSourceLoaded(id)) { map.off("sourcedata", onData); reveal(); }
     }
     map.on("sourcedata", onData);
-    setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 3000);
+    setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 5000);
     return true;
   }
   function drop(map, id) {
@@ -519,7 +541,7 @@
       Object.keys(pool).forEach(function (k) {
         if (k.charAt(0) === "_") return;
         var id = pool[k];
-        if (id !== pool._want && id !== pool._shown && map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
+        if (id !== pool._want && id !== pool._shown && id !== pool._under && map.getLayer(id)) map.setLayoutProperty(id, "visibility", vis);
       });
     }
     map.on("movestart", function () { setAll("none"); });
