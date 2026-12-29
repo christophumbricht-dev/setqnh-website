@@ -526,7 +526,7 @@
     var c = mapA.getContainer(), base = tileUrl(e), z1 = Math.max(0, Math.min(e.maxz, Math.round(to.z + 1)));
     [Math.max(8, z1 - 2), z1].forEach(function (z) {
       var n = Math.pow(2, z), s = 512 * Math.pow(2, to.z) / n, lat = to.ll[1] * Math.PI / 180; // s: Grösse einer Kachel auf dem Bildschirm
-      var fx = (to.ll[0] + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n;
+      var fx = (to.ll[0] + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n + (to.dy || 0) / s;
       var w = c.clientWidth / 2 / s, h = c.clientHeight / 2 / s, all = [];
       for (var x = Math.floor(fx - w); x <= Math.floor(fx + w); x++)
         for (var y = Math.floor(fy - h); y <= Math.floor(fy + h); y++) all.push([x, y]);
@@ -1046,12 +1046,13 @@
       interactive: false, attributionControl: false, renderWorldCopies: false,
       fadeDuration: 0, refreshExpiredTiles: false, maxTileCacheZoomLevels: 3
     });
+    syncB();
     mapB.on("load", function () { mapB._zrReady = true; shown.b = null; Object.keys(poolB).forEach(function (k) { delete poolB[k]; }); render(true); });
     quietWhileMoving(mapB, poolB);
     if (markerA) markerB = new maplibregl.Marker({ color: "#1673BD" }).setLngLat(markerA.getLngLat()).addTo(mapB);
   }
   function syncB() {
-    if (mapB) mapB.jumpTo({ center: mapA.getCenter(), zoom: mapA.getZoom() });
+    if (mapB) mapB.jumpTo({ center: mapA.getCenter(), zoom: mapA.getZoom(), padding: mapA.getPadding() });
   }
   mapA.on("move", syncB);
 
@@ -1297,19 +1298,39 @@
     goTo([Number(h.lon), Number(h.lat)], ZOOMS[h.origin] || 15, plain(h.label), h.origin === "address" || h.origin === "parcel");
   }
 
+  // Am Handy verdeckt das Bedienfeld die untere Hälfte. Die Karte rechnet darum mit der Mitte des freien Teils:
+  // Nadel, Zoomen und Teilen beziehen sich darauf. Gemessen wird das Feld so, wie es nach dem Laden der Jahre aussieht.
+  function freePad() {
+    var none = { top: 0, bottom: 0, left: 0, right: 0 }, card = $("card"), box = mapA.getContainer().getBoundingClientRect(), v = state.mode === "vergl";
+    var set = [[el.startBox, true], [el.here, !state.here], [el.reiseBox, v], [el.verglBox, !v], [el.actions, false], [el.kindSeg, false], [$("orderBtn"), false]].filter(function (a) { return a[0]; }).map(function (a) { var was = a[0].hidden; a[0].hidden = a[1]; return [a[0], was]; });
+    if (state.here) el.here.textContent = T.here + " " + state.here;
+    fitButtons();
+    var c = card.getBoundingClientRect(), t = document.querySelector(".topstack").getBoundingClientRect();
+    set.forEach(function (a) { a[0].hidden = a[1]; });
+    var top = Math.max(0, t.bottom - box.top), bottom = box.bottom - c.top;
+    if (box.width >= 768 || c.width < box.width * 0.7 || !c.height || box.height - top - bottom < 60) return none;
+    return { top: Math.round(top + 24), bottom: Math.round(bottom), left: 0, right: 0 }; // 24: Platz für die Nadel, die nach oben ragt
+  }
+  var padW = 0;
+  mapA.on("resize", function () { // Gerät gedreht: wieder die ganze Fläche nehmen
+    var w = mapA.getContainer().clientWidth;
+    if (padW && padW !== w) { mapA.jumpTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 } }); padW = 0; }
+  });
+
   // Zu einem Ort fliegen, Nadel setzen, «Sie sind hier» zeigen, Jahre laden
   function goTo(ll, z, name, pin, preset, story) {
     stopPlay();
     state.story = story || null;
     mapA.stop(); landed();
-    var to = { ll: ll, z: z }; mapA._fly = to; if (mapB) mapB._fly = to;
+    state.here = name || "";
+    var pad = freePad(); padW = mapA.getContainer().clientWidth;
+    var to = { ll: ll, z: z, dy: (pad.bottom - pad.top) / 2 }; mapA._fly = to; if (mapB) mapB._fly = to;
     mapA.once("moveend", function () { if (mapA._fly === to) setTimeout(landed, 0); });
-    mapA.flyTo({ center: ll, zoom: z, duration: REDUCED ? 0 : 700 });
+    mapA.flyTo({ center: ll, zoom: z, padding: pad, duration: REDUCED ? 0 : 700 });
     if (markerA) markerA.remove();
     if (markerB) markerB.remove();
     markerA = pin ? new maplibregl.Marker({ color: "#1673BD", className: "pin-new" }).setLngLat(ll).addTo(mapA) : null;
     markerB = markerA && mapB ? new maplibregl.Marker({ color: "#1673BD" }).setLngLat(ll).addTo(mapB) : null;
-    state.here = name || "";
     if (preset) pendingHash = preset;
     loadYears(ll[0], ll[1]);
     render(false);

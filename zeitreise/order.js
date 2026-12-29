@@ -340,6 +340,13 @@
     $("oHint2").hidden = sel.product !== "pair";
     check();
   }
+  // Was vorher in der Mitte der freien Karte lag (zum Beispiel die Nadel), liegt jetzt in der Mitte des Rahmens
+  var padBefore = null;
+  function centre() {
+    if (!document.body.classList.contains("ordering")) return;
+    var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect(), d = 2 * (fr.top + fr.height / 2 - box.top) - box.height;
+    map.jumpTo({ center: map.getCenter(), padding: { top: Math.max(0, Math.round(d)), bottom: Math.max(0, Math.round(-d)), left: 0, right: 0 } });
+  }
   function open() {
     var app = A();
     if (!app.state.lists[app.state.kind].length) return;
@@ -350,10 +357,11 @@
     chips();
     place();
     // Zu nah für das kleinste Format? Dann gleich passend herauszoomen, der Ausschnitt bleibt in der Mitte
-    setTimeout(function () { place(); if (!check()) fit(); }, 60);
+    padBefore = app.mapA().getPadding();
+    setTimeout(function () { place(); centre(); if (!check()) fit(); }, 60);
     $("oNext").focus();
   }
-  function close() { document.body.classList.remove("ordering"); A().render(false); var b = $("orderBtn"); if (b) b.focus(); }
+  function close() { document.body.classList.remove("ordering"); if (padBefore) { var m = A().mapA(); m.jumpTo({ center: m.getCenter(), padding: padBefore }); padBefore = null; } A().render(false); var b = $("orderBtn"); if (b) b.focus(); }
 
   /* ---------- Bild aus dem Rahmen holen ---------- */
   function waitIdle(map) {
