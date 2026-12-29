@@ -2,6 +2,7 @@
    Alles läuft im Browser. Daten: wmts.geo.admin.ch (Kacheln), api3.geo.admin.ch (Suche, Jahre pro Ort). */
 (function () {
   "use strict";
+  window.ZR_EBENE = new URLSearchParams(location.hash.slice(1)).get("ebene") || ""; // für ebenen.js merken, bevor setHash den Link neu schreibt
 
   var WMTS = "https://wmts.geo.admin.ch/1.0.0/{layer}/default/{time}/3857/{z}/{x}/{y}.{ext}";
   var API = "https://api3.geo.admin.ch/rest/services/api";
@@ -119,6 +120,7 @@
   }
   function shownTimes() { var o = {}; shownEntries().forEach(function (e) { if (e) o[e.time] = true; }); return o; }
   function refreshPlaceholders() {
+    clearTimeout(filledTimer); filledTimer = setTimeout(checkFilled, 1200);
     shownEntries().forEach(function (e) {
       if (!e || !placeholders[e.time]) return;
       var list = placeholders[e.time]; delete placeholders[e.time];
@@ -133,7 +135,7 @@
     var shown = state.mode === "vergl" ? [cur("a"), cur("b")] : [cur()];
     shown.forEach(function (e) {
       if (!e || e.layer !== "ch.swisstopo.swissimage-product" || !coarse[e.time] || coarseTold[e.time]) return;
-      coarseTold[e.time] = true;
+      coarseTold[e.time] = true; if (filledText(e)) return; // der Hinweis auf das gefüllte Jahr ist wichtiger
       sayFor(T.coarse.replace("{y}", disp(e)), 6000);
     });
   }
@@ -231,6 +233,134 @@
     }
     return tryLevel(0);
   }
+  /* Schwarze Lücken: Zwischen zwei Flugstreifen fehlt in manchen Jahren ein Stück, swisstopo liefert dort reines Schwarz.
+     Wir füllen es mit dem zeitlich nächsten Luftbild (höchstens HOLE_YEARS Jahre daneben), in Helligkeit und Kontrast angepasst,
+     und sagen es dazu. Gibt es keines, bleibt die Stelle hell statt schwarz. */
+  var HOLE_YEARS = 12, S = 256;
+  var filled = {};      // Jahr (time) -> { "z/x/y": { b: [w,s,e,n], src: { 1971: true }, open: true } }
+  var filledTold = {}, filledTimer = null, toneCache = new Map();
+  function pixels(buf) {
+    return createImageBitmap(new Blob([buf])).then(function (bmp) {
+      var c = document.createElement("canvas"); c.width = c.height = S;
+      var g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, S, S);
+      if (bmp.close) bmp.close();
+      return { c: c, g: g, img: g.getImageData(0, 0, S, S) };
+    });
+  }
+  // Mittel über ein Quadrat (Radius r). Ausserhalb der Kachel gilt der Randwert.
+  function box(src, r) {
+    var tmp = new Float32Array(S * S), out = new Float32Array(S * S), w = 2 * r + 1, x, y, k, s;
+    for (y = 0; y < S; y++) { s = 0; for (k = -r; k <= r; k++) s += src[y * S + Math.max(0, Math.min(S - 1, k))];
+      for (x = 0; x < S; x++) { tmp[y * S + x] = s / w; s += src[y * S + Math.min(S - 1, x + r + 1)] - src[y * S + Math.max(0, x - r)]; } }
+    for (x = 0; x < S; x++) { s = 0; for (k = -r; k <= r; k++) s += tmp[Math.max(0, Math.min(S - 1, k)) * S + x];
+      for (y = 0; y < S; y++) { out[y * S + x] = s / w; s += tmp[Math.min(S - 1, y + r + 1) * S + x] - tmp[Math.max(0, y - r) * S + x]; } }
+    return out;
+  }
+  // Lücke = zusammenhängend fast reines Schwarz. Dunkler Wald und Schatten haben immer etwas Zeichnung und fallen durch.
+  // Kleine Ecken zählen nur am Kachelrand: dort ist es der Zipfel einer grösseren Lücke nebenan.
+  function holeMask(img) {
+    var d = img.data, m = new Float32Array(S * S), n = 0, i;
+    for (i = 0; i < m.length; i++) if (d[i * 4] < 9 && d[i * 4 + 1] < 9 && d[i * 4 + 2] < 9) { m[i] = 1; n++; }
+    if (n < 8) return null;
+    var big = box(m, 3), small = box(m, 1), k = 0, edge = 0;
+    for (i = 0; i < m.length; i++) {
+      var x = i % S, y = (i - x) / S, e = x < 2 || y < 2 || x > S - 3 || y > S - 3;
+      if (big[i] > 0.995) { m[i] = 1; k++; } else if (small[i] > 0.995 && e) { m[i] = 1; edge++; } else m[i] = 0;
+    }
+    if (k < 40 && edge < 4) return null;
+    var wide = box(m, 7);                                      // Rand mitnehmen: dort ist das JPEG verwaschen
+    for (i = 0; i < m.length; i++) wide[i] = wide[i] > 0.0001 ? 1 : 0;
+    return box(wide, 2);                                       // weicher Übergang, 0 bis 1
+  }
+  function yearTile(url, sig) { // eine Kachel irgendwie beschaffen: direkt, aus LV95 oder gröber
+    return fetchTile(url, sig).catch(function (e) {
+      if (e.status !== 501) throw e;
+      return lvTile(url, sig).catch(function (e2) { if (sig && sig.aborted) throw e2; return parentTile(url, sig, 1, true); });
+    });
+  }
+  function swapTime(url, time) { return url.replace(/\/default\/[^/]+\//, "/default/" + time + "/"); }
+  function luma(d, i) { return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; }
+  // Helligkeit und Kontrast der beiden Jahre vergleichen, auf einer gröberen Kachel, damit Nachbarkacheln gleich angepasst werden
+  function tone(url, time) {
+    var m = /\/(\d+)\/(\d+)\/(\d+)\.jpeg$/.exec(url), up = Math.min(3, Math.max(0, Number(m[1]) - 12));
+    var ref = url.replace(m[0], "/" + (Number(m[1]) - up) + "/" + (Number(m[2]) >> up) + "/" + (Number(m[3]) >> up) + ".jpeg"), key = time + ref;
+    if (toneCache.has(key)) return toneCache.get(key);
+    var pr = Promise.all([yearTile(ref).then(pixels), yearTile(swapTime(ref, time)).then(pixels)]).then(function (r) {
+      var a = r[0].img.data, b = r[1].img.data, n = 0, sa = 0, sb = 0, qa = 0, qb = 0;
+      for (var i = 0; i < a.length; i += 4) { var u = luma(a, i), v = luma(b, i); if (u < 8 || v < 8) continue; n++; sa += u; sb += v; qa += u * u; qb += v * v; }
+      if (n < 6000) return [1, 0];
+      var ma = sa / n, mb = sb / n, da = Math.sqrt(qa / n - ma * ma), db = Math.sqrt(qb / n - mb * mb);
+      var gain = Math.max(0.6, Math.min(1.6, da / Math.max(1, db)));
+      return [gain, ma - mb * gain];
+    }).catch(function () { return [1, 0]; });
+    toneCache.set(key, pr);
+    if (toneCache.size > 200) toneCache.delete(toneCache.keys().next().value);
+    return pr;
+  }
+  function fillHoles(url, buf, sig) {
+    var m = /\/default\/(\d{4})\/3857\/(\d+)\/(\d+)\/(\d+)\.jpeg$/.exec(url);
+    if (!m || Number(m[2]) < 11) return Promise.resolve(buf);
+    return pixels(buf).then(function (host) {
+      var mask = holeMask(host.img);
+      if (!mask) return buf;
+      var me = null, year = Number(m[1]), H = host.img.data;
+      state.lists.l.forEach(function (e) { if (e.time === m[1] && e.layer === "ch.swisstopo.swissimage-product") me = e; });
+      var bw = !me || me.subKey === "air_bw";
+      var cands = state.lists.l.filter(function (e) { return e.layer === "ch.swisstopo.swissimage-product" && e.time !== m[1] && Math.abs(e.num - year) <= HOLE_YEARS && (bw || e.subKey !== "air_bw"); })
+        .sort(function (p, q) { return Math.abs(p.num - year) - Math.abs(q.num - year); }).slice(0, 5);
+      var left = new Float32Array(mask), src = {}, i; // left: was noch fehlt
+      for (i = 0; i < left.length; i++) if (left[i] > 0) { H[i * 4] *= 1 - left[i]; H[i * 4 + 1] *= 1 - left[i]; H[i * 4 + 2] *= 1 - left[i]; }
+      function step(k) {
+        var rest = 0; for (var q = 0; q < left.length; q++) if (left[q] > 0.02) rest++;
+        if (!rest || k >= cands.length) return Promise.resolve(rest);
+        var e = cands[k];
+        return Promise.all([yearTile(swapTime(url, e.time), sig).then(pixels), tone(url, e.time)]).then(function (r) {
+          var D = r[0].img.data, own = holeMask(r[0].img), t = r[1], used = 0;
+          for (var i = 0; i < left.length; i++) {
+            if (left[i] <= 0) continue;
+            var w = left[i] * (own ? 1 - own[i] : 1); if (w <= 0) continue;
+            var j = i * 4, L = luma(D, j);
+            for (var c = 0; c < 3; c++) H[j + c] += w * Math.max(0, Math.min(255, (bw ? L : D[j + c]) * t[0] + t[1]));
+            left[i] -= w; used += w;
+          }
+          if (used > 20) src[e.label] = true;
+        }).catch(function (err) { if (sig && sig.aborted) throw err; }).then(function () { return step(k + 1); });
+      }
+      return step(0).then(function (rest) {
+        // nichts gefunden: heller, neutraler Ton statt Schwarz
+        if (rest) for (var i = 0; i < left.length; i++) if (left[i] > 0) { H[i * 4] += left[i] * 226; H[i * 4 + 1] += left[i] * 230; H[i * 4 + 2] += left[i] * 234; }
+        host.g.putImageData(host.img, 0, 0);
+        var z = Number(m[2]), x = Number(m[3]), y = Number(m[4]), n = Math.pow(2, z);
+        function lat(v) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI; }
+        (filled[m[1]] = filled[m[1]] || {})[z + "/" + x + "/" + y] = { b: [x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)], src: src, open: rest > 200 };
+        clearTimeout(filledTimer); filledTimer = setTimeout(checkFilled, 900);
+        return new Promise(function (ok) { host.c.toBlob(ok, "image/jpeg", 0.93); }).then(function (bl) { return bl.arrayBuffer(); });
+      });
+    }).catch(function (err) { if (sig && sig.aborted) throw err; return buf; }); // im Zweifel das Original
+  }
+  // Welche Jahre stecken im sichtbaren Ausschnitt? { years: ["1971"], open: false } oder null
+  function filledIn(e, box) { // box: [w, s, e, n], sonst die sichtbare Karte
+    var t = e && e.layer === "ch.swisstopo.swissimage-product" && filled[e.time];
+    if (!t || !mapA) return null;
+    var v = mapA.getBounds(), b = box || [v.getWest(), v.getSouth(), v.getEast(), v.getNorth()], ys = {}, open = false, any = false;
+    Object.keys(t).forEach(function (k) {
+      var f = t[k]; if (f.b[0] > b[2] || f.b[2] < b[0] || f.b[1] > b[3] || f.b[3] < b[1]) return;
+      any = true; open = open || f.open; Object.keys(f.src).forEach(function (y) { ys[y] = true; });
+    });
+    return any ? { years: Object.keys(ys).sort(), open: open } : null;
+  }
+  function filledText(e, box) {
+    var f = filledIn(e, box); if (!f) return "";
+    return (f.years.length ? T.gapFilled.replace("{s}", f.years.join(", ")) : T.gapOpen).replace("{y}", disp(e));
+  }
+  function checkFilled() {
+    if (state.kind !== "l") return;
+    shownEntries().forEach(function (e) {
+      if (!e || filledTold[e.time]) return;
+      var t = filledText(e); if (!t) return;
+      filledTold[e.time] = true; sayFor(t, 7000);
+    });
+  }
   if (maplibregl.addProtocol) {
     maplibregl.addProtocol("zrt", function (params, abort) {
       var url = params.url.replace("zrt://", "https://"), sig = abort && abort.signal;
@@ -249,7 +379,7 @@
             return emptyTile(); // nirgends ein Bild: leer lassen statt Fehler
           });
         });
-      }).then(function (buf) { return { data: buf }; });
+      }).then(function (buf) { return buf.byteLength > 200 ? fillHoles(url, buf, sig) : buf; }).then(function (buf) { return { data: buf }; });
     });
   }
 
@@ -319,7 +449,7 @@
     lubisDraw(map, nid, meta.e).then(function (ok) {
       if (!ok) return;
       if (pool._shown !== id) { drop(map, nid); delete lubisMeta[nid]; return; }
-      map.setPaintProperty(nid, "raster-opacity", 1);
+      map.setPaintProperty(nid, "raster-opacity", 1); document.dispatchEvent(new Event("zr-overlay-top"));
       pool[k] = nid; pool._shown = nid; if (pool._want === id) pool._want = nid;
       setTimeout(function () { drop(map, id); }, FADE + 60);
     });
@@ -336,7 +466,7 @@
     function reveal() {
       if (done || pool._want !== id || !map.getLayer(id)) return;
       done = true;
-      map.moveLayer(id);
+      map.moveLayer(id); document.dispatchEvent(new Event("zr-overlay-top"));
       pool._shown = id;
       map.setLayoutProperty(id, "visibility", "visible");
       map.setPaintProperty(id, "raster-opacity", 1);
@@ -671,7 +801,7 @@
     fitButtons();
 
     [el.tI, el.tA, el.tB].forEach(function (s) { s.max = Math.max(0, list.length - 1); });
-    if (!has) { setHash(); return; }
+    if (!has) { setHash(); document.dispatchEvent(new Event("zr-render")); return; }
 
     el.tI.value = state.i; el.tA.value = state.a; el.tB.value = state.b;
     el.first.textContent = disp(list[0]);
@@ -694,6 +824,7 @@
     setTimeout(refreshPlaceholders, 0);
     setHash();
     warmSoon();
+    document.dispatchEvent(new Event("zr-render")); // für die Ebenen (ebenen.js)
   }
 
   function disp(e) { return e.num === 9999 ? T.today : e.label; }
@@ -1103,6 +1234,7 @@
     p.set("z", mapA.getZoom().toFixed(1)); p.set("lat", c.lat.toFixed(5)); p.set("lon", c.lng.toFixed(5));
     p.set("art", state.kind === "k" ? "karte" : "luftbild");
     if (state.lists[state.kind].length) {
+      if (window.ZR_EBENE) p.set("ebene", window.ZR_EBENE);
       if (state.mode === "vergl") p.set("vergleich", cur("a").label + "," + cur("b").label);
       else p.set("jahr", cur().label);
     }
@@ -1166,7 +1298,7 @@
   window.ZR_APP = {
     state: state, cur: cur, disp: disp, sub: subText, T: function () { return T; }, lang: function () { return LANG; },
     mapA: function () { return mapA; }, mapB: function () { return mapB; },
-    render: render, setMode: setMode, setClean: setClean, stopPlay: stopPlay, actions: el.actions
+    render: render, setMode: setMode, setClean: setClean, stopPlay: stopPlay, actions: el.actions, filledIn: filledIn, filledText: filledText, setHash: setHash
   };
   document.dispatchEvent(new Event("zr-ready"));
 

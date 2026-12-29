@@ -113,6 +113,7 @@
   };
   var sel = { product: "single", format: "30x40", frame: "natur", own: false, text: "", page: 0 };
   var OWN = 9; // Aufpreis eigener Satz, CHF
+  var gapNote = "";
   var spec = null; // genaue Auftragsdaten: Ausschnitt, Ebenen, Jahre
   function makeSpec(ys) {
     var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
@@ -301,7 +302,7 @@
     $("oProd").setAttribute("aria-label", t.prod); $("oFmt").setAttribute("aria-label", t.fmt);
     $("oCancel").textContent = t.cancel; $("oFit").textContent = t.fit; $("oNext").textContent = t.next;
     $("orderTitle").textContent = t.title; $("oFrameLbl").textContent = t.frame; $("oFrames").setAttribute("aria-label", t.frame);
-    $("oIncl").textContent = t.incl; $("oNote").textContent = t.prevNote; $("oSoonTxt").textContent = t.soon;
+    $("oIncl").textContent = t.incl; $("oNote").textContent = t.prevNote + (gapNote ? " " + gapNote : ""); $("oSoonTxt").textContent = t.soon;
     $("oMail").textContent = t.mail;
     $("oResMailLbl").textContent = t.resMail; $("oResNameLbl").textContent = t.resName; $("oResBtn").textContent = res.busy ? t.resBusy : t.resBtn;
     $("oResPriv").textContent = t.resPriv + " "; $("oResPriv").appendChild(h("a", { href: "shop/datenschutz.html", target: "_blank", rel: "noopener", text: t.resPrivLink })); $("oNoMail").textContent = f(t.noMail, { m: MAIL }); $("oCopy").textContent = t.copy;
@@ -399,6 +400,8 @@
     sel.page = 0; spec = makeSpec(ys); res.done = null; if ($("oRes")) { mailAlt(true); resMsg(""); }
     withTimeout(lookupTown(), 3000).then(function () { return shoot(ys, ys.length > 2 ? function (k) { btn.textContent = f(t.busyN, { a: k + 1, b: ys.length }); } : null); }).then(function (s) {
       shots = s;
+      // Lücken im Luftbild, die mit einem anderen Jahr gefüllt sind: im Auftrag festhalten und dem Kunden sagen
+      gapNote = ys.map(function (e, k) { var g = A().filledIn(e, spec.bbox); if (g && spec.years[k]) spec.years[k].filled = g.years; return A().filledText(e, spec.bbox); }).filter(Boolean).join(" ");
       document.body.classList.remove("ordering");
       showDialog();
     }, function () {
@@ -429,7 +432,7 @@
     if ($("oResHp").value) return; // Feld für Programme, Menschen sehen es nicht
     if (!/^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$/i.test(mail)) { resMsg(t.resBadMail, true); $("oResMail").focus(); return; }
     res.busy = true; $("oResBtn").disabled = true; $("oResBtn").textContent = t.resBusy; resMsg("");
-    var body = JSON.parse(specText()); body.link = location.href; body.lang = A().lang();
+    var body = JSON.parse(specText()); body.link = location.href; body.lang = A().lang(); body.place = placeName();
     fetch(DB + "/rest/v1/rpc/shop_reserve", { method: "POST", headers: { apikey: DBKEY, "Content-Type": "application/json" },
       body: JSON.stringify({ p_spec: body, p_email: mail, p_name: name }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: r.ok, j: null }; }); })
