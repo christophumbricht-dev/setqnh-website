@@ -44,11 +44,14 @@ async function call(op, body, label) {
   } finally { busy = null; }
 }
 
-function go(step) {
+function go(step, fromHistory = false) {
   const now = Date.now();
   S.times[S.step] = (S.times[S.step] ?? 0) + Math.round((now - (S.enteredAt ?? now)) / 1000);
   S.step = step; S.enteredAt = now; err = null; save(); render(); window.scrollTo(0, 0);
+  if (!fromHistory) history.pushState({ step }, "");
 }
+// the phone's back gesture moves one step back instead of leaving the page
+window.addEventListener("popstate", (e) => { if (e.state?.step && STEPS.includes(e.state.step)) go(e.state.step, true); });
 
 // ---------- views ----------
 function shell(inner, dock = "") {
@@ -78,7 +81,7 @@ function vStart() {
         <li>Zum Schluss 6 kurze Fragen an euch</li>
       </ol>
     </div>
-    <div class="note">Es ist ein Test: Nichts wird auf Instagram oder Facebook veröffentlicht. Eure Angaben bleiben auf diesem Gerät. Zum Schreiben gehen sie kurz an die KI (Claude), gespeichert wird dort nichts. <button class="quiet" data-a="privacy">Mehr dazu</button></div>`,
+    <div class="note">Es ist ein Test: Nichts wird auf Instagram oder Facebook veröffentlicht. Eure Angaben bleiben auf diesem Gerät. Zum Schreiben gehen sie an die KI (Claude von Anthropic), die sie nicht zum Trainieren verwendet. <button class="quiet" data-a="privacy">Mehr dazu</button></div>`,
     `<button class="primary" data-go="verein">Test starten</button>`);
 }
 
@@ -103,6 +106,9 @@ function vVerein() {
     `${back("start")}<button class="primary" data-a="club-next">Weiter</button>`);
 }
 
+const eventKey = () => JSON.stringify([S.event, S.club]);
+const eventChanged = () => S.draftKey !== eventKey();
+
 function vAnlass() {
   const e = S.event, min = new Date().toISOString().slice(0, 10);
   return shell(`
@@ -116,7 +122,8 @@ function vAnlass() {
       <label>Was sollten die Leute wissen? <span class="opt">(freiwillig)</span><textarea name="details" maxlength="1200" placeholder="z. B. Türöffnung 18:30, Festwirtschaft, Eintritt CHF 15, Vorverkauf auf der Website">${esc(e.details)}</textarea></label>
     </form>
     <p class="hint">Je mehr hier steht, desto besser der Text. Was fehlt, sagt euch die KI im nächsten Schritt.</p>`,
-    `${back("verein")}<button class="primary" data-a="drafts" ${busy ? "disabled" : ""}>Beiträge schreiben lassen</button>`);
+    S.drafts && !eventChanged() ? `${back("verein")}<button class="secondary" data-a="drafts" ${busy ? "disabled" : ""}>Neu schreiben</button><button class="primary" data-go="entwurf">Weiter zur Ankündigung</button>`
+    : `${back("verein")}<button class="primary" data-a="drafts" ${busy ? "disabled" : ""}>${S.drafts ? "Mit den neuen Angaben neu schreiben" : "Beiträge schreiben lassen"}</button>`);
 }
 
 function post(kind, text, tagList, img = null) {
@@ -137,10 +144,19 @@ function editor(key, text, tagList, img) {
     : post(key.split(":")[1] ?? key, text, tagList, img)}
     ${!editing && !ok ? `<p class="hint" style="margin-top:8px">Nicht ganz passend? Tippe auf einen Wunsch, die KI schreibt neu:</p>
       <div class="chips">${["Kürzer", "Lockerer", "Förmlicher", "Mehr Emojis", "Ohne Emojis"].map((w) => `<button data-a="rewrite" data-k="${key}" data-w="${w}" ${busy ? "disabled" : ""}>${w}</button>`).join("")}</div>
+      <p class="hint">Der Wunsch gilt nur für diesen Text. Neue Angaben (Zeit, Preis, Anmeldung) besser beim Anlass ergänzen, dann gelten sie überall.</p>
       <div class="row"><input data-wish="${key}" placeholder="Eigener Wunsch, z. B. «Erwähne die Tombola»" maxlength="300"><button class="secondary" style="flex:0 0 auto" data-a="rewrite" data-k="${key}" ${busy ? "disabled" : ""}>Neu</button></div>
       <div class="actions"><button class="secondary" data-a="edit" data-k="${key}">Selbst ändern</button><button class="primary" data-a="approve" data-k="${key}">Freigeben</button></div>`
     : !editing ? `<div class="actions"><button class="quiet" data-a="unapprove" data-k="${key}">Freigabe zurücknehmen</button></div>` : ""}
   </div>`;
+}
+
+// planned time for a post, or «right after approval» when that day is already past
+function when(offset, time) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(S.event.date ?? "");
+  const due = m ? Date.UTC(+m[1], +m[2] - 1, +m[3] + offset, 12) : 0;
+  const label = offset === -1 ? "am Vortag" : offset < 0 ? `${-offset} Tage vorher` : "am Tag danach";
+  return due && due < Date.now() ? `Geplant wäre ${label}. Der Tag ist schon vorbei, deshalb würde der Beitrag gleich nach der Freigabe erscheinen.` : `Erscheint ${label} (${esc(fmtDay(S.event.date, offset))}) um ${time}.`;
 }
 
 function vEntwurf() {
@@ -156,7 +172,7 @@ function vEntwurf() {
     ${d.missing?.length ? `<div class="warn"><b>Tipp der KI, das fehlt noch:</b><ul class="plain">${d.missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul><button class="quiet" data-go="anlass">Beim Anlass ergänzen</button></div>` : ""}
     <div class="tabs" role="tablist">${[["instagram", "Instagram"], ["facebook", "Facebook"], ["story", "Story"]].map(([t, l]) =>
       `<button role="tab" aria-selected="${tab === t}" data-a="tab" data-t="${t}">${l}${S.approved[`ann:${t}`] ? " ✓" : ""}</button>`).join("")}</div>
-    <p class="hint">${tab === "story" ? `Erinnerung, erscheint am Vortag (${esc(fmtDay(S.event.date, -1))}) um 12:00.` : `Erscheint 7 Tage vorher (${esc(fmtDay(S.event.date, -7))}) um 18:00. Das Bild ist hier ein Platzhalter.`}</p>
+    <p class="hint">${when(tab === "story" ? -1 : -7, tab === "story" ? "12:00" : "18:00")}${tab === "story" ? "" : " Das Bild ist hier ein Platzhalter, im echten Betrieb wählt ihr ein Foto."}</p>
     ${editor(k, text, tab === "instagram" ? d.announcement.hashtags : null)}`,
     `${back("anlass")}<button class="primary" data-go="fotos">${allOk ? "Weiter zu den Fotos" : "Weiter (Rest später)"}</button>`);
 }
@@ -169,9 +185,11 @@ function vFotos() {
   return shell(`
     <h1>Der Rückblick</h1>
     <p class="lead">Nach dem Anlass laden Mitglieder ihre Fotos hoch (später per QR-Code, ohne Konto). Die KI wählt die besten und schreibt den Rückblick.</p>
+    <div class="note">Stellt euch vor, der Anlass ist vorbei. Nehmt für den Test einfach Fotos von einem früheren Anlass.</div>
     ${!photos.length ? `<div class="card">
-      <label>Fotos wählen <span class="opt">(2 bis 20, gern auch unscharfe dabei)</span><input type="file" accept="image/*" multiple data-a="files"></label>
       <label class="check"><input type="checkbox" data-a="consent" ${S.consent ? "checked" : ""}> Die Leute auf den Fotos sind einverstanden, dass ich sie für diesen Test verwende.</label>
+      <label>Fotos wählen <span class="opt">(2 bis 20, gern auch unscharfe dabei)</span><input type="file" accept="image/*" multiple data-a="files" ${S.consent ? "" : "disabled"}></label>
+      ${S.consent ? "" : `<p class="hint">Zuerst das Häkchen oben setzen.</p>`}
       <p class="hint">Die Fotos werden auf dem Handy verkleinert, nur für die Auswahl an die KI geschickt und nirgends gespeichert. Keine Fotos zur Hand? <button class="quiet" data-go="posteingang">Schritt überspringen</button></p>
     </div>` : `<div class="card">
       <h3>${photos.length} Fotos ${S.chosen.length ? `· ${S.chosen.length} ausgewählt` : ""}</h3>
@@ -187,7 +205,7 @@ function vFotos() {
     ${S.chosen.length ? `<div class="card"><label>Was war besonders? <span class="opt">(freiwillig, wird im Text verwendet)</span><textarea data-a="notes" maxlength="800" placeholder="z. B. voller Saal, Ehrung für 40 Jahre Mitgliedschaft, Dank an die Helfer">${esc(S.notes)}</textarea></label>
       <button class="${S.review ? "secondary" : "primary"}" style="width:100%" data-a="review" ${busy ? "disabled" : ""}>${S.review ? "Rückblick neu schreiben" : "Rückblick schreiben lassen"}</button></div>` : ""}
     ${S.review ? editor("rev:instagram", S.review.caption, S.review.hashtags, img) : ""}`,
-    `${back("entwurf")}<button class="primary" data-go="posteingang">Weiter</button>`);
+    `${back("entwurf")}<button class="primary" data-go="posteingang">${S.review ? "Weiter" : "Ohne Rückblick weiter"}</button>`);
 }
 
 function vPosteingang() {
@@ -233,11 +251,12 @@ function vFeedback() {
     <form class="card" data-f="feedback">
       <label>1. Wie nützlich wäre CluPdraft für euren Verein?${scale("useful", f.useful)}<span class="scale-ends"><span>gar nicht</span><span>sehr</span></span></label>
       <label>2. Wie gut waren die Texte der KI?${scale("texts", f.texts)}<span class="scale-ends"><span>schlecht</span><span>sehr gut</span></span></label>
-      <label>3. Würdet ihr für CluPdraft CHF 8 im Monat bezahlen?<div class="seg">${radio("pay", "ja", "Ja", f.pay)}${radio("pay", "vielleicht", "Vielleicht", f.pay)}${radio("pay", "nein", "Nein", f.pay)}</div></label>
+      <label>3. Was wäre euch CluPdraft pro Monat wert?<div class="seg">${["nichts", "CHF 5", "CHF 8", "CHF 12", "CHF 15 oder mehr"].map((v) => radio("price", v, v, f.price)).join("")}</div></label>
+      <label>Wer entscheidet bei euch über so eine Ausgabe? <span class="opt">(freiwillig)</span><div class="seg">${["Vorstand", "Präsident oder Präsidentin", "Generalversammlung", "weiss nicht"].map((v) => radio("decides", v, v, f.decides)).join("")}</div></label>
       <label>4. Was hat gefehlt oder gestört?<textarea name="missing" maxlength="1500">${esc(f.missing)}</textarea></label>
       <label>5. Was hat euch am besten gefallen?<textarea name="best" maxlength="1500">${esc(f.best)}</textarea></label>
       <label>6. Wer macht bei euch heute Social Media? <span class="opt">(freiwillig)</span><input name="today" value="${esc(f.today)}" maxlength="300" placeholder="z. B. Aktuarin, niemand, ein junges Mitglied"></label>
-      <label>Möchtet ihr beim Pilot ab April mitmachen? Dann eine E-Mail für die Rückfrage <span class="opt">(freiwillig)</span><input type="email" name="email" value="${esc(f.email)}" maxlength="200" autocomplete="email"></label>
+      <label>Möchtet ihr beim Pilot mitmachen? Dann eine E-Mail für die Rückfrage <span class="opt">(freiwillig)</span><input type="email" name="email" value="${esc(f.email)}" maxlength="200" autocomplete="email"></label>
     </form>`,
     `${back("plan")}<button class="primary" data-a="send-feedback" ${busy ? "disabled" : ""}>Absenden</button>`);
 }
@@ -246,13 +265,15 @@ function vDanke() {
   return shell(`
     <h1>Merci vielmal!</h1>
     <p class="lead">Eure Rückmeldung ist angekommen. Sie hilft, CluPdraft für Vereine richtig zu bauen.</p>
-    <div class="card"><h3>Wie geht es weiter?</h3><p>Ab April 2027 testen 10 bis 20 Vereine CluPdraft im Alltag, zuerst in Untersiggenthal. Dann posten die freigegebenen Beiträge wirklich auf euren Kanälen.</p></div>
+    <div class="card"><h3>Wie geht es weiter?</h3><p>Geplant ist ein Pilot mit 10 bis 20 Vereinen, voraussichtlich ab Frühling 2027. Dann erscheinen die freigegebenen Beiträge wirklich auf euren Kanälen.</p></div>
     <p><button class="quiet" data-a="reset">Nochmals mit einem anderen Anlass testen</button></p>`);
 }
 
 function render() {
   const v = { start: vStart, verein: vVerein, anlass: vAnlass, entwurf: vEntwurf, fotos: vFotos, posteingang: vPosteingang, plan: vPlan, feedback: vFeedback, danke: vDanke }[S.step] ?? vStart;
   app.innerHTML = v();
+  // waiting sign and errors sit at the top: bring them into view (the tap may have been far down)
+  if (busy || err) app.querySelector(".loading, .err")?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 function privacy() {
@@ -260,10 +281,10 @@ function privacy() {
   d.innerHTML = `<h2>Datenschutz beim Test</h2>
     <ul class="plain">
       <li>Was ihr eintippt, bleibt im Speicher dieses Browsers. «Neu anfangen» löscht es.</li>
-      <li>Zum Schreiben schickt die Seite eure Angaben über eine Funktion von QNH (Supabase, Europa) an Claude von Anthropic (USA). Anthropic verwendet diese Daten laut seinen Bedingungen nicht zum Trainieren. Gespeichert werden die Texte bei QNH nicht.</li>
+      <li>Zum Schreiben schickt die Seite eure Angaben über eine Funktion von QNH (Supabase, Europa) an Claude von Anthropic (USA). Anthropic verwendet diese Daten laut seinen Bedingungen nicht zum Trainieren und bewahrt sie bis zu 30 Tage auf (zum Beispiel gegen Missbrauch), dann werden sie gelöscht. Bei QNH werden die Texte nicht gespeichert.</li>
       <li>Fotos werden auf dem Handy verkleinert, nur für die Auswahl und den Rückblick geschickt und nicht gespeichert. Gesichter werden nicht erkannt.</li>
       <li>Gespeichert werden bei QNH nur: die Kosten der KI pro Tag und eure Antworten auf die 6 Fragen, mit der Art des Vereins und wie lange die Schritte gedauert haben. Die E-Mail nur, wenn ihr sie angebt.</li>
-      <li>Keine Cookies, kein Tracking, keine Werbung. Löschen der Rückmeldung: QNH GmbH, Christoph Umbricht.</li>
+      <li>Keine Cookies, kein Tracking, keine Werbung. Verantwortlich und Kontakt, auch zum Löschen eurer Rückmeldung: Christoph Umbricht, QNH GmbH (in Gründung), hello@setqnh.ch.</li>
     </ul>
     <form method="dialog"><button class="primary">OK</button></form>`;
   document.body.append(d);
@@ -273,12 +294,14 @@ function privacy() {
 
 // ---------- photos ----------
 async function shrink(file, max = 640) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  // older Safari does not know the option: fall back to the plain call
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file)).catch(() => null);
   if (!bmp) return null;
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
   const url = c.toDataURL("image/jpeg", 0.72);
   return { url, data: url.split(",")[1] };
 }
@@ -304,7 +327,7 @@ app.addEventListener("input", (ev) => {
 app.addEventListener("change", async (ev) => {
   const t = ev.target;
   if (t.closest("form")) keepForms();
-  if (t.dataset.a === "consent") { S.consent = t.checked; save(); }
+  if (t.dataset.a === "consent") { S.consent = t.checked; save(); render(); }
   if (t.dataset.a === "files") {
     if (!S.consent) { err = "Bitte zuerst bestätigen, dass die Leute auf den Fotos einverstanden sind."; t.value = ""; render(); return; }
     const files = [...t.files].filter((f) => f.type.startsWith("image/")).slice(0, 20);
@@ -333,20 +356,24 @@ app.addEventListener("click", async (ev) => {
     save(); render(); return;
   }
   if (a === "club-next") {
-    if (!S.club.name.trim() || !S.club.kind) { err = "Bitte Name und Art des Vereins angeben."; render(); return; }
+    const miss = [!S.club.name.trim() && "den Namen", !S.club.kind && "die Art des Vereins"].filter(Boolean);
+    if (miss.length) { err = `Bitte noch angeben: ${miss.join(" und ")}.`; mark(!S.club.name.trim() ? "name" : "kind"); return; }
     go("anlass"); return;
   }
   if (a === "drafts") {
-    if (!S.event.title.trim() || !S.event.date) { err = "Bitte angeben, was stattfindet und wann."; render(); return; }
+    const miss = [!S.event.title.trim() && "was stattfindet", !S.event.date && "das Datum"].filter(Boolean);
+    if (miss.length) { err = `Bitte noch angeben: ${miss.join(" und ")}.`; mark(miss.length === 2 ? "title" : !S.event.title.trim() ? "title" : "date"); return; }
+    const changes = Object.keys(S.approved).some((x) => x.startsWith("ann:")) || S.rewrites || S.edits;
+    if (S.drafts && changes && !confirm("Neu schreiben ersetzt die bisherige Ankündigung samt Freigaben und Änderungen. Weiter?")) return;
     const j = await call("drafts", {}, "Die KI schreibt die Ankündigung, etwa 10 Sekunden …");
-    if (j) { S.drafts = j; S.approved = Object.fromEntries(Object.entries(S.approved).filter(([x]) => !x.startsWith("ann:"))); S.tab = "instagram"; go("entwurf"); } else render();
+    if (j) { S.drafts = j; S.draftKey = eventKey(); S.approved = Object.fromEntries(Object.entries(S.approved).filter(([x]) => !x.startsWith("ann:"))); S.tab = "instagram"; go("entwurf"); } else render();
     return;
   }
   if (a === "tab") { S.tab = b.dataset.t; S.editing = null; save(); render(); return; }
   if (a === "approve") { S.approved[k] = Date.now(); save();
     const next = ["ann:instagram", "ann:facebook", "ann:story"].find((x) => !S.approved[x]);
     if (k.startsWith("ann:") && next) S.tab = next.split(":")[1];
-    render(); return; }
+    render(); app.querySelector(".tabs, h1")?.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
   if (a === "unapprove") { delete S.approved[k]; save(); render(); return; }
   if (a === "edit") { S.editing = k; render(); return; }
   if (a === "edit-done") {
@@ -358,7 +385,7 @@ app.addEventListener("click", async (ev) => {
     const kind = k.endsWith("facebook") ? "facebook" : k.endsWith("story") ? "story" : "instagram";
     const j = await call("rewrite", { kind, previous: getText(k), feedback: wish }, "Die KI schreibt neu …");
     if (j) { setText(k, j.text, j.hashtags); S.rewrites++; save(); }
-    render(); return;
+    render(); app.querySelector(".err, .phone, textarea")?.scrollIntoView({ block: "start", behavior: "smooth" }); return;
   }
   if (a === "pick") {
     const j = await call("photos", { photos: photos.map((p) => ({ id: p.id, data: p.data })) }, `Die KI schaut ${photos.length} Fotos an, etwa 15 Sekunden …`);
@@ -397,7 +424,8 @@ app.addEventListener("click", async (ev) => {
   if (a === "send") { S.sent[b.dataset.i] = Date.now(); save(); render(); return; }
   if (a === "send-feedback") {
     const f = S.feedback;
-    if (!f.useful || !f.pay) { err = "Bitte mindestens Frage 1 und 3 beantworten."; render(); return; }
+    if (!f.useful || !f.price) { err = "Bitte mindestens Frage 1 und 3 beantworten."; render(); return; }
+    if (f.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { err = "Die E-Mail-Adresse sieht nicht vollständig aus."; mark("email"); return; }
     S.times[S.step] = (S.times[S.step] ?? 0) + Math.round((Date.now() - (S.enteredAt ?? Date.now())) / 1000);
     const summary = {
       approved: Object.keys(S.approved).length, rewrites: S.rewrites, edits: S.edits, photos: photos.length,
@@ -408,6 +436,13 @@ app.addEventListener("click", async (ev) => {
     if (j) go("danke"); else render();
   }
 });
+
+// show the error and put the cursor into the first missing field
+function mark(name) {
+  render();
+  const el = app.querySelector(`[name="${name}"]`);
+  if (el) { el.setAttribute("aria-invalid", "true"); el.focus({ preventScroll: true }); }
+}
 
 function getText(k) {
   const d = S.drafts;
@@ -428,4 +463,5 @@ function setText(k, v, hashtags) {
 // photos are not kept across reloads: go back to the upload if they are gone
 if (!photos.length) { S.chosen = []; S.skipped = []; S.picked = false; }
 S.enteredAt = Date.now();
+history.replaceState({ step: S.step }, "");
 render();

@@ -31,3 +31,7 @@ Christoph asked to hide the site until the GmbH is founded. `main` serves a plac
 ## Ausbildungs-App (seit 18.12.2026)
 
 - `ab-5649e083/` is a copy of `C:\QNH\02_Apps\Ausbildungs-App\site` (source of truth there, owner chat «Ausbildungs-App»). Hidden on purpose: not linked anywhere, no password (Christoph's choice). Do not edit here.
+
+## CluPdraft Test (seit 29.12.2026)
+
+- `clupdraft/` is a copy of `C:\QNH\02_Apps\CluPdraft\app\site` (source of truth there, owner chat «67 · CluPdraft»). Hidden: not linked, `noindex`. Do not edit here; re-copy with `robocopy C:\QNH\02_Apps\CluPdraft\app\site clupdraft /MIR`.
