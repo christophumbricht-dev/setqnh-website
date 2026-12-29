@@ -500,3 +500,88 @@ html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!
 .topstack:has(.hits:not([hidden])){z-index:6}
 /* Bestellfenster: Logo nicht unter das X schieben */
 @media (max-width:420px){.order-head .dh-logo{width:96px;height:auto}}
+
+/* ---- Nach dem Rundum-Test vom 29.12.2026 ---- */
+:root{--muted:#4F637D}
+.hits{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+.search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.search input:focus-visible{outline:0}
+.go{min-width:64px;height:44px}
+.split-knob{top:var(--knob,44%)}
+dialog.sheet{max-height:86dvh}
+.noagain{display:none}
+#noData .again{display:flex;width:100%;margin-top:10px;height:48px}
+.wide,.act,.place,.order-note,.order-sum{overflow-wrap:anywhere}
+.order-soonbar{display:block!important;padding:0;background:none;color:var(--accent);font-weight:600;font-size:.882rem;line-height:1.3}
+.order-src{position:absolute;right:4px;bottom:4px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.85);color:var(--ink);font-size:.647rem}
+.order-row button:disabled{opacity:.55}
+/* Laptop: Hinweis zum Start des Shops in der Zeile mit der Anleitung */
+@media (min-width:1100px) and (min-height:600px){
+  body.ordering:not(.order-side) .order-bar>.order-barhead{display:flex;grid-column:1/-1}
+  body.ordering:not(.order-side) .order-bar>.order-barhead .dh-logo{display:none}
+  /* Vergleich: weisse Jahreszahl auf dunkler Fläche, auch auf hellen Karten lesbar */
+  .stage:has(#badgeL:not([hidden])) .badge{background:rgba(16,32,52,.66)!important;border-radius:16px;text-shadow:none}
+  .stage:has(#badgeL:not([hidden])) .badge small{opacity:1}
+}
+/* Bestellen mit wenig Höhe: Leiste als Spalte rechts */
+body.ordering.order-side .order-bar{left:auto;right:calc(12px + env(safe-area-inset-right));top:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:290px;max-width:46%;transform:none;margin:0;
+  display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;overflow-y:auto;border-radius:20px;padding:12px;box-sizing:border-box;--safe-l:env(safe-area-inset-left)}
+body.ordering.order-side .order-bar .dh-logo,body.ordering.order-side .topstack,body.ordering.order-side .zoom,body.ordering.order-tiny .order-bar .dh-logo{display:none!important}
+body.ordering.order-side .order-bar .order-go{margin-top:auto;min-width:0!important}
+body.ordering.order-side .order-bar .order-go .wide{padding:0 8px;min-height:44px;height:44px}
+body.ordering.order-side .order-bar>.order-hint,body.ordering.order-tiny .order-bar>.order-hint{font-size:.882rem}
+body.ordering.order-tiny .order-bar>.sub-hint,body.ordering.order-side .order-bar>.sub-hint{font-size:.765rem}
+body.ordering.order-tiny .order-bar{gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+body.ordering.order-tiny .order-go .wide{min-height:44px!important;height:44px}
+/* Kleine Handys hochkant: flache Leiste, damit das Bild Platz hat */
+@media (max-width:767px) and (max-height:700px) and (orientation:portrait){
+  .card{gap:6px;padding:14px 12px calc(8px + env(safe-area-inset-bottom))}
+  .card>.here,.card>.story,.card .ends{display:none!important}
+  .card .actions .act{height:44px;min-height:44px;padding:0 4px;gap:4px}
+  .card .actions .act span{display:none}
+  .card .actions,.card .actions.tight{display:flex}
+  .kind button{min-height:44px;height:44px}
+  .card .order-cta{min-height:44px;height:44px}
+  .badge{padding:6px 24px 6px 10px;min-width:0;font-size:1.5rem}
+  .badge::after{top:12px;right:9px}
+  #verglBox .lbl{display:inline-block}
+}
+/* Handy quer: Aussparung am Rand, Jahreszahlen im Vergleich nebeneinander statt übereinander */
+@media (orientation:landscape) and (max-height:520px){
+  .topstack{left:calc(12px + env(safe-area-inset-left))}
+  .zoom{left:calc(12px + env(safe-area-inset-left));top:124px;height:calc(100% - 136px)}
+  .card{right:calc(12px + env(safe-area-inset-right))}
+  .stage:has(#badgeL:not([hidden])) .badge{top:auto;bottom:12px;min-width:0;font-size:1.3rem;padding:6px 22px 6px 10px}
+  .stage:has(#badgeL:not([hidden])) .badge-l{left:calc(76px + env(safe-area-inset-left))}
+  .stage:has(#badgeL:not([hidden])) .badge-r{right:calc(334px + env(safe-area-inset-right))}
+}
+/* Sehr wenig Höhe hochkant */
+body.ordering.order-tiny .topstack,body.ordering.order-side .order-bar>.sub-hint,body.ordering.order-tiny .order-bar>.sub-hint{display:none!important}
+body.ordering.order-side #oFmt button,body.ordering.order-tiny #oFmt button{padding:4px 4px;font-size:.824rem;white-space:nowrap}
+body.ordering.order-tiny #oProd button{padding:4px 4px;font-size:.824rem}
+.order-src{white-space:nowrap}
+@media (max-width:767px) and (max-height:700px) and (orientation:portrait){
+  .stage:has(#badgeL:not([hidden])) .badge{display:none} /* die Jahre stehen gross in der Leiste */
+}
+/* Hinweise im Vergleich nicht über die Jahreszahlen legen */
+@media (max-width:767px) and (orientation:portrait){.stage:has(#badgeL:not([hidden])) .status{top:auto;bottom:calc(var(--card,280px) + 14px + env(safe-area-inset-bottom))}}
+@media (min-width:768px) and (min-height:600px) and (max-width:1099px){.stage:has(#badgeL:not([hidden])) .status{top:auto;bottom:20px}}
+@media (orientation:landscape) and (max-height:520px){
+  .stage .badge-r{top:auto;bottom:12px;right:calc(334px + env(safe-area-inset-right));min-width:0;font-size:1.3rem;padding:6px 22px 6px 10px}
+  .status{top:auto;bottom:76px;left:calc((100% - 330px) / 2);max-width:calc(100% - 350px);box-sizing:border-box}
+  .card .actions,.card .actions.tight{display:flex}
+  .card .actions .act,.card .actions.tight .act{height:44px;min-height:44px;padding:0;flex:1 1 0;flex-direction:row}
+  .card .actions .act span,.card .ends{display:none}
+  .card .order-cta{flex:none;min-height:44px}
+  .card .credit{margin-top:auto}
+}
+@media (max-width:767px) and (max-height:600px) and (orientation:portrait){body.ordering.order-tiny .order-bar>.order-hint{display:none}body.ordering.order-tiny #oProd button small{display:none}}
+body.order-shooting .order-bar{pointer-events:auto}
+body.order-shooting .map{pointer-events:none}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:6px;padding:10px 12px}
+  #verglBox:not([hidden]){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px}
+  #verglBox .lbl span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #verglBox .lbl b{margin:0;font-size:1.1rem}
+  .status{left:calc(76px + (100% - 410px) / 2);max-width:calc(100% - 420px)}
+}

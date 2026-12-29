@@ -25,6 +25,7 @@ window.ZR_TEXT = {
     discover: "Entdecken", surprise: "Überrasch mich", discoverLead: "Orte, an denen sich viel verändert hat. Ein Tipp, und Sie sehen damals neben heute.", cats: { gletscher: "Gletscher", stausee: "Stauseen", bergsturz: "Bergstürze", stadt: "Städte wachsen", fliegerei: "Fliegerei", anderes: "Und sonst" },
     pickTitle: "Jahr wählen", pickLeft: "Linkes Bild: Jahr wählen", pickRight: "Rechtes Bild: Jahr wählen",
     here: "Sie sind hier:", myPos: "Ihr Standort",
+    imgLoading: "Bild wird geladen …", again: "Nochmals versuchen", notExact: "Genau das fanden wir nicht. Meinen Sie eines davon?",
     loading: "Jahre werden geladen …", yearsFail: "Die Jahre konnten nicht geladen werden. Bitte später nochmals versuchen.",
     noMaps: "Für diesen Ort gibt es hier keine alten Karten.", noAir: "Für diesen Ort gibt es hier keine Luftbilder.",
     searchFail: "Die Suche geht gerade nicht. Bitte später nochmals versuchen.",
@@ -68,6 +69,7 @@ window.ZR_TEXT = {
     discover: "Découvrir", surprise: "Surprenez-moi", discoverLead: "Des lieux qui ont beaucoup changé. Un clic, et vous voyez autrefois à côté d'aujourd'hui.", cats: { gletscher: "Glaciers", stausee: "Lacs de barrage", bergsturz: "Éboulements", stadt: "Villes qui grandissent", fliegerei: "Aviation", anderes: "Et encore" },
     pickTitle: "Choisir l'année", pickLeft: "Image de gauche : choisir l'année", pickRight: "Image de droite : choisir l'année",
     here: "Vous êtes ici :", myPos: "Votre position",
+    imgLoading: "Chargement de l'image …", again: "Réessayer", notExact: "Pas de résultat exact. Est-ce l'un de ceux-ci ?",
     loading: "Chargement des années …", yearsFail: "Les années n'ont pas pu être chargées. Veuillez réessayer plus tard.",
     noMaps: "Il n'y a pas de cartes anciennes pour ce lieu.", noAir: "Il n'y a pas de photos aériennes pour ce lieu.",
     searchFail: "La recherche ne fonctionne pas pour le moment. Veuillez réessayer plus tard.",
@@ -84,11 +86,11 @@ window.ZR_TEXT = {
       "<p><b>Mode d'emploi :</b> saisissez une adresse ou choisissez « Ma position ». Faites glisser le curseur du bas ou appuyez sur les flèches pour changer d'année. « Lecture » montre toutes les années à la suite. Le curseur de gauche rapproche ou éloigne. Avec « Comparer », choisissez deux années et déplacez la ligne dans l'image. « Masquer » montre l'image entière.</p>" +
       "<p><b>Quelles années ?</b> Seulement les années où un vol a vraiment eu lieu à cet endroit ou où une nouvelle carte a été imprimée. Pour les photos, l'année de vol, pour les cartes, l'année d'édition. S'y ajoutent des photos isolées des archives aériennes de swisstopo (LUBIS), avec la date exacte du vol, pour les années sans photo aérienne complète.</p>" +
       "<p><b>Sources :</b> cartes, photos aériennes et recherche d'adresses : Office fédéral de topographie swisstopo. Couches supplémentaires : OFS, GLAMOS, MétéoSuisse, SED, OFROU, OFPP, DDPS, OFT et OFEN, via geo.admin.ch. Plus de couches sur <a href=\"https://map.geo.admin.ch\" target=\"_blank\" rel=\"noopener\">map.geo.admin.ch</a>.</p>" +
-      "<p><b>Protection des données :</b> pas de cookies, pas de publicité, pas de suivi. L'adresse, votre position et les images vont directement aux serveurs de la Confédération (geo.admin.ch), pas chez nous. Pour aller plus vite, votre navigateur garde des images et des listes d'années sur votre appareil. Nous ne recevons votre e-mail et les détails de l'image que si vous réservez une image.</p>" +
+      "<p><b>Protection des données :</b> pas de cookies, pas de publicité, pas de suivi. L'adresse, votre position et les images vont directement aux serveurs de la Confédération (geo.admin.ch), pas chez nous. Pour aller plus vite, votre navigateur garde des images et des listes d'années sur votre appareil. Nous ne recevons votre e-mail et les détails de l'image que si vous réservez une image (<a href=\"shop/datenschutz.html\">protection des données, en allemand</a>).</p>" +
       "<p>Un projet de QNH GmbH (en cours de fondation), <a href=\"https://setqnh.ch\">setqnh.ch</a>. Ce n'est pas un service de swisstopo ni de la Confédération. Les données proviennent de swisstopo.</p>"
   },
   it: {
-    title: "Viaggio nel tempo Svizzera: la tua via ieri e oggi",
+    title: "Viaggio nel tempo Svizzera: la sua via ieri e oggi",
     desc: "Inserisca il suo indirizzo e scorra le vecchie carte nazionali e le foto aeree della Svizzera. Con carte e foto aeree di swisstopo.",
     brand: "Viaggio nel tempo", restart: "Viaggio nel tempo, ricominciare", project: "un progetto di<br>QNH GmbH",
     mapLabel: "Carta", splitLabel: "Spostare la linea. A sinistra allora, a destra oggi. Usare le frecce.",
@@ -111,6 +113,7 @@ window.ZR_TEXT = {
     discover: "Scopri", surprise: "Sorprendimi", discoverLead: "Luoghi che sono cambiati molto. Un tocco, e vede allora accanto a oggi.", cats: { gletscher: "Ghiacciai", stausee: "Laghi artificiali", bergsturz: "Frane", stadt: "Città che crescono", fliegerei: "Aviazione", anderes: "E ancora" },
     pickTitle: "Scegli l'anno", pickLeft: "Immagine a sinistra: scegli l'anno", pickRight: "Immagine a destra: scegli l'anno",
     here: "Lei si trova qui:", myPos: "La sua posizione",
+    imgLoading: "Caricamento dell'immagine …", again: "Riprovare", notExact: "Nessun risultato esatto. È uno di questi?",
     loading: "Caricamento degli anni …", yearsFail: "Non è stato possibile caricare gli anni. Riprovi più tardi.",
     noMaps: "Per questo luogo non ci sono carte storiche.", noAir: "Per questo luogo non ci sono foto aeree.",
     searchFail: "La ricerca al momento non funziona. Riprovi più tardi.",
@@ -127,7 +130,7 @@ window.ZR_TEXT = {
       "<p><b>Come funziona:</b> inserisca un indirizzo o scelga «La mia posizione». Trascini il cursore in basso o prema le frecce per cambiare anno. «Riproduci» mostra tutti gli anni uno dopo l'altro. Il cursore a sinistra avvicina o allontana. Con «Confronto» sceglie due anni e sposta la linea nell'immagine. «Nascondi» mostra l'immagine intera.</p>" +
       "<p><b>Quali anni?</b> Solo gli anni in cui in questo luogo c'è stato davvero un volo o è stata stampata una nuova carta. Per le foto l'anno di volo, per le carte l'anno di edizione. Si aggiungono foto singole dall'archivio aereo di swisstopo (LUBIS), con la data esatta del volo, per gli anni senza foto aerea completa.</p>" +
       "<p><b>Fonti:</b> carte, foto aeree e ricerca indirizzi: Ufficio federale di topografia swisstopo. Livelli supplementari: UST, GLAMOS, MeteoSvizzera, SED, USTRA, UFPP, DDPS, UFT e UFE, via geo.admin.ch. Altri livelli su <a href=\"https://map.geo.admin.ch\" target=\"_blank\" rel=\"noopener\">map.geo.admin.ch</a>.</p>" +
-      "<p><b>Protezione dei dati:</b> niente cookie, niente pubblicità, nessun tracciamento. L'indirizzo, la sua posizione e le immagini vanno direttamente ai server della Confederazione (geo.admin.ch), non a noi. Per essere più veloce, il suo browser conserva immagini e liste di anni sul suo dispositivo. Riceviamo la sua e-mail e i dettagli dell'immagine solo se prenota un'immagine.</p>" +
+      "<p><b>Protezione dei dati:</b> niente cookie, niente pubblicità, nessun tracciamento. L'indirizzo, la sua posizione e le immagini vanno direttamente ai server della Confederazione (geo.admin.ch), non a noi. Per essere più veloce, il suo browser conserva immagini e liste di anni sul suo dispositivo. Riceviamo la sua e-mail e i dettagli dell'immagine solo se prenota un'immagine (<a href=\"shop/datenschutz.html\">protezione dei dati, in tedesco</a>).</p>" +
       "<p>Un progetto di QNH GmbH (in fondazione), <a href=\"https://setqnh.ch\">setqnh.ch</a>. Non è un servizio di swisstopo né della Confederazione. I dati provengono da swisstopo.</p>"
   }
 };

@@ -39,7 +39,10 @@ function shell(req, url) {
   }).catch(function () { return fetch(req); });
 }
 
-var puts = 0;
+var puts = 0, tidy = false;
+function old() { // Speicher früherer Monate wegräumen, auch ohne neue Fassung dieser Datei
+  return caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== cacheName(); }).map(function (k) { return caches.delete(k); })); });
+}
 function trim(cache) {
   return cache.keys().then(function (keys) {
     if (keys.length <= MAX) return;
@@ -56,6 +59,7 @@ self.addEventListener("fetch", function (ev) {
   if (url.origin === self.location.origin && /^\?v=[\w.]+$/.test(url.search)) { ev.respondWith(shell(req, url)); return; }
   if (url.hostname !== "wmts.geo.admin.ch") return;
   // «heute» (current) kann sich ändern: nur eine Woche lang aus dem Speicher
+  if (!tidy) { tidy = true; ev.waitUntil(old().catch(function () {})); }
   var current = url.pathname.indexOf("/default/current/") > 0;
   ev.respondWith(caches.open(cacheName()).then(function (cache) {
     return cache.match(req.url).then(function (hit) {
@@ -63,7 +67,7 @@ self.addEventListener("fetch", function (ev) {
         var age = Date.now() - Number(hit.headers.get("x-zr-zeit") || 0);
         if (!current || age < 7 * 864e5) return hit;
       }
-      return fetch(req.url, { mode: "cors", credentials: "omit" }).then(function (res) {
+      return fetch(req.url, { mode: "cors", credentials: "omit", signal: req.signal }).then(function (res) {
         if (res.ok && res.status === 200) {
           var copy = res.clone();
           ev.waitUntil(copy.blob().then(function (body) {
@@ -78,5 +82,5 @@ self.addEventListener("fetch", function (ev) {
         throw err;
       });
     });
-  }).catch(function () { return fetch(req); }));
+  }).catch(function (err) { if (req.signal && req.signal.aborted) throw err; return fetch(req); }));
 });

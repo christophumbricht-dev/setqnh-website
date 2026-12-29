@@ -30,7 +30,7 @@
       legend: [["#FFFFB2", "1–3"], ["#FED976", "4–6"], ["#FEB24C", "7–15"], ["#FD8D3C", "16–40"], ["#F03B20", "41–120"], ["#BD0026", "> 120"]] },
     boden: { group: 0, layer: "ch.bfs.arealstatistik", op: 0.6, maxz: 14, near: true, src: "BFS", from: 1985, tap: "pixel",
       time: function (e) { if (!e.num || e.num < 1981) return null; var y = Math.max(1985, Math.min(2024, e.num)); return { l: this.layer, t: y, y: y }; }, land: [1, 0, 2, 6, 7, 8, 9, 12] },
-    gemeinden: { group: 0, layer: "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill", op: 1, maxz: 18, tap: "id", mix: true,
+    gemeinden: { group: 0, layer: "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill", op: 1, maxz: 18, tap: "id", mix: true, src: "BFS",
       time: function (e) { var y = Math.max(1850, Math.min(2026, e.num || 2026)); return { l: this.layer, t: y, y: y }; } },
     gletscher: { group: 1, layer: "ch.swisstopo.geologie-gletscherausdehnung", op: 0.75, maxz: 16, src: "GLAMOS",
       legend: [["#004DA8", "1850"], ["#0078FF", "1973"], ["#73DFFF", "2010"], ["#BEFFE8", "2016"], ["#CD8966", "debris"]] },
@@ -47,21 +47,24 @@
   };
   var KEYS = Object.keys(DEF);
   var TX = {
-    de: { btn: "Ebenen", tip: "Einwohner, Gletscher, Relief oder Eiszeit darüberlegen", none: "Keine Ebene", strength: "Wie stark", close: "Schliessen", off: "Ebene ausschalten",
+    de: {
+      upTo: "neuste Aufnahme bis {y}", surveys: "Aufnahmen 1979–85, 1992–97, 2004–09 und 2013–18, je nach Ort ein anderes Jahr.", btn: "Ebenen", tip: "Einwohner, Gletscher, Relief oder Eiszeit darüberlegen", none: "Keine Ebene", strength: "Wie stark", close: "Schliessen", off: "Ebene ausschalten",
       einwohner: ["Einwohner", "Wo Menschen wohnen, 1990 bis 2025"], gletscher: ["Gletscher", "1850, 1973, 2010 und 2016"], relief: ["Relief", "Heutiges Gelände ohne Bäume und Häuser"], eiszeit: ["Eiszeit", "Eis vor rund 24'000 Jahren"],
       unit: "Einwohner pro Hektare", debris: "Schutt", noGlacier: "Hier gab es seit 1850 keinen Gletscher", noData: "Daten erst ab 1990", jump: "Neueres Jahr zeigen", left: "links", right: "rechts", none2: "keine",
       groups: ["Mit den Jahren", "Natur und Klima", "Spuren"], from: "Daten erst ab {y}", tap: "Antippen für mehr", here: "Hier", nothing: "Hier ist nichts eingetragen", failed: "Keine Antwort vom Server", closer: "Näher heran", until: "Häuser bis {y}", housesNote: "Zeiten antippen zum Auswählen. Nur Häuser, die heute noch stehen.", eraPick: "Bauzeiten auswählen", housesFar: "Die Häuser erscheinen erst von nahem",
       built: "Gebaut {y}", between: "Gebaut {a} bis {b}", before: "Gebaut vor 1919", since: "Gebaut ab 2016", unknown: "Baujahr nicht bekannt", quake: ["VI leichte Schäden", "VII mittlere Schäden", "VIII schwere Schäden", "IX zerstörend"], pick: "Auswählen", pickNote: "Antippen zum Auswählen", mm: "mm im Jahr", ice: "Jahr antippen: so weit reichte das Eis", gone: "Orange: Grenzen von 1850, die es nicht mehr gibt", find: "Gemeinde suchen", findPh: "Name, auch frühere Gemeinden", former: "Frühere Gemeinde", noHit: "Keine Gemeinde gefunden", fromTo: "{a} bis {b}", sinceY: "seit {a}", same: "Seit 1850 gleich geblieben", sizeThen: "Fläche", placeThen: "Dieser Ort gehörte zu", era: ["vor 1919", "1919–45", "1946–80", "1981–2000", "ab 2001", "unbekannt"], year: "Jahresmittel", yearSum: "Im Jahr", to: " bis ", inten: "Stärke", mag: "Magnitude", high: "m hoch", line: "Strecke", station: "Station",
       land: ["Industrie und Gewerbe", "Häuser", "Verkehr", "Besondere Siedlungsflächen", "Erholung und Grün", "Obst, Reben, Garten", "Acker", "Wiesen und Weiden", "Alpweiden", "Wald", "Gebüschwald", "Gehölze", "Seen", "Flüsse und Bäche", "Unproduktive Vegetation", "Fels, Geröll, Sand", "Gletscher, Firn"],
       baujahr: ["Baujahr der Häuser", "Welche Häuser schon standen"], boden: ["Bodennutzung", "Häuser, Acker, Wiese, Wald, ab 1985"], gemeinden: ["Gemeindegrenzen", "Seit 1850, auch frühere Gemeinden"], temperatur: ["Temperatur", "1961–1990 und 1991–2020"], niederschlag: ["Niederschlag", "1961–1990 und 1991–2020"], erdbeben: ["Historische Erdbeben", "Mit Schäden, aus dem Erdbebenkatalog"], wege: ["Historische Wege", "Von nationaler Bedeutung"], kultur: ["Kulturgüter", "Von nationaler Bedeutung"], denkmal: ["Armee- und Kriegsdenkmäler", "Rund 1000 Gedenksteine und Tafeln"], bahn: ["Bahnnetz", "Heutige Bahn- und Tramlinien"], stau: ["Stauanlagen", "Mauern und Dämme mit Baujahr"] },
-    fr: { btn: "Couches", tip: "Ajouter habitants, glaciers, relief ou période glaciaire", none: "Aucune couche", strength: "Intensité", close: "Fermer", off: "Désactiver la couche",
+    fr: {
+      upTo: "dernier relevé jusqu'en {y}", surveys: "Relevés 1979–85, 1992–97, 2004–09 et 2013–18, l'année varie selon le lieu.", btn: "Couches", tip: "Ajouter habitants, glaciers, relief ou période glaciaire", none: "Aucune couche", strength: "Intensité", close: "Fermer", off: "Désactiver la couche",
       einwohner: ["Habitants", "Où vivent les gens, 1990 à 2025"], gletscher: ["Glaciers", "1850, 1973, 2010 et 2016"], relief: ["Relief", "Terrain actuel sans arbres ni maisons"], eiszeit: ["Période glaciaire", "La glace il y a env. 24 000 ans"],
       unit: "Habitants par hectare", debris: "Débris", noGlacier: "Pas de glacier ici depuis 1850", noData: "Données dès 1990", jump: "Année plus récente", left: "à gauche", right: "à droite", none2: "aucune",
       groups: ["Au fil des ans", "Nature et climat", "Traces"], from: "Données dès {y}", tap: "Touchez pour en savoir plus", here: "Ici", nothing: "Rien d'inscrit ici", failed: "Pas de réponse du serveur", closer: "Plus près", until: "Maisons jusqu'en {y}", housesNote: "Touchez une période pour la choisir. Maisons encore debout seulement.", eraPick: "Choisir les périodes", housesFar: "Les maisons apparaissent de plus près",
       built: "Construit en {y}", between: "Construit entre {a} et {b}", before: "Construit avant 1919", since: "Construit dès 2016", unknown: "Année inconnue", quake: ["VI dégâts légers", "VII dégâts moyens", "VIII dégâts graves", "IX destructeur"], pick: "Choisir", pickNote: "Touchez pour choisir", mm: "mm par an", ice: "Touchez une année : étendue de la glace", gone: "Orange : limites de 1850 disparues", find: "Chercher une commune", findPh: "Nom, aussi anciennes communes", former: "Ancienne commune", noHit: "Aucune commune trouvée", fromTo: "{a} à {b}", sinceY: "depuis {a}", same: "Inchangée depuis 1850", sizeThen: "Surface", placeThen: "Ce lieu faisait partie de", era: ["avant 1919", "1919–45", "1946–80", "1981–2000", "dès 2001", "inconnu"], year: "Moyenne annuelle", yearSum: "Par an", to: " à ", inten: "Intensité", mag: "Magnitude", high: "m de haut", line: "Ligne", station: "Gare",
       land: ["Industrie et artisanat", "Bâtiments", "Transports", "Surfaces d'infrastructure spéciales", "Détente et espaces verts", "Vergers, vignes, jardins", "Champs", "Prés et pâturages", "Alpages", "Forêt", "Forêt buissonnante", "Bosquets", "Lacs", "Cours d'eau", "Végétation improductive", "Rochers, éboulis, sable", "Glaciers, névés"],
       baujahr: ["Année des maisons", "Quelles maisons existaient déjà"], boden: ["Utilisation du sol", "Maisons, champs, prés, forêt, dès 1985"], gemeinden: ["Limites communales", "Depuis 1850, aussi les anciennes communes"], temperatur: ["Température", "1961–1990 et 1991–2020"], niederschlag: ["Précipitations", "1961–1990 et 1991–2020"], erdbeben: ["Séismes historiques", "Avec dégâts, selon le catalogue"], wege: ["Voies historiques", "D'importance nationale"], kultur: ["Biens culturels", "D'importance nationale"], denkmal: ["Monuments militaires", "Env. 1000 stèles et plaques"], bahn: ["Réseau ferré", "Lignes de train et de tram actuelles"], stau: ["Barrages", "Avec année de construction"] },
-    it: { btn: "Livelli", tip: "Aggiungere abitanti, ghiacciai, rilievo o era glaciale", none: "Nessun livello", strength: "Intensità", close: "Chiudi", off: "Disattivare il livello",
+    it: {
+      upTo: "ultimo rilievo fino al {y}", surveys: "Rilievi 1979–85, 1992–97, 2004–09 e 2013–18, l'anno varia secondo il luogo.", btn: "Livelli", tip: "Aggiungere abitanti, ghiacciai, rilievo o era glaciale", none: "Nessun livello", strength: "Intensità", close: "Chiudi", off: "Disattivare il livello",
       einwohner: ["Abitanti", "Dove vive la gente, 1990–2025"], gletscher: ["Ghiacciai", "1850, 1973, 2010 e 2016"], relief: ["Rilievo", "Terreno attuale senza alberi né case"], eiszeit: ["Era glaciale", "Il ghiaccio circa 24 000 anni fa"],
       unit: "Abitanti per ettaro", debris: "Detriti", noGlacier: "Qui nessun ghiacciaio dal 1850", noData: "Dati solo dal 1990", jump: "Anno più recente", left: "a sinistra", right: "a destra", none2: "nessuno",
       groups: ["Nel corso degli anni", "Natura e clima", "Tracce"], from: "Dati solo dal {y}", tap: "Tocca per saperne di più", here: "Qui", nothing: "Qui non è registrato nulla", failed: "Nessuna risposta dal server", closer: "Più vicino", until: "Case fino al {y}", housesNote: "Tocca un periodo per sceglierlo. Solo case ancora esistenti.", eraPick: "Scegliere i periodi", housesFar: "Le case appaiono solo da vicino",
@@ -73,8 +76,8 @@
   KEYS.forEach(function (k) { op[k] = DEF[k].op; });
   function L() { return TX[A ? A.lang() : "de"] || TX.de; }
   function h(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
-  function fromHash() { var k = new URLSearchParams(location.hash.slice(1)).get("ebene"); return DEF[k] ? k : null; }
-  var first = DEF[window.ZR_EBENE] ? window.ZR_EBENE : null; // app.js hat sie aus dem Link gelesen
+  function fromHash() { var k = new URLSearchParams(location.hash.slice(1)).get("ebene"); return Object.prototype.hasOwnProperty.call(DEF, k) ? k : null; }
+  var first = Object.prototype.hasOwnProperty.call(DEF, window.ZR_EBENE) ? window.ZR_EBENE : null; // app.js hat sie aus dem Link gelesen
   window.ZR_EBENE = first || "";
 
   /* ---------- Karte ---------- */
@@ -437,7 +440,7 @@
     }
     var src = timeFor(e); if (!src || !d.tap) return;
     if (d.tap === "pixel") {
-      pixel(src, d.maxz, ev.lngLat, d.scale || LAND).then(function (c) { show(c && [d.scale ? [span(c, d.unit), (on === "temperatur" ? t.year : t.yearSum) + " " + src.y] : [t.land[c[1]], src.y]]); }).catch(fail); return;
+      pixel(src, d.maxz, ev.lngLat, d.scale || LAND).then(function (c) { show(c && [d.scale ? [span(c, d.unit), (on === "temperatur" ? t.year : t.yearSum) + " " + src.y] : [t.land[c[1]], f(t.upTo, { y: src.y })]]); }).catch(fail); return;
     }
     var b = m.getBounds(), k = on, box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (v) { return v.toFixed(5); }).join(","), c = m.getContainer();
     identify("geometry=" + ev.lngLat.lng.toFixed(6) + "," + ev.lngLat.lat.toFixed(6) + "&geometryType=esriGeometryPoint&sr=4326&imageDisplay=" + c.clientWidth + "," + c.clientHeight + ",96&mapExtent=" + box + "&tolerance=18&returnGeometry=false&limit=12&lang=" + A.lang() + "&layers=all:" + d.layer).then(function (r) {
@@ -483,6 +486,7 @@
       var b = h("button", "lay-row"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(on === k)); if (k) b.setAttribute("data-k", k);
       if (k) { var im = h("img"); im.src = "ebenen/" + k + ".jpg"; im.alt = ""; im.width = im.height = 48; b.appendChild(im); } else b.appendChild(h("span", "lay-no"));
       var tx = h("span", "lay-tx"); tx.appendChild(h("b", "", k ? t[k][0] : t.none)); if (k) tx.appendChild(h("small", "", t[k][1])); b.appendChild(tx);
+      if (k === "gletscher" && noIce && on !== k) { b.disabled = true; b.querySelector("small").textContent = t.noGlacier; }
       b.addEventListener("click", function () { choose(k); });
       g.appendChild(b);
       if (k && k === on) { var ex = extras(k); if (ex) g.appendChild(ex); }
@@ -502,25 +506,27 @@
   function extras(k) {
     var box = h("div", "lay-extra"), t = L();
     if (k === "gemeinden") {
-      var inp = h("input", "lay-find"), res = h("div", "lay-hits"), wait = 0; inp.type = "search"; inp.id = "layFind"; inp.placeholder = t.findPh; inp.setAttribute("aria-label", t.find); inp.autocomplete = "off"; res.setAttribute("aria-live", "polite");
-      inp.addEventListener("input", function () { clearTimeout(wait); wait = setTimeout(function () { findTown(inp.value, function (l) {
+      var inp = h("input", "lay-find"), res = h("div", "lay-hits"), wait = 0, enter = false; inp.type = "search"; inp.id = "layFind"; inp.placeholder = t.findPh; inp.setAttribute("aria-label", t.find); inp.autocomplete = "off"; res.setAttribute("aria-live", "polite");
+      inp.addEventListener("input", function () { enter = false; clearTimeout(wait); wait = setTimeout(function () { findTown(inp.value, function (l) {
         res.textContent = ""; if (!l) return; if (l === "fail" || !l.length) { res.appendChild(h("p", "", l === "fail" ? t.failed : t.noHit)); return; }
         l.forEach(function (x) { var b = h("button", "lay-hit"); b.type = "button"; b.appendChild(h("b", "", x.name)); if (x.former) b.appendChild(h("small", "", t.former)); b.addEventListener("click", function () { open(false); goTown(x); }); res.appendChild(b); });
+        if (enter) { enter = false; res.querySelector("button").click(); }
       }); }, 250); });
-      inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") { var b = res.querySelector("button"); if (b) b.click(); } if (e.key === "Escape") { open(false); btn.focus(); } });
+      inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") { var b = res.querySelector("button"); if (b) b.click(); else enter = true; } if (e.key === "Escape") { open(false); btn.focus(); } });
       box.appendChild(inp); box.appendChild(res);
     }
     if (!big.matches && items(k)) box.appendChild(chips(k, sides(), panel));
     return box.firstChild ? box : null;
   }
   // Gletscher nur anbieten, wo es seit 1850 einen gab
-  var asked = 0;
+  var asked = 0, noIce = false;
   function glacierHere() {
+    noIce = false;
     var m = A.mapA(), b = m.getBounds(), n = ++asked, bb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (v) { return v.toFixed(5); }).join(",");
     fetch("https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometry=" + bb + "&geometryType=esriGeometryEnvelope&sr=4326&imageDisplay=500,500,96&mapExtent=" + bb + "&tolerance=0&limit=1&returnGeometry=false&layers=all:" + DEF.gletscher.layer)
       .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
         var row = panel.querySelector('[data-k="gletscher"]'); if (n !== asked || !row || (j.results || []).length || on === "gletscher") return;
-        row.disabled = true; row.querySelector("small").textContent = L().noGlacier;
+        noIce = true; row.disabled = true; row.querySelector("small").textContent = L().noGlacier;
       }).catch(function () {}); // keine Antwort: einfach anbieten
   }
   function choose(k) {
@@ -547,6 +553,7 @@
     tag.hidden = !on || btn.hidden; tag.textContent = ""; if (tag.hidden) return;
     var d = DEF[on], head = h("div", "lay-taghead"), name = t[on][0], two = s.length > 1, ys = s.map(function (e) { return d.houses || d.quakes ? { y: e && e.num } : timeFor(e); }), none = ys.every(function (y) { return !y; });
     if (none) name += ": " + f(t.from, { y: d.from });
+    else if (on === "boden" && !two) name += ", " + f(t.upTo, { y: ys[0].y });
     else if (d.time && !d.scale) name += " " + (two ? ys.map(function (y, k) { return (k ? t.right : t.left) + " " + (y ? y.y : t.none2); }).join(", ") : ys[0].y);
     else if (d.houses && !two && ys[0].y) name = f(t.until, { y: ys[0].y });
     head.appendChild(h("b", "", name)); head.appendChild(xBtn(t.off, function () { choose(null); })); tag.appendChild(head);
@@ -559,7 +566,7 @@
     if (d.scale) climate(d, ys);
     if (items(on)) tag.appendChild(chips(on, s, tag));
     if (on === "gemeinden") tag.appendChild(jump(t.find, function () { open(true); var i = document.getElementById("layFind"); if (i) { i.focus(); i.scrollIntoView({ block: "center" }); } }));
-    var note = d.houses ? t.housesNote : on === "gletscher" ? t.ice : on === "gemeinden" ? t.gone : on === "einwohner" ? t.unit + ". " + t.pickNote : on === "temperatur" ? t.year + ". " + t.pickNote : on === "niederschlag" ? t.mm + ". " + t.pickNote : on === "boden" || d.quakes ? t.pickNote : on === "relief" || on === "eiszeit" ? t[on][1] : d.tap ? t.tap : "";
+    var note = d.houses ? t.housesNote : on === "gletscher" ? t.ice : on === "gemeinden" ? t.gone : on === "einwohner" ? t.unit + ". " + t.pickNote : on === "temperatur" ? t.year + ". " + t.pickNote : on === "niederschlag" ? t.mm + ". " + t.pickNote : on === "boden" ? t.surveys + " " + t.pickNote : d.quakes ? t.pickNote : on === "relief" || on === "eiszeit" ? t[on][1] : d.tap ? t.tap : "";
     if (note) tag.appendChild(h("small", "", note));
     if (items(on) && on !== "gemeinden") { var pb = h("button", "lay-pick", t.pick); pb.type = "button"; pb.addEventListener("click", function () { open(true); }); tag.appendChild(pb); }
   }

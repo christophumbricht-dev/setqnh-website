@@ -75,8 +75,17 @@
 
   // swisstopo liefert bei manchen Schwarzweiss-Jahrgängen in einzelnen Zoomstufen einen Fehler (HTTP 501) statt eines Bildes.
   // Dann nehmen wir die gröbere Kachel darüber (bis drei Stufen) und vergrössern den passenden Viertel. So bleibt kein Loch.
+  // Fair Use von swisstopo: höchstens 1200 Kachel-Anfragen pro Minute. Alle Wege zählen hier zusammen: Karte, Ersatzbilder
+  // und Vorladen. Was der Browser schon hat, zählt nicht. Ab SPARE Anfragen ruht alles, was man noch nicht sieht.
+  var asked = [], had = {}, gone = {}, SPARE = 450, TIGHT = 750;
+  function counted(u) { if (had[u]) return; had[u] = true; asked.push(Date.now()); }
+  function lately() { var t = Date.now() - 60000; while (asked.length && asked[0] < t) asked.shift(); return asked.length; }
+  function countMap(url) { if (url.indexOf("https://wmts.geo.admin.ch/") === 0) counted(url); }
   function fetchTile(url, signal) {
+    if (gone[url]) { var g = new Error("tile 501"); g.status = 501; return Promise.reject(g); }
+    counted(url);
     return fetch(url, { signal: signal }).then(function (r) {
+      if (r.status === 501) gone[url] = true;
       if (r.ok) return r.arrayBuffer();
       var err = new Error("HTTP " + r.status); err.status = r.status; throw err;
     });
@@ -400,7 +409,7 @@
           (placeholders[tm[1]] = placeholders[tm[1]] || []).push({ z: Number(tm[2]), x: Number(tm[3]), y: Number(tm[4]) });
           return parentTile(url, sig, 1, true).catch(function (e4) { if (sig && sig.aborted) throw e4; return emptyTile(); });
         }
-        return lvTile(url, sig).catch(function (e2) {
+        return (lately() > (document.body.classList.contains("order-shooting") ? 1100 : TIGHT) ? Promise.reject(new Error("spar")) : lvTile(url, sig)).catch(function (e2) {
           if (sig && sig.aborted) throw e2;
           return parentTile(url, sig, 1).catch(function (e3) {
             if (sig && sig.aborted) throw e3;
@@ -424,7 +433,7 @@
     mapA = new maplibregl.Map({
       container: "map", style: baseStyle(), center: CH.center, zoom: CH.zoom,
       minZoom: 6.5, maxZoom: 19, maxBounds: BOUNDS, attributionControl: false,
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false,
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false, transformRequest: countMap,
       fadeDuration: 0, refreshExpiredTiles: false, maxTileCacheZoomLevels: 3
     });
     mapA.touchZoomRotate.disableRotation();
@@ -498,21 +507,30 @@
     }
     return showNow(map, pool, entry, keep);
   }
-  // Unter dem scharfen Bild liegt eine gröbere Fassung desselben Jahres (zwei Stufen gröber, eine Kachel deckt 16 feine).
-  // Mit wenigen Kacheln reicht sie weit über den Bildschirm hinaus: beim Verschieben ist sofort etwas da und wird dann scharf.
+  // Unter dem scharfen Bild liegen zwei gröbere Fassungen desselben Jahres: «_base» zwei Stufen gröber (eine Kachel
+  // deckt 16 feine) und zuunterst «_far» vier Stufen gröber (eine Kachel ist grösser als ein Bildschirm).
+  // So ist beim Verschieben sofort etwas da und wird dann scharf.
   function underlay(map, pool, entry) {
-    if (entry.src === "lubis") { dropUnderlay(map, pool); return; }
-    var z = Math.max(8, Math.min(entry.maxz, Math.round(map.getZoom() + 1)) - 2), k = keyOf(entry) + "/" + z;
-    if (pool._base && pool._base.k === k && map.getLayer(pool._base.id)) return;
-    var id = "u" + (++seq), layers = map.getStyle().layers, first = layers[1] && layers[1].id;
+    if (entry.src === "lubis" || document.body.classList.contains("order-shooting")) { dropUnderlay(map, pool); return; } // Aufnahme für den Druck: nur das scharfe Bild
+    var top = Math.min(entry.maxz, Math.round(map.getZoom() + 1)), z = Math.max(8, top - 2);
+    rough(map, pool, "_base", entry, z);
+    if (top - 4 >= 8) rough(map, pool, "_far", entry, top - 4); else dropOne(map, pool, "_far");
+  }
+  function rough(map, pool, slot, entry, z) {
+    var k = keyOf(entry) + "/" + z, now = pool[slot];
+    if (now && now.k === k && map.getLayer(now.id)) return;
+    var id = "u" + (++seq), skip = slot === "_base" && pool._far ? pool._far.id : "", layers = map.getStyle().layers.slice(1).filter(function (l) { return l.id !== skip; });
     map.addSource(id, { type: "raster", tiles: [mapTileUrl(entry)], tileSize: 256, minzoom: 0, maxzoom: z });
-    map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-fade-duration": 0, "raster-opacity": entry.ext === "png" ? 0.5 : 1 } }, first); // grobe Karten wirken hart, darum blasser
-    dropUnderlay(map, pool);
-    pool._base = { id: id, k: k };
+    // grobe Karten wirken hart, darum blasser (aufgehellt statt durchsichtig, sonst mischen sich die zwei Schichten)
+    map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-fade-duration": 0, "raster-brightness-min": entry.ext === "png" ? 0.5 : 0 } }, layers[0] && layers[0].id);
+    dropOne(map, pool, slot);
+    pool[slot] = { id: id, k: k };
   }
-  function dropUnderlay(map, pool) {
-    if (pool._base) { if (map.getLayer(pool._base.id)) map.removeLayer(pool._base.id); if (map.getSource(pool._base.id)) map.removeSource(pool._base.id); pool._base = null; }
+  function dropOne(map, pool, slot) {
+    var o = pool[slot]; if (!o) return;
+    if (map.getLayer(o.id)) map.removeLayer(o.id); if (map.getSource(o.id)) map.removeSource(o.id); pool[slot] = null;
   }
+  function dropUnderlay(map, pool) { dropOne(map, pool, "_base"); dropOne(map, pool, "_far"); }
   // Lädt das gewünschte Bild noch?
   function busy(map, pool) {
     var id = pool._want;
@@ -524,8 +542,10 @@
   function aheadOf(e, to) {
     if (e.src === "lubis") return;
     var c = mapA.getContainer(), base = tileUrl(e), z1 = Math.max(0, Math.min(e.maxz, Math.round(to.z + 1)));
-    [Math.max(8, z1 - 2), z1].forEach(function (z) {
-      var n = Math.pow(2, z), s = 512 * Math.pow(2, to.z) / n, lat = to.ll[1] * Math.PI / 180; // s: Grösse einer Kachel auf dem Bildschirm
+    var steps = [Math.max(8, z1 - 2), z1]; if (z1 - 4 >= 8) steps.unshift(z1 - 4);
+    steps.reduce(function (before, z) { return before.then(function () { // jede Stufe wartet höchstens 600 ms auf die gröbere
+      if (mapA._fly !== to && z === z1) return; // schon gelandet: die Karte lädt selbst
+      var jobs = [], n = Math.pow(2, z), s = 512 * Math.pow(2, to.z) / n, lat = to.ll[1] * Math.PI / 180; // s: Grösse einer Kachel auf dem Bildschirm
       var fx = (to.ll[0] + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n + (to.dy || 0) / s;
       var w = c.clientWidth / 2 / s, h = c.clientHeight / 2 / s, all = [];
       for (var x = Math.floor(fx - w); x <= Math.floor(fx + w); x++)
@@ -533,9 +553,10 @@
       all.sort(function (a, b) { return Math.hypot(a[0] + 0.5 - fx, a[1] + 0.5 - fy) - Math.hypot(b[0] + 0.5 - fx, b[1] + 0.5 - fy); });
       all.slice(0, 60).forEach(function (t) {
         var u = base.replace("{z}", z).replace("{x}", t[0]).replace("{y}", t[1]);
-        if (!warmed[u]) { warmed[u] = true; fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).catch(function () {}); }
+        if (!warmed[u]) { warmed[u] = true; counted(u); jobs.push(fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).catch(function () {})); }
       });
-    });
+      return Promise.race([Promise.all(jobs), new Promise(function (ok) { setTimeout(ok, 600); })]);
+    }); }, Promise.resolve());
   }
   function landed() {
     [[mapA, poolA], [mapB, poolB]].forEach(function (mp) {
@@ -545,7 +566,29 @@
       if (go) go();
     });
   }
+  // Alte Karten sind schwer (rund 175 kB pro Kachel). Ist noch gar nichts zu sehen, laden darum die Schichten nacheinander:
+  // ganz grob, grob, scharf. Gleichzeitig würden sie sich die Leitung teilen und alles käme erst am Schluss.
+  function whenReady(map, o, ms, then) {
+    var t0 = Date.now();
+    (function look() {
+      if (!o || !map.getSource(o.id) || map.isSourceLoaded(o.id) || Date.now() - t0 > ms) then(); else setTimeout(look, 30);
+    })();
+  }
   function showNow(map, pool, entry, keep) {
+    pool._hold = null;
+    if (entry.ext === "png" && entry !== HEUTE_KARTE && !pool._shown && !pool._want) {
+      pool._hold = entry;
+      var top = Math.min(entry.maxz, Math.round(map.getZoom() + 1)), go = function (fn) { return function () { if (pool._hold === entry && map.getStyle()) fn(); }; };
+      if (top - 4 >= 8) rough(map, pool, "_far", entry, top - 4);
+      whenReady(map, pool._far, 1000, go(function () {
+        underlay(map, pool, entry);
+        whenReady(map, pool._base, 1000, go(function () { pool._hold = null; showReal(map, pool, entry, keep); }));
+      }));
+      return true;
+    }
+    return showReal(map, pool, entry, keep);
+  }
+  function showReal(map, pool, entry, keep) {
     if (!pool._base && (entry !== HEUTE_KARTE || pool._shown)) underlay(map, pool, entry); // zuerst anfragen: wenige Bilder, schnell da
     var id = ensureLayer(map, pool, entry);
     pool._at = Date.now();
@@ -563,6 +606,7 @@
       if (pool._want !== id || !map.getStyle()) return;
       if (busy(map, pool) && Date.now() - asked < 10000) { pool._keep = setTimeout(ahead, 200); return; }
       underlay(map, pool, entry);
+      if (lately() > SPARE) { pool._keep = setTimeout(ahead, 2000); return; }
       keep.forEach(function (e) { ensureLayer(map, pool, e); });
       document.dispatchEvent(new Event("zr-overlay-top"));
     }, 300);
@@ -644,6 +688,7 @@
       restT = setTimeout(function rest() { // Nachbarjahre erst wieder laden, wenn die Karte ruht und die Umgebung vorgeht
         if (busy(map, pool) && Date.now() - asked < 10000) { restT = setTimeout(rest, 300); return; }
         if (pool._entry && pool._want === pool[keyOf(pool._entry)]) underlay(map, pool, pool._entry);
+        if (lately() > SPARE) { restT = setTimeout(rest, 2000); return; } // zu viele Anfragen: Nachbarjahre warten
         setAll("visible");
       }, 1200);
     });
@@ -658,16 +703,21 @@
     var c = mapA.getCenter(), dx = c.lng - from.lng, dy = (from.lat - c.lat) * 1.46, d = Math.hypot(dx, dy);
     if (d > 1e-5) drift = [dx / d, dy / d];
   });
-  function tilesFor(e, pad, coarser) {
+  // pad: Rand in Kacheln, screens: Rand in ganzen Bildschirmen (gilt statt pad)
+  function tilesFor(e, pad, coarser, screens) {
     if (e.src === "lubis") return [];
     var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1) - (coarser || 0)));
     var n = Math.pow(2, z), b = mapA.getBounds();
     var tx = function (lon) { return Math.floor((lon + 180) / 360 * n); };
     var ty = function (lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
     var urls = [], base = tileUrl(e);
-    var x0 = tx(b.getWest()), x1 = tx(b.getEast()), y0 = ty(b.getNorth()), y1 = ty(b.getSouth()), p = pad || 0, all = [];
+    var x0 = tx(b.getWest()), x1 = tx(b.getEast()), y0 = ty(b.getNorth()), y1 = ty(b.getSouth()), p = pad || 0, q = p, all = [];
+    if (screens) {
+      var box = mapA.getContainer(), size = 512 * Math.pow(2, mapA.getZoom()) / n; // Grösse einer Kachel auf dem Bildschirm
+      p = Math.ceil(screens * box.clientWidth / size); q = Math.ceil(screens * box.clientHeight / size); pad = 1;
+    }
     for (var x = x0 - p; x <= x1 + p; x++)
-      for (var y = y0 - p; y <= y1 + p; y++)
+      for (var y = y0 - q; y <= y1 + q; y++)
         if (!pad || x < x0 || x > x1 || y < y0 || y > y1) all.push([x, y]);
     if (pad || coarser < 0) { // zuerst dorthin, wohin zuletzt geschoben wurde (fürs Zoomen: von der Mitte aus)
       var dr = pad ? drift : [0, 0], cx = (x0 + x1) / 2 + dr[0] * (x1 - x0 + 1) / 2, cy = (y0 + y1) / 2 + dr[1] * (y1 - y0 + 1) / 2;
@@ -676,16 +726,15 @@
     all.forEach(function (t) { urls.push(base.replace("{z}", z).replace("{x}", t[0]).replace("{y}", t[1])); });
     return urls;
   }
-  // Fair Use von swisstopo: höchstens 1200 Kachel-Anfragen pro Minute. Das Vorladen nimmt sich höchstens 400 davon,
-  // damit für das Anschauen selbst genug Luft bleibt.
-  var warmLog = [], warmBytes = [];
+  // Vorladen nur, solange genug Anfragen frei sind. Alte Karten sind grosse Dateien (bis 200 kB): am Handy höchstens
+  // 8 MB pro Ausschnitt und 16 MB pro Minute, das schont das Abo.
+  var warmBytes = [], viewBytes = 0, small = Math.min(window.innerWidth, window.innerHeight) < 600;
+  mapA.on("moveend", function () { viewBytes = 0; });
   function warmRoom() {
     var now = Date.now();
-    while (warmLog.length && now - warmLog[0] > 60000) warmLog.shift();
     while (warmBytes.length && now - warmBytes[0][0] > 60000) warmBytes.shift();
-    // alte Karten sind grosse Dateien (bis 200 kB): höchstens 12 MB pro Minute vorladen, das schont auch das Handy-Abo
-    if (warmBytes.reduce(function (a, b) { return a + b[1]; }, 0) > 12e6) return 0;
-    return 400 - warmLog.length;
+    if (warmBytes.reduce(function (a, b) { return a + b[1]; }, 0) > (small ? 16e6 : 36e6)) return 0;
+    return SPARE - lately();
   }
   function warm() {
     var gen = ++warmGen;
@@ -694,30 +743,41 @@
     if (c && (c.saveData || /2g$/.test(c.effectiveType || ""))) return;
     var budget = c && c.effectiveType === "3g" ? 100 : 300;
     var list = state.lists[state.kind];
-    if (!list.length || mapA.getZoom() < 11) return;
+    if (!list.length) return;
+    var wide = mapA.getZoom() < 11; // weite Ansicht: nur die Umgebung, keine anderen Jahre
     var center = state.mode === "vergl" ? state.a : state.i;
     var order = list.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - center) - Math.abs(q - center); });
     // zuerst die Landschaft rundherum im gezeigten Jahr, damit das Verschieben ohne Nachladen geht
     var queue = [], rough = {};
-    (state.mode === "vergl" ? [state.a, state.b] : [state.i]).forEach(function (n) { if (list[n]) queue = queue.concat(tilesFor(list[n], 1, 2).map(function (u) { rough[u] = true; return u; }), tilesFor(list[n], state.mode === "vergl" ? 1 : 2)); });
-    if (list[center]) queue = queue.concat(tilesFor(list[center], 0, 1), tilesFor(list[center], 0, -1).slice(0, list[center].ext === "png" ? 12 : 30)); // eine Stufe weiter weg und die Mitte eine Stufe näher
-    order.forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(list[n])); });
+    // Grob (zwei Stufen, eine Kachel deckt 16 feine) reicht der Vorrat drei Bildschirme weit in jede Richtung,
+    // scharf bei Luftbildern einen Bildschirm, bei den schweren alten Karten zwei Kacheln.
+    var seen = {}, add = function (us, isRough) { us.forEach(function (u) { if (seen[u]) return; seen[u] = true; if (isRough) rough[u] = true; queue.push(u); }); };
+    var shownNow = (state.mode === "vergl" ? [state.a, state.b] : [state.i]).filter(function (n) { return list[n]; });
+    shownNow.forEach(function (n) { if (mapA.getZoom() >= 11) add(tilesFor(list[n], 0, 4, 3), true); }); // ganz grob: nur eine Handvoll Kacheln
+    shownNow.forEach(function (n) { add(tilesFor(list[n], 1, 2), true); });
+    shownNow.forEach(function (n) { add(tilesFor(list[n], 1)); });
+    shownNow.forEach(function (n) { add(tilesFor(list[n], 0, 2, 3), true); });
+    shownNow.forEach(function (n) { add(list[n].ext === "png" ? tilesFor(list[n], 2) : tilesFor(list[n], 0, 0, 1)); });
+    budget += queue.length;
+    if (list[center] && !wide) queue = queue.concat(tilesFor(list[center], 0, 1), tilesFor(list[center], 0, -1).slice(0, list[center].ext === "png" ? 12 : 30)); // eine Stufe weiter weg und die Mitte eine Stufe näher
+    if (!wide) order.forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(list[n])); });
     // danach die andere Art (Karten oder Luftbilder), damit auch der Wechsel sofort geht
     var other = state.lists[state.kind === "k" ? "l" : "k"];
     var oc = nearest(other, (list[center] || {}).num || 0);
-    other.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - oc) - Math.abs(q - oc); })
+    if (!wide) other.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - oc) - Math.abs(q - oc); })
       .forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(other[n])); });
     queue = queue.slice(0, budget);
     var active = 0;
     function next() {
-      while (gen === warmGen && !mapA._moving && active < 6 && queue.length) {
-        if (warmRoom() <= 0 && !rough[queue[0]]) { setTimeout(next, 5000); return; } // die wenigen groben Bilder laden immer
+      while (gen === warmGen && !mapA._moving && active < 12 && queue.length) {
+        if (small && viewBytes > 8e6) return;
+        if (warmRoom() <= (rough[queue[0]] ? -400 : 0)) { setTimeout(next, 5000); return; } // die wenigen groben Bilder dürfen etwas mehr
         var u = queue.shift();
         if (warmed[u]) continue;
         warmed[u] = true;
-        warmLog.push(Date.now());
+        counted(u);
         active++;
-        fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).then(function (b) { warmBytes.push([Date.now(), b.size]); }).catch(function () {}).then(function () { active--; next(); });
+        fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).then(function (b) { warmBytes.push([Date.now(), b.size]); viewBytes += b.size; }).catch(function () {}).then(function () { active--; next(); });
       }
     }
     next();
@@ -749,7 +809,8 @@
       showOn(mapA, poolA, { label: q.get("jahr"), num: Number(q.get("jahr")), layer: "ch.swisstopo.swissimage-product", time: q.get("jahr"), ext: "jpeg", maxz: 20 });
     } else if (there) {
       restoreFromHash();
-      setTimeout(function () { if (!poolA._want) showOn(mapA, poolA, HEUTE_KARTE); }, 1500); // nur falls die Jahre auf sich warten lassen
+      setTimeout(function () { if (!poolA._want && !poolA._hold) rough(mapA, poolA, "_base", HEUTE_KARTE, Math.max(8, Math.min(HEUTE_KARTE.maxz, Math.round(mapA.getZoom() + 1)) - 2)); }, 1500);
+      setTimeout(function () { if (!poolA._want && !poolA._hold) showOn(mapA, poolA, HEUTE_KARTE); }, 5000); // nur falls die Jahre auf sich warten lassen
     } else {
       showOn(mapA, poolA, HEUTE_KARTE);
     }
@@ -765,7 +826,7 @@
     // Beim Start hat der kleine Vorspann in index.html diese Abfrage vielleicht schon gestellt
     var early = window.ZR_EARLY && window.ZR_EARLY[u];
     if (early) delete window.ZR_EARLY[u];
-    return (early || Promise.reject()).catch(function () { return fetch(u); }).then(function (r) {
+    return (early || Promise.reject()).catch(function () { var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 10000); return fetch(u, ac ? { signal: ac.signal } : {}).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; }); }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) { return j.results || []; });
@@ -863,6 +924,7 @@
         identifyAll("ch.swisstopo.swissimage-product.metadata", lon, lat)
       ]).then(function (res) {
         var lists = { k: mapYears(res[0]), l: airYears(res[1]), v: 3 };
+        if (!res[0].length && !res[1].length) lists = { k: [], l: [], v: 3, lubis: true }; // ausserhalb der Schweiz
         return lists;
       });
       cache[key].catch(function () { delete cache[key]; });
@@ -870,9 +932,9 @@
     return cache[key];
   }
 
-  function loadYears(lon, lat) {
+  function loadYears(lon, lat, again) {
     var place = [lon, lat];
-    state.place = place;
+    state.place = place; state.failed = false;
     state.loading = true;
     var slow = setTimeout(function () { say(T.loading); }, 400);
     fetchYears(lon, lat).then(function (lists) {
@@ -884,8 +946,11 @@
       addPhotos(lon, lat, lists, place);
     }).catch(function () {
       clearTimeout(slow);
-      state.loading = false;
-      say(T.yearsFail);
+      if (state.place !== place) return;
+      if ((again || 0) < 2) { setTimeout(function () { if (state.place === place) loadYears(lon, lat, (again || 0) + 1); }, again ? 4000 : 1200); return; }
+      state.loading = false; say("");
+      state.failed = true; state.lists = { k: [], l: [], v: 3, lubis: true }; // keine Jahre vom vorherigen Ort stehen lassen
+      render(true);
     });
   }
 
@@ -897,9 +962,9 @@
       var have = {};
       lists.l.forEach(function (e) { have[e.num] = true; });
       var add = photos.filter(function (e) { return !have[e.num]; });
-      lists.l = lists.l.concat(add).sort(function (p, q) { return p.num - q.num; });
-      lists.lubis = true;
-      remember(key, lists);
+      // eine neue Liste, nicht die gezeigte ändern: sonst zeigt die gemerkte Stelle plötzlich auf ein anderes Jahr
+      lists = Object.assign({}, lists, { l: lists.l.concat(add).sort(function (p, q) { return p.num - q.num; }), lubis: true });
+      remember(key, lists); cache[key] = Promise.resolve(lists);
       if (state.place === place && add.length) applyLists(lists);
     }).catch(function () { remember(key, lists); });
   }
@@ -910,12 +975,17 @@
     return best;
   }
 
+  // Was ist gerade gewählt? Damit merken wir, ob jemand seit dem Öffnen des Links selbst ein Jahr gewählt hat
+  function picked() {
+    return [state.kind, state.mode].concat([cur(), cur("a"), cur("b")].map(function (e) { return e ? keyOf(e) : ""; })).join("|");
+  }
   function applyLists(lists) {
-    var old = cur();
+    var old = cur(), now = picked();
     var oldA = cur("a"), oldB = cur("b");
     state.lists = lists;
     var list = lists[state.kind];
     if (pendingHash) { useHashSelection(); return; }
+    if (state.hashAgain && now !== state.hashPick) state.hashAgain = null; // selbst gewählt: nicht zum Jahr aus dem Link zurückspringen
     if (state.hashAgain && lists.lubis) { pendingHash = state.hashAgain; state.hashAgain = null; useHashSelection(); return; }
     state.i = old ? nearest(list, old.num) : Math.max(0, list.length - (state.kind === "k" ? 4 : 6));
     state.a = oldA ? nearest(list, oldA.num) : 0;
@@ -942,7 +1012,13 @@
     var started = !!state.place;
     el.startBox.hidden = started;
     el.noData.hidden = !started || has;
-    if (started && !has) el.noData.textContent = state.kind === "k" ? T.noMaps : T.noAir;
+    if (started && !has) {
+      el.noData.textContent = state.failed ? T.yearsFail : state.kind === "k" ? T.noMaps : T.noAir;
+      if (state.failed) {
+        var re = document.createElement("button"); re.type = "button"; re.className = "wide again"; re.textContent = T.again;
+        re.addEventListener("click", function () { loadYears(state.place[0], state.place[1]); }); el.noData.appendChild(re);
+      }
+    }
     el.kindSeg.hidden = !started;
     el.actions.hidden = !has;
     el.playBtn.hidden = vergl;
@@ -1043,7 +1119,7 @@
     el.mapB.hidden = false;
     mapB = new maplibregl.Map({
       container: "mapB", style: baseStyle(), center: mapA.getCenter(), zoom: mapA.getZoom(),
-      interactive: false, attributionControl: false, renderWorldCopies: false,
+      interactive: false, attributionControl: false, renderWorldCopies: false, transformRequest: countMap,
       fadeDuration: 0, refreshExpiredTiles: false, maxTileCacheZoomLevels: 3
     });
     syncB();
@@ -1052,7 +1128,7 @@
     if (markerA) markerB = new maplibregl.Marker({ color: "#1673BD" }).setLngLat(markerA.getLngLat()).addTo(mapB);
   }
   function syncB() {
-    if (mapB) mapB.jumpTo({ center: mapA.getCenter(), zoom: mapA.getZoom(), padding: mapA.getPadding() });
+    if (mapB && state.mode === "vergl") mapB.jumpTo({ center: mapA.getCenter(), zoom: mapA.getZoom(), padding: mapA.getPadding() });
   }
   mapA.on("move", syncB);
 
@@ -1065,6 +1141,17 @@
   var sayTimer = null;
   function say(t) { clearTimeout(sayTimer); el.status.textContent = t; }
   function sayFor(t, ms) { say(t); sayTimer = setTimeout(function () { if (el.status.textContent === t) say(""); }, ms); }
+
+  // Dauert ein Bild länger, sagen wir es. Sobald es scharf da ist, verschwindet der Hinweis.
+  var slowSince = 0;
+  setInterval(function () {
+    if (!mapA._zrReady || document.hidden || playing) return;
+    var on = el.status.textContent === T.imgLoading, b = !!state.place && !map0() && (poolA._hold || poolA._want) && busy(mapA, poolA);
+    if (!b) { slowSince = 0; if (on) say(""); return; }
+    if (!slowSince) slowSince = Date.now();
+    if (Date.now() - slowSince > 1500 && !el.status.textContent) say(T.imgLoading);
+  }, 300);
+  function map0() { return mapA._moving || state.failed; }
 
   /* ---------- Bedienung ---------- */
 
@@ -1125,7 +1212,7 @@
   }
   function tick() {
     if (!playing) return;
-    if (poolA._want && poolA._shown !== poolA._want) { playTimer = setTimeout(tick, 150); return; }
+    if (poolA._want && poolA._shown !== poolA._want && Date.now() - (poolA._at || 0) < 6000) { playTimer = setTimeout(tick, 150); return; }
     var list = state.lists[state.kind];
     if (state.i >= list.length - 1) { stopPlay(); return; }
     state.i++; render(false);
@@ -1146,8 +1233,11 @@
     else window.prompt("", location.href);
   });
 
+  function $card() { return document.getElementById("card"); }
   function setMode(m) {
     stopPlay();
+    // Handy quer: Trennlinie in die Mitte des freien Teils statt hinter die Bedienkarte
+    if (m === "vergl" && state.mode !== m && state.split === 50) { var c = $card().getBoundingClientRect(); if (c.left > window.innerWidth / 3 && c.height > window.innerHeight * 0.5) state.split = Math.round(c.left / 2 / window.innerWidth * 100 + 8); }
     state.mode = m;
     el.mReise.setAttribute("aria-pressed", String(m === "reise"));
     el.mVergl.setAttribute("aria-pressed", String(m === "vergl"));
@@ -1185,6 +1275,7 @@
     var tr = el.zoom.parentNode, box = tr.parentNode, card = $("card");
     // Ab Tablet sitzt der Zoom unten rechts (apple.css), dort keine Höhe rechnen
     if (!window.matchMedia("(orientation:landscape) and (max-height:520px)").matches && !window.matchMedia("(min-width:768px) and (min-height:600px)").matches && card.offsetParent) {
+      box.classList.remove("gone"); // sonst misst man eine ausgeblendete Leiste und sie springt
       var room = card.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
       // Wenig Platz (grosse Schrift): nur Plus und Minus, ohne Schieber, damit nichts übereinander liegt
       box.classList.toggle("short", room < 170);
@@ -1192,6 +1283,12 @@
       box.classList.toggle("gone", room < 104);
       box.style.height = room < 170 ? "" : Math.min(window.innerWidth >= 768 ? 260 : 360, room) + "px";
     } else { box.style.height = ""; box.classList.remove("short", "gone"); }
+    // Trennknopf im Vergleich in die Mitte des freien Kartenteils
+    var st = document.querySelector(".stage"), sr = st.getBoundingClientRect(), cr = card.getBoundingClientRect(), tb = document.querySelector(".topstack").getBoundingClientRect().bottom;
+    var below = card.offsetParent && cr.width > sr.width * 0.7 && cr.top > tb ? (tb + cr.top) / 2 - sr.top : 0;
+    // Tablet hochkant: Bedienkarte oben links, der Knopf rückt darunter. Handy quer: unter den Umschalter
+    if (!below && window.innerWidth < 1100 && card.offsetParent) below = cr.left < sr.width / 4 && cr.bottom < sr.bottom - 100 ? (cr.bottom + sr.bottom) / 2 - sr.top : cr.left > sr.width / 3 ? (tb + sr.bottom - 60) / 2 - sr.top : 0;
+    st.style.setProperty("--knob", below ? Math.round(below) + "px" : "44%");
     el.zoom.style.setProperty("--len", Math.max(80, tr.clientHeight - 4) + "px");
   }
   window.addEventListener("resize", function () { sizeZoom(); if (mapB) mapB.resize(); });
@@ -1238,7 +1335,7 @@
     warmSoon();
     if (mapA.getZoom() < 12) return;
     var c = mapA.getCenter();
-    if (!state.place || dist(state.place, [c.lng, c.lat]) > 1500) {
+    if (!state.place || state.failed || dist(state.place, [c.lng, c.lat]) > 1500) {
       if (state.place) { state.here = ""; state.story = null; }
       loadYears(c.lng, c.lat);
     }
@@ -1251,7 +1348,23 @@
   /* ---------- Adresssuche ---------- */
 
   var ZOOMS = { address: 16.3, parcel: 16.3, gazetteer: 15, zipcode: 14, gg25: 13.5, district: 11, kantone: 9 };
-  var hits = [], active = -1, lastQ = "";
+  var hits = [], active = -1, lastQ = "", hitsFor = null;
+  // Passt der Treffer wirklich zum Text? Jedes Wort und jede Hausnummer muss darin vorkommen.
+  function norm(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u").replace(/\bst\.?\b/g, "sankt").split(/[^a-z0-9]+/).filter(Boolean); }
+  function fits(q, h) {
+    var have = norm(plain(h.label));
+    return norm(q).every(function (w) { return have.some(function (x) { return /^\d/.test(w) ? x === w : x.indexOf(w) === 0; }); });
+  }
+  // Mit Hausnummer gesucht: Adressen vor Flurnamen und Haltestellen
+  function sorted(q, list) {
+    if (!/[a-zà-ü.]\s+\d/i.test(q)) return list;
+    return list.map(function (h, n) { return [h, (h.origin === "address" ? 0 : 100) + (fits(q, h) ? 0 : 50) + n]; }).sort(function (a, b) { return a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
+  function ask(q) {
+    return fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=" + LANG)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { return sorted(q, (j.results || []).map(function (h) { return h.attrs; })); });
+  }
 
   function plain(html) {
     var doc = new DOMParser().parseFromString(String(html).replace(/\s*<b>/, ", <b>"), "text/html"); return (doc.body.textContent || "").replace(/^[\s,]+/, "").trim(); // kein Komma vorne, wenn der Name gleich fett beginnt
@@ -1259,19 +1372,15 @@
 
   var search = debounce(function () {
     var q = el.q.value.trim();
-    if (q.length < 2) { showHits([]); return; }
+    if (q.length < 2) { lastQ = ""; showHits([]); return; }
+    if (q === lastQ) return;
     lastQ = q;
-    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=" + LANG)
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (q !== lastQ) return;
-        showHits((j.results || []).map(function (h) { return h.attrs; }));
-      })
-      .catch(function () { sayFor(T.searchFail, 5000); });
+    ask(q).then(function (list) { if (q === lastQ) showHits(list, q); })
+      .catch(function () { if (q === lastQ) { lastQ = ""; sayFor(T.searchFail, 5000); } });
   }, 220);
 
-  function showHits(list) {
-    hits = list; active = -1;
+  function showHits(list, q) {
+    hits = list; active = -1; hitsFor = q || null;
     el.hits.innerHTML = "";
     list.forEach(function (h, n) {
       var li = document.createElement("li");
@@ -1293,7 +1402,10 @@
     var h = hits[n];
     if (!h) return;
     el.q.value = plain(h.label);
+    lastQ = el.q.value.trim(); // eine noch laufende Suche verwerfen
     showHits([]);
+    var box = mapA.getContainer(); box.style.pointerEvents = "none"; setTimeout(function () { box.style.pointerEvents = ""; }, 600); // ein Doppelklick auf den Treffer soll den Flug nicht abbrechen
+    if (state.place && location.hash) history.pushState(null, "", location.hash); // «Zurück» führt zum vorherigen Ort
     el.q.blur();
     goTo([Number(h.lon), Number(h.lat)], ZOOMS[h.origin] || 15, plain(h.label), h.origin === "address" || h.origin === "parcel");
   }
@@ -1401,15 +1513,18 @@
   });
   el.form.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    if (hits.length) { choose(active >= 0 ? active : 0); return; }
     var q = el.q.value.trim();
+    if (active >= 0 && hits[active]) { choose(active); return; }
     if (q.length < 2) return;
-    fetch(API + "/SearchServer?searchText=" + encodeURIComponent(q) + "&type=locations&sr=4326&limit=8&lang=" + LANG)
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        hits = (j.results || []).map(function (h) { return h.attrs; });
-        if (hits.length) choose(0); else sayFor(T.notFound, 5000);
-      });
+    lastQ = q;
+    (hitsFor === q && hits.length ? Promise.resolve(hits) : ask(q)).then(function (list) {
+      if (q !== lastQ) return; // inzwischen weitergetippt
+      if (!list.length) { showHits([]); sayFor(T.notFound, 5000); return; }
+      hits = list;
+      // Passt keiner genau, nicht still an einen fremden Ort springen, sondern die Vorschläge zeigen
+      if (!fits(q, list[0]) && (norm(q).length > 1 || !/gg25|zipcode|kantone|district/.test(list[0].origin))) { showHits(list, q); sayFor(T.notExact, 6000); return; }
+      choose(0);
+    }).catch(function () { if (q === lastQ) { lastQ = ""; sayFor(T.searchFail, 5000); } });
   });
   document.addEventListener("click", function (ev) { if (!el.form.contains(ev.target)) showHits([]); });
 
@@ -1431,7 +1546,7 @@
   function restoreFromHash() {
     var p = new URLSearchParams(location.hash.slice(1));
     var lat = Number(p.get("lat")), lon = Number(p.get("lon")), z = Number(p.get("z"));
-    if (!lat || !lon) return;
+    if (!lat || !lon || Math.abs(lat) > 85 || Math.abs(lon) > 180) return;
     pendingHash = p;
     state.kind = p.get("art") === "luftbild" ? "l" : "k";
     el.kK.setAttribute("aria-pressed", String(state.kind === "k")); el.kL.setAttribute("aria-pressed", String(state.kind === "l"));
@@ -1453,6 +1568,7 @@
     if (!state.lists.lubis) state.hashAgain = p;
     var v = (p.get("vergleich") || "").split(",");
     state.a = byLabel(v[0], 0); state.b = byLabel(v[1], list.length - 1);
+    state.hashPick = picked();
     render(true);
   }
 
@@ -1470,6 +1586,7 @@
     each("[data-lang]", function (n) { n.setAttribute("aria-pressed", String(n.getAttribute("data-lang") === LANG)); });
     el.aboutBody.innerHTML = T.about;
     if (state.here === TX.de.myPos || state.here === TX.fr.myPos || state.here === TX.it.myPos) state.here = T.myPos;
+    try { mapA.getCanvas().setAttribute("aria-label", T.mapLabel); } catch (e) {}
     renderDiscover();
     setPlayUi();
   }

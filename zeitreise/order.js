@@ -25,7 +25,7 @@
   var TXT = {
     de: {
       btn: "Als Bild bestellen", more: "Mehr zu Drucken, Rahmen und Preisen", region: "Bild vormerken: Ausschnitt wählen",
-      soonBar: "Bestellen können Sie ab Januar 2027. Heute gestalten Sie Ihr Bild und merken es gratis vor.",
+      soonBar: "Bestellen ab Januar 2027. Heute gratis vormerken.", noRoom: "Zu wenig Platz für den Rahmen. Bitte das Gerät drehen oder das Fenster grösser machen.",
       hint: "Verschieben und zoomen Sie die Karte. Gedruckt wird, was im Rahmen ist.",
       pairHint: "Beide Jahre zeigen denselben Ausschnitt, nebeneinander.",
       prod: "Produkt", fmt: "Format", cancel: "Abbrechen", next: "Weiter", busy: "Bild wird vorbereitet …",
@@ -41,7 +41,7 @@
       resOk: "Vorgemerkt. Ihre Nummer: {i}. Wir schreiben Ihnen an {m}, sobald Sie bestellen können.",
       resBadMail: "Bitte eine gültige E-Mail-Adresse eingeben.", resFull: "Gerade kommen sehr viele Vormerkungen. Bitte später nochmals versuchen oder per E-Mail vormerken.",
       resFail: "Das hat nicht geklappt. Bitte nochmals versuchen oder per E-Mail vormerken.",
-      resPriv: "Wir brauchen Ihre E-Mail nur für diese Vormerkung und löschen sie danach.", resPrivLink: "Datenschutz", noMail: "Geht kein Mailprogramm auf? Kopieren Sie den Text und schicken Sie ihn an {m}.",
+      resPriv: "Wir brauchen Ihre E-Mail nur für diese Vormerkung und löschen sie spätestens sechs Monate nach dem Start des Shops.", resPrivLink: "Datenschutz", noMail: "Geht kein Mailprogramm auf? Kopieren Sie den Text und schicken Sie ihn an {m}.",
       copy: "Text kopieren", copied: "Kopiert. Jetzt in eine E-Mail an {m} einfügen.",
       back: "Ändern", close: "Zurück zur Karte",
       credit: "damals heute, ein Angebot von Christoph Umbricht. Karten und Luftbilder: © swisstopo. Kein Angebot von swisstopo.",
@@ -54,7 +54,7 @@
     },
     fr: {
       btn: "Commander en image", more: "En savoir plus sur les tirages, cadres et prix", region: "Réserver une image : choisir le cadrage",
-      soonBar: "Les commandes ouvrent en janvier 2027. Aujourd'hui, composez votre image et réservez-la gratuitement.",
+      soonBar: "Commande dès janvier 2027. Réservation gratuite dès aujourd'hui.", noRoom: "Pas assez de place pour le cadre. Tournez l'appareil ou agrandissez la fenêtre.",
       hint: "Déplacez et zoomez la carte. Nous imprimons ce qui est dans le cadre.",
       pairHint: "Les deux années montrent le même cadrage, côte à côte.",
       prod: "Produit", fmt: "Format", cancel: "Annuler", next: "Continuer", busy: "Préparation de l'image …",
@@ -70,7 +70,7 @@
       resOk: "Réservé. Votre numéro : {i}. Nous vous écrirons à {m} dès que vous pourrez commander.",
       resBadMail: "Veuillez saisir une adresse e-mail valide.", resFull: "Beaucoup de réservations arrivent en ce moment. Veuillez réessayer plus tard ou réserver par e-mail.",
       resFail: "Cela n'a pas fonctionné. Veuillez réessayer ou réserver par e-mail.",
-      resPriv: "Nous utilisons votre e-mail uniquement pour cette réservation et l'effaçons ensuite.", resPrivLink: "Protection des données", noMail: "Aucun programme de messagerie ne s'ouvre ? Copiez le texte et envoyez-le à {m}.",
+      resPriv: "Nous utilisons votre e-mail uniquement pour cette réservation et l'effaçons au plus tard six mois après l'ouverture de la boutique.", resPrivLink: "Protection des données", noMail: "Aucun programme de messagerie ne s'ouvre ? Copiez le texte et envoyez-le à {m}.",
       copy: "Copier le texte", copied: "Copié. Collez-le dans un e-mail à {m}.",
       back: "Modifier", close: "Retour à la carte",
       credit: "damals heute, une offre de Christoph Umbricht. Cartes et images aériennes : © swisstopo. Pas une offre de swisstopo.",
@@ -83,35 +83,35 @@
     },
     it: {
       btn: "Ordinare come quadro", more: "Di più su stampe, cornici e prezzi", region: "Prenotare un'immagine: scegliere il riquadro",
-      soonBar: "Gli ordini aprono a gennaio 2027. Oggi componete la vostra immagine e la prenotate gratis.",
-      hint: "Spostate e zoomate la carta. Stampiamo ciò che è nel riquadro.",
+      soonBar: "Ordini da gennaio 2027. Oggi prenotazione gratuita.", noRoom: "Troppo poco spazio per la cornice. Giri il dispositivo o ingrandisca la finestra.",
+      hint: "Sposti e ingrandisca la carta. Stampiamo ciò che è nel riquadro.",
       pairHint: "Entrambi gli anni mostrano lo stesso riquadro, uno accanto all'altro.",
       prod: "Prodotto", fmt: "Formato", cancel: "Annulla", next: "Avanti", busy: "Preparazione dell'immagine …",
       single: "Immagine", pair: "Ieri e oggi", book: "Libro", bookLong: "Libro «Il mio paese nel tempo»",
       from: "da CHF {p}", cm: "{f} cm", pages: "{f} cm, {n} pagine", quer: "{f} cm, orizzontale",
       fit: "Allontanare lo zoom", tooSmall: "Troppo vicino per {f} cm: l'immagine sarebbe sfocata.",
-      title: "La vostra immagine", frame: "Cornice", frames: ["Senza cornice", "Legno naturale", "Nero", "Bianco"],
+      title: "La sua immagine", frame: "Cornice", frames: ["Senza cornice", "Legno naturale", "Nero", "Bianco"],
       incl: "spedizione in Svizzera inclusa",
       prevNote: "Anteprima. La stampa non ha la scritta ed è più nitida.",
-      soon: "Il negozio apre a gennaio 2027. Prenotate questa immagine: vi scriveremo appena potrete ordinare. La prenotazione è gratuita.",
+      soon: "Il negozio apre a gennaio 2027. Prenoti questa immagine: le scriveremo appena potrà ordinare. La prenotazione è gratuita.",
       mail: "Meglio prenotare per e-mail",
       resMail: "E-mail", resName: "Nome (facoltativo)", resBtn: "Prenotare gratis", resBusy: "Prenotazione in corso …",
       resOk: "Prenotato. Il suo numero: {i}. Le scriveremo a {m} appena potrà ordinare.",
       resBadMail: "Inserisca un indirizzo e-mail valido.", resFull: "In questo momento arrivano moltissime prenotazioni. Riprovi più tardi o prenoti per e-mail.",
       resFail: "Non ha funzionato. Riprovi o prenoti per e-mail.",
-      resPriv: "Usiamo la sua e-mail solo per questa prenotazione e poi la cancelliamo.", resPrivLink: "Protezione dei dati", noMail: "Non si apre nessun programma di posta? Copiate il testo e inviatelo a {m}.",
-      copy: "Copiare il testo", copied: "Copiato. Incollatelo in un'e-mail a {m}.",
+      resPriv: "Usiamo la sua e-mail solo per questa prenotazione e la cancelliamo al più tardi sei mesi dopo l'apertura del negozio.", resPrivLink: "Protezione dei dati", noMail: "Non si apre nessun programma di posta? Copi il testo e lo invii a {m}.",
+      copy: "Copiare il testo", copied: "Copiato. Lo incolli in un'e-mail a {m}.",
       back: "Modificare", close: "Torna alla carta",
       credit: "damals heute, un'offerta di Christoph Umbricht. Carte e immagini aeree: © swisstopo. Non è un'offerta di swisstopo.",
       map: "carta", aerial: "immagine aerea", edited: "rielaborata", Map: "Carta", Aerial: "Immagine aerea", and: " e ", allYears: " (tutti gli anni)", frameIs: ". Cornice: ",
-      wandel: "{o} nel tempo", bis: "{a} fino al {b}", yourPlace: "Il vostro luogo", fail: "Non è stato possibile preparare l'immagine. Premete di nuovo «Avanti».",
+      wandel: "{o} nel tempo", bis: "{a} fino al {b}", yourPlace: "Il suo luogo", fail: "Non è stato possibile preparare l'immagine. Prema di nuovo «Avanti».",
       mailIntro: "Buongiorno\n\nVorrei prenotare questa immagine:\n", mailPrice: "Prezzo: CHF ", mailEnd: "\n\nNome:\nLocalità:\n", subj: "Prenotazione: ",
       preview: "Anteprima: ",
-      own: "La vostra frase", ownAdd: "+ CHF 9", ownPh: "p. es. La nostra casa dal 1987", ownHint: "Una riga, al massimo 40 caratteri. Leggiamo ogni frase prima della stampa.", ownIs: " La vostra frase: «{s}».",
+      own: "La sua frase", ownAdd: "+ CHF 9", ownPh: "p. es. La nostra casa dal 1987", ownHint: "Una riga, al massimo 40 caratteri. Leggiamo ogni frase prima della stampa.", ownIs: " La sua frase: «{s}».",
       pagesLbl: "Tutte le pagine", cover: "Copertina", pageN: "Pagina {n}", busyN: "Preparazione della pagina {a} di {b} …"
     }
   };
-  var sel = { product: "single", format: "30x40", frame: "natur", own: false, text: "", page: 0 };
+  var sel = { product: "single", format: "30x40", frame: "none", own: false, text: "", page: 0 };
   var OWN = 9; // Aufpreis eigener Satz, CHF
   var gapNote = "";
   var spec = null; // genaue Auftragsdaten: Ausschnitt, Ebenen, Jahre
@@ -216,19 +216,21 @@
     return R * Math.abs(dLon) * Math.cos(lat);
   }
   function needWidth() { var x = fmt(); return x ? x[1] / 2.54 * MIN_DPI * GROUND_M : 0; }
-  function fit() {
+  function fit(ms) {
     var map = A().mapA(), need = (sel.product === "pair" ? 2 : 1) * needWidth() * 1.08;
-    map.easeTo({ zoom: map.getZoom() - Math.log(need / groundWidth()) / Math.LN2, duration: 700 });
+    map.easeTo({ zoom: map.getZoom() - Math.log(need / groundWidth()) / Math.LN2, duration: ms === 0 ? 0 : 700 });
   }
   function check() {
     var warn = $("oWarn"), go = $("oNext");
     if (!document.body.classList.contains("ordering")) return true;
     var aerial = A().state.kind !== "k", w = groundWidth(), need = sel.product === "pair" ? needWidth() * 2 : needWidth();
-    var ok = !aerial || w >= need;
+    var room = frameEl.clientWidth >= 90 && frameEl.clientHeight >= 90;
+    var ok = room && (!aerial || w >= need);
     warn.hidden = ok;
-    $("oFit").hidden = ok;
-    if (!ok) $("oWarnTxt").textContent = f(L().tooSmall, { f: fmt()[0].replace("x", " × "), m: Math.ceil(need / 50) * 50, n: Math.round(w / 10) * 10 });
-    go.disabled = !ok;
+    $("oFit").hidden = ok || !room;
+    if (!room) $("oWarnTxt").textContent = L().noRoom;
+    else if (!ok) $("oWarnTxt").textContent = f(L().tooSmall, { f: fmt()[0].replace("x", " × "), m: Math.ceil(need / 50) * 50, n: Math.round(w / 10) * 10 });
+    go.disabled = !ok || !!run;
     return ok;
   }
 
@@ -237,6 +239,7 @@
   function build() {
     var stage = document.querySelector(".stage");
     frameEl = h("div", { "class": "order-frame", id: "orderFrame", "aria-hidden": "true" });
+    frameEl.appendChild(h("span", { "class": "order-src", text: "© swisstopo" }));
     barEl = h("div", { "class": "order-bar", id: "orderBar", role: "region" });
     barEl.innerHTML =
       '<div class="order-barhead"><svg class="dh-logo" viewBox="0 0 284 64" width="118" height="27" aria-label="damals heute" role="img"><text x="0" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#12243D">damals</text><line x1="154" y1="6" x2="154" y2="58" stroke="#1673BD" stroke-width="4"/><circle cx="154" cy="32" r="9" fill="#fff" stroke="#1673BD" stroke-width="4"/><text x="176" y="48" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="50" fill="#1673BD">heute</text></svg><p class="order-soonbar" id="oSoonBar"></p></div>' +
@@ -276,7 +279,8 @@
       '<p class="credit" id="oCredit"></p>' +
       '<form method="dialog"><button class="close order-close" id="oClose"></button></form>';
     document.body.appendChild(d);
-    $("oBack").addEventListener("click", function () { d.close(); open(); });
+    $("oBack").addEventListener("click", function () { stay = true; d.close(); open(); });
+    var stay = false;
     $("oOwn").addEventListener("change", function () { sel.own = this.checked; showDialog(); if (sel.own) $("oOwnTxt").focus(); });
     var ownT = 0;
     $("oOwnTxt").addEventListener("input", function () { sel.text = this.value; clearTimeout(ownT); ownT = setTimeout(function () { refresh(); }, 250); });
@@ -290,10 +294,12 @@
     d.addEventListener("close", function () {
       if (shots) shots.forEach(function (s) { s.canvas.width = 0; });
       shots = null;
-      if (!document.body.classList.contains("ordering")) { A().render(false); var b = $("orderBtn"); if (b) b.focus(); }
+      if (!document.body.classList.contains("ordering") && !stay) close();
+      stay = false;
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("ordering")) close(); });
     A().mapA().on("move", function () { if (document.body.classList.contains("ordering")) check(); });
+    A().mapA().on("moveend", function (e) { if (e.originalEvent && document.body.classList.contains("ordering")) remember(); });
   }
   function texts() {
     var t = L();
@@ -315,37 +321,63 @@
     b.addEventListener("click", fn);
     group.appendChild(b);
   }
+  // Neu gebaute Knöpfe: der Fokus bleibt auf dem gewählten, sonst verliert ihn die Tastatur
+  function keepFocus(box, build) {
+    var had = box.contains(document.activeElement); build();
+    if (had) { var b = box.querySelector("[aria-pressed=true]"); if (b) b.focus({ preventScroll: true }); }
+  }
+  // Anderes Produkt oder Format: wieder vom Ausschnitt ausgehen, den der Mensch gewählt hat, nicht vom zuletzt angepassten
+  var home = null;
+  function again() {
+    keepFocus($("oProd"), function () { keepFocus($("oFmt"), chips); });
+    fresh(true);
+  }
+  function fresh(reset) {
+    place(true); if (reset) back(); centre();
+    if (check()) return;
+    fit(0); place(); // erst nach dem Zoomen steht fest, ob die Warnung bleibt
+  }
+  function back() { if (home) { var m = A().mapA(); m.stop(); m.jumpTo({ center: home.c, zoom: home.z }); } }
+  function remember() { var m = A().mapA(); home = { c: m.getCenter(), z: m.getZoom() }; }
   function chips() {
     var p = $("oProd"), g = $("oFmt"), t = L(); p.textContent = ""; g.textContent = "";
     if (!available(sel.product)) { sel.product = "single"; sel.format = PRODUCTS.single.formats[0][0]; }
     Object.keys(PRODUCTS).forEach(function (k) {
       if (!available(k)) return;
       chip(p, [prodName(k), f(t.from, { p: minPrice(k) })], sel.product === k, function () {
-        sel.product = k; sel.format = PRODUCTS[k].formats[0][0]; chips(); place(); if (!check()) fit();
+        sel.product = k; sel.format = PRODUCTS[k].formats[0][0]; again();
       });
     });
     PRODUCTS[sel.product].formats.forEach(function (x) {
-      chip(g, fmtLabel(sel.product, x), sel.format === x[0], function () { sel.format = x[0]; chips(); place(); if (!check()) fit(); });
+      chip(g, fmtLabel(sel.product, x), sel.format === x[0], function () { sel.format = x[0]; again(); });
     });
   }
   // Rahmen so gross wie möglich in die freie Fläche über der Leiste
-  function place() {
+  function place(again) {
+    $("oHint2").hidden = sel.product !== "pair";
+    $("oWarn").hidden = again !== "warn"; // zuerst ohne Warnung messen
     var stage = document.querySelector(".stage").getBoundingClientRect();
-    var bar = barEl.getBoundingClientRect();
-    var ts = document.querySelector(".topstack").getBoundingClientRect();
-    var top = Math.max(16, ts.bottom - stage.top + 12), bottom = (bar.top - stage.top) - 16, w = stage.width - 32, hgt = bottom - top;
+    // Wenig Höhe (Handy quer, starker Zoom am Laptop): Leiste als Spalte rechts, Rahmen links daneben
+    var side = stage.height < 560 && stage.width > stage.height * 1.15;
+    document.body.classList.toggle("order-side", side);
+    document.body.classList.toggle("order-tiny", !side && stage.height < 660);
+    var bar = barEl.getBoundingClientRect(), ts = document.querySelector(".topstack").getBoundingClientRect();
+    var top = side ? 14 : Math.max(16, ts.bottom - stage.top + 12), bottom = side ? stage.height - 14 : (bar.top - stage.top) - 16;
+    var x0 = side ? Math.max(14, parseFloat(getComputedStyle(barEl).getPropertyValue("--safe-l")) || 0) : 16, x1 = side ? bar.left - stage.left - 14 : stage.width - 16;
+    var w = Math.max(0, x1 - x0), hgt = Math.max(0, bottom - top);
     var r = frameRatio(), fw = Math.min(w, hgt * r), fh = fw / r;
     frameEl.style.width = fw + "px"; frameEl.style.height = fh + "px";
-    frameEl.style.left = (stage.width - fw) / 2 + "px"; frameEl.style.top = top + (hgt - fh) / 2 + "px";
-    $("oHint2").hidden = sel.product !== "pair";
+    frameEl.style.left = x0 + (w - fw) / 2 + "px"; frameEl.style.top = top + (hgt - fh) / 2 + "px";
     check();
+    // Die Warnung macht die Leiste höher: Rahmen noch einmal einpassen
+    if (!again && !$("oWarn").hidden && Math.min(fw, fh) >= 90 && barEl.getBoundingClientRect().top < bar.top - 2) place("warn");
   }
   // Was vorher in der Mitte der freien Karte lag (zum Beispiel die Nadel), liegt jetzt in der Mitte des Rahmens
   var padBefore = null;
   function centre() {
     if (!document.body.classList.contains("ordering")) return;
-    var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect(), d = 2 * (fr.top + fr.height / 2 - box.top) - box.height;
-    map.jumpTo({ center: map.getCenter(), padding: { top: Math.max(0, Math.round(d)), bottom: Math.max(0, Math.round(-d)), left: 0, right: 0 } });
+    var map = A().mapA(), box = map.getContainer().getBoundingClientRect(), fr = frameEl.getBoundingClientRect(), d = 2 * (fr.top + fr.height / 2 - box.top) - box.height, x = 2 * (fr.left + fr.width / 2 - box.left) - box.width;
+    map.jumpTo({ center: map.getCenter(), padding: { top: Math.max(0, Math.round(d)), bottom: Math.max(0, Math.round(-d)), left: Math.max(0, Math.round(x)), right: Math.max(0, Math.round(-x)) } });
   }
   function open() {
     var app = A();
@@ -357,11 +389,24 @@
     chips();
     place();
     // Zu nah für das kleinste Format? Dann gleich passend herauszoomen, der Ausschnitt bleibt in der Mitte
-    padBefore = app.mapA().getPadding();
-    setTimeout(function () { place(); centre(); if (!check()) fit(); }, 60);
+    if (!padBefore) padBefore = app.mapA().getPadding();
+    remember();
+    setTimeout(function () { fresh(); }, 60);
     $("oNext").focus();
   }
-  function close() { document.body.classList.remove("ordering"); if (padBefore) { var m = A().mapA(); m.jumpTo({ center: m.getCenter(), padding: padBefore }); padBefore = null; } A().render(false); var b = $("orderBtn"); if (b) b.focus(); }
+  function close() {
+    cancel();
+    document.body.classList.remove("ordering");
+    var m = A().mapA();
+    if (padBefore) { back(); m.jumpTo({ center: m.getCenter(), padding: padBefore }); padBefore = null; }
+    home = null;
+    A().render(false); var b = $("orderBtn"); if (b) b.focus();
+  }
+  // Läuft gerade eine Aufnahme? Abbrechen stellt Jahr und Ansicht sofort wieder her, der alte Lauf endet von selbst.
+  var run = null;
+  function cancel() { var x = run; run = null; if (x) { x.off = true; if (x.restore) x.restore(); } idle(); }
+  function idle() { document.body.classList.remove("order-shooting"); lock(false); $("oNext").textContent = L().next; $("oNext").disabled = false; }
+  function lock(on) { Array.prototype.forEach.call(barEl.querySelectorAll("#oProd button,#oFmt button,#oFit"), function (b) { b.disabled = on; }); }
 
   /* ---------- Bild aus dem Rahmen holen ---------- */
   function waitIdle(map) {
@@ -387,36 +432,41 @@
     });
   }
   // Ein Jahr nach dem andern zeigen, abfotografieren, danach alles zurück wie vorher (auch nach einem Fehler)
-  function shoot(list, step) {
+  function shoot(list, step, job) {
     var app = A(), st = app.state, map = app.mapA();
     var keep = { mode: st.mode, i: st.i, a: st.a, b: st.b };
     var all = st.lists[st.kind], out = [];
     function restore() { st.mode = keep.mode; st.i = keep.i; st.a = keep.a; st.b = keep.b; }
+    function alive() { if (job.off) throw new Error("abgebrochen"); }
+    job.restore = restore;
     return list.reduce(function (p, e) {
       return p.then(function () {
+        alive();
         if (step) step(out.length);
         st.mode = "reise"; st.i = all.indexOf(e); app.render(false);
-        return waitIdle(map).then(function () { return grab(map); }).then(function (c) { out.push({ canvas: c, label: app.disp(e) }); });
+        return waitIdle(map).then(function () { alive(); return grab(map); }).then(function (c) { out.push({ canvas: c, label: app.disp(e) }); });
       });
-    }, Promise.resolve()).then(function () { restore(); return out; }, function (e) { restore(); throw e; });
+    }, Promise.resolve()).then(function () { alive(); restore(); return out; }, function (e) { if (!job.off) restore(); throw e; });
   }
   function next() {
-    if (!check()) return;
-    var btn = $("oNext"), t = L(); btn.disabled = true; btn.textContent = t.busy;
+    if (run || !check()) return;
+    var job = run = { off: false }, btn = $("oNext"), t = L(); btn.disabled = true; btn.textContent = t.busy; lock(true); A().mapA().stop();
     document.body.classList.add("order-shooting");
     var ys = sel.product === "book" ? bookYears() : years();
     sel.page = 0; spec = makeSpec(ys); res.done = null; if ($("oRes")) { mailAlt(true); resMsg(""); }
-    withTimeout(lookupTown(), 3000).then(function () { return shoot(ys, ys.length > 2 ? function (k) { btn.textContent = f(t.busyN, { a: k + 1, b: ys.length }); } : null); }).then(function (s) {
+    withTimeout(lookupTown(), 3000).then(function () { return shoot(ys, ys.length > 2 ? function (k) { btn.textContent = f(t.busyN, { a: k + 1, b: ys.length }); } : null, job); }).then(function (s) {
+      if (job.off) return;
       shots = s;
       // Lücken im Luftbild, die mit einem anderen Jahr gefüllt sind: im Auftrag festhalten und dem Kunden sagen
       gapNote = ys.map(function (e, k) { var g = A().filledIn(e, spec.bbox); if (g && spec.years[k]) spec.years[k].filled = g.years; return A().filledText(e, spec.bbox); }).filter(Boolean).join(" ");
       document.body.classList.remove("ordering");
       showDialog();
-    }, function () {
+    }).catch(function () {
+      if (job.off) return;
       $("oWarn").hidden = false; $("oWarnTxt").textContent = t.fail; $("oFit").hidden = true;
     }).then(function () {
-      document.body.classList.remove("order-shooting");
-      btn.disabled = false; btn.textContent = t.next;
+      if (job.off) return; // abgebrochen: cancel() hat schon aufgeräumt
+      run = null; idle();
       A().render(false);
     });
   }
@@ -456,10 +506,10 @@
     var d = $("order"), t = L();
     texts();
     $("oFrameBox").hidden = sel.product === "book";
-    var g = $("oFrames"); g.textContent = "";
+    var g = $("oFrames"); keepFocus(g, function () { g.textContent = "";
     FRAMES.forEach(function (x, k) {
       chip(g, t.frames[k], sel.frame === x[0], function () { sel.frame = x[0]; showDialog(); });
-    });
+    }); });
     $("oOwn").checked = sel.own; $("oOwnLbl").textContent = t.own; $("oOwnAdd").textContent = t.ownAdd;
     $("oOwnTxt").hidden = $("oOwnHint").hidden = !sel.own; $("oOwnTxt").placeholder = t.ownPh; $("oOwnHint").textContent = t.ownHint;
     if ($("oOwnTxt").value !== sel.text) $("oOwnTxt").value = sel.text;
@@ -555,7 +605,7 @@
   }
   // Wasserzeichen über der Vorschau: locker gesetzt, damit man das eigene Haus noch sieht
   function mark(g, W, H, font) {
-    var t = "VORSCHAU · © swisstopo";
+    var t = ({ fr: "APERÇU", it: "ANTEPRIMA" }[(document.documentElement.lang || "de").slice(0, 2)] || "VORSCHAU") + " · © swisstopo";
     g.save(); g.translate(W / 2, H / 2); g.rotate(-0.49);
     g.font = "600 34px " + font; g.textAlign = "center";
     g.fillStyle = "rgba(255,255,255,.30)"; g.strokeStyle = "rgba(18,36,61,.18)"; g.lineWidth = 1.2;
@@ -616,7 +666,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (x) {
       x.addEventListener("click", function () { setTimeout(function () { texts(); if (document.body.classList.contains("ordering")) chips(); }, 0); });
     });
-    window.addEventListener("resize", function () { if (document.body.classList.contains("ordering")) place(); });
+    window.addEventListener("resize", function () { if (document.body.classList.contains("ordering")) setTimeout(function () { cancel(); place(); centre(); }, 60); });
     if (/[?&]bestellen/.test(location.search)) document.body.classList.add("order-invite");
   }
   if (window.ZR_APP) init(); else document.addEventListener("zr-ready", init);

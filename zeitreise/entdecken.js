@@ -315,9 +315,9 @@ window.ZR_PLACES = [
 "a": "1998",
 "b": "2025",
 "text": {
-"de": "Ab 2001 entstand hier ein Quartier für 7000 Einwohner, mit Park und See.",
-"fr": "Dès 2001, un quartier pour 7000 habitants est né ici, avec un parc et un lac.",
-"it": "Dal 2001 qui è nato un quartiere per 7000 abitanti, con un parco e un lago."
+"de": "Ab 2001 entstand hier ein Quartier, geplant für rund 7000 Einwohner, mit Park und See.",
+"fr": "Dès 2001, un quartier prévu pour environ 7000 habitants est né ici, avec un parc et un lac.",
+"it": "Dal 2001 qui è nato un quartiere previsto per circa 7000 abitanti, con un parco e un lago."
 }
 },
 {
