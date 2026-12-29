@@ -467,17 +467,49 @@
     }
     return showNow(map, pool, entry, keep);
   }
+  // Unter dem scharfen Bild liegt eine gröbere Fassung desselben Jahres (zwei Stufen gröber, eine Kachel deckt 16 feine).
+  // Mit wenigen Kacheln reicht sie weit über den Bildschirm hinaus: beim Verschieben ist sofort etwas da und wird dann scharf.
+  function underlay(map, pool, entry) {
+    if (entry.src === "lubis") { dropUnderlay(map, pool); return; }
+    var z = Math.max(8, Math.min(entry.maxz, Math.round(map.getZoom() + 1)) - 2), k = keyOf(entry) + "/" + z;
+    if (pool._base && pool._base.k === k && map.getLayer(pool._base.id)) return;
+    var id = "u" + (++seq), layers = map.getStyle().layers, first = layers[1] && layers[1].id;
+    map.addSource(id, { type: "raster", tiles: [mapTileUrl(entry)], tileSize: 256, minzoom: 0, maxzoom: z });
+    map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-fade-duration": 0, "raster-opacity": entry.ext === "png" ? 0.5 : 1 } }, first); // grobe Karten wirken hart, darum blasser
+    dropUnderlay(map, pool);
+    pool._base = { id: id, k: k };
+  }
+  function dropUnderlay(map, pool) {
+    if (pool._base) { if (map.getLayer(pool._base.id)) map.removeLayer(pool._base.id); if (map.getSource(pool._base.id)) map.removeSource(pool._base.id); pool._base = null; }
+  }
+  // Lädt das gewünschte Bild noch?
+  function busy(map, pool) {
+    var id = pool._want;
+    if (!id || map._moving) return true;
+    if (lubisMeta[id]) return pool._shown !== id;
+    return !!map.getSource(id) && !map.isSourceLoaded(id);
+  }
   function showNow(map, pool, entry, keep) {
+    if (!pool._base && (entry !== HEUTE_KARTE || pool._shown)) underlay(map, pool, entry); // zuerst anfragen: wenige Bilder, schnell da
     var id = ensureLayer(map, pool, entry);
     pool._at = Date.now();
     keep = keep || [];
-    pool._want = id;
+    pool._want = id; pool._entry = entry;
     // Zwischenjahre, die niemand mehr braucht, sofort weg: das bricht auch ihre Ladevorgänge ab
     var need = {}; need[id] = need[pool._shown] = need[pool._under] = true; keep.forEach(function (e) { need[pool[keyOf(e)]] = true; });
     Object.keys(pool).forEach(function (k) { if (k.charAt(0) !== "_" && !need[pool[k]]) { drop(map, pool[k]); delete pool[k]; } });
-    // Nachbarjahre erst vorladen, wenn der Regler kurz ruht
-    clearTimeout(pool._keep);
-    pool._keep = setTimeout(function () { if (pool._want === id && map.getStyle()) keep.forEach(function (e) { ensureLayer(map, pool, e); }); document.dispatchEvent(new Event("zr-overlay-top")); }, pool._shown ? 300 : 0);
+    // Nachbarjahre erst vorladen, wenn das gewünschte Bild fertig ist: sonst nehmen sie ihm die Leitung weg
+    clearTimeout(pool._keep); clearTimeout(pool._baseT);
+    var asked = Date.now();
+    // die grobe Fassung des neuen Jahres, sobald der Regler kurz ruht
+    if (pool._base) pool._baseT = setTimeout(function () { if (pool._want === id && map.getStyle()) underlay(map, pool, entry); }, 350);
+    pool._keep = setTimeout(function ahead() {
+      if (pool._want !== id || !map.getStyle()) return;
+      if (busy(map, pool) && Date.now() - asked < 10000) { pool._keep = setTimeout(ahead, 200); return; }
+      underlay(map, pool, entry);
+      keep.forEach(function (e) { ensureLayer(map, pool, e); });
+      document.dispatchEvent(new Event("zr-overlay-top"));
+    }, 300);
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible"); // das gewünschte Bild lädt immer, auch während einer Bewegung
     var done = false;
     function reveal() {
@@ -492,7 +524,8 @@
       var since = Date.now();
       setTimeout(function clean() {
         if (pool._want !== id) return;
-        if (!lubisMeta[id] && map.getSource(id) && !map.isSourceLoaded(id) && Date.now() - since < 20000) { setTimeout(clean, 250); return; }
+        var b = pool._base, ground = b && b.k.indexOf(keyOf(entry) + "/") === 0 && map.getSource(b.id) && map.isSourceLoaded(b.id);
+        if (!lubisMeta[id] && map.getSource(id) && !map.isSourceLoaded(id) && !ground && Date.now() - since < 20000) { setTimeout(clean, 250); return; }
         pool._under = null;
         var keepIds = {}; keepIds[id] = true;
         keep.forEach(function (e) { keepIds[pool[keyOf(e)]] = true; });
@@ -519,7 +552,7 @@
       if (map.isSourceLoaded(id)) { map.off("sourcedata", onData); reveal(); }
     }
     map.on("sourcedata", onData);
-    setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 5000);
+    setTimeout(function () { map.off("sourcedata", onData); reveal(); }, 900); // was schon da ist, zeigen: darunter liegt noch das alte Bild
     return true;
   }
   function drop(map, id) {
@@ -545,34 +578,62 @@
       });
     }
     map.on("movestart", function () { setAll("none"); });
-    map.on("moveend", function () { setAll("visible"); lubisRefresh(map, pool); });
+    var restT = 0;
+    map.on("movestart", function () { clearTimeout(restT); });
+    map.on("moveend", function () {
+      map._moving = false;
+      lubisRefresh(map, pool);
+      clearTimeout(restT);
+      var asked = Date.now();
+      restT = setTimeout(function rest() { // Nachbarjahre erst wieder laden, wenn die Karte ruht und die Umgebung vorgeht
+        if (busy(map, pool) && Date.now() - asked < 10000) { restT = setTimeout(rest, 300); return; }
+        if (pool._entry && pool._want === pool[keyOf(pool._entry)]) underlay(map, pool, pool._entry);
+        setAll("visible");
+      }, 1200);
+    });
   }
 
   // Im Hintergrund die Kacheln aller Jahre für den aktuellen Ausschnitt holen (der Browser behält sie eine Stunde).
-  // Nächste Jahre zuerst, höchstens 240 Kacheln pro Ausschnitt, nicht bei «Daten sparen» oder langsamer Verbindung.
-  var warmGen = 0, warmed = {};
-  function tilesFor(e) {
+  // Nächste Jahre zuerst, höchstens 300 Kacheln pro Ausschnitt, nicht bei «Daten sparen» oder langsamer Verbindung.
+  var warmGen = 0, warmed = {}, drift = [0, 0], from = null;
+  mapA.on("movestart", function () { from = mapA.getCenter(); });
+  mapA.on("moveend", function () {
+    if (!from) return;
+    var c = mapA.getCenter(), dx = c.lng - from.lng, dy = (from.lat - c.lat) * 1.46, d = Math.hypot(dx, dy);
+    if (d > 1e-5) drift = [dx / d, dy / d];
+  });
+  function tilesFor(e, pad, coarser) {
     if (e.src === "lubis") return [];
-    var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1)));
+    var z = Math.max(0, Math.min(e.maxz, Math.round(mapA.getZoom() + 1)) - (coarser || 0));
     var n = Math.pow(2, z), b = mapA.getBounds();
     var tx = function (lon) { return Math.floor((lon + 180) / 360 * n); };
     var ty = function (lat) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
     var urls = [], base = tileUrl(e);
-    for (var x = tx(b.getWest()); x <= tx(b.getEast()); x++)
-      for (var y = ty(b.getNorth()); y <= ty(b.getSouth()); y++)
-        urls.push(base.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+    var x0 = tx(b.getWest()), x1 = tx(b.getEast()), y0 = ty(b.getNorth()), y1 = ty(b.getSouth()), p = pad || 0, all = [];
+    for (var x = x0 - p; x <= x1 + p; x++)
+      for (var y = y0 - p; y <= y1 + p; y++)
+        if (!pad || x < x0 || x > x1 || y < y0 || y > y1) all.push([x, y]);
+    if (pad) { // zuerst dorthin, wohin zuletzt geschoben wurde
+      var cx = (x0 + x1) / 2 + drift[0] * (x1 - x0 + 1) / 2, cy = (y0 + y1) / 2 + drift[1] * (y1 - y0 + 1) / 2;
+      all.sort(function (a, c) { return Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(c[0] - cx, c[1] - cy); });
+    }
+    all.forEach(function (t) { urls.push(base.replace("{z}", z).replace("{x}", t[0]).replace("{y}", t[1])); });
     return urls;
   }
-  // Fair Use von swisstopo: höchstens 1200 Kachel-Anfragen pro Minute. Das Vorladen nimmt sich höchstens 250 davon,
+  // Fair Use von swisstopo: höchstens 1200 Kachel-Anfragen pro Minute. Das Vorladen nimmt sich höchstens 400 davon,
   // damit für das Anschauen selbst genug Luft bleibt.
-  var warmLog = [];
+  var warmLog = [], warmBytes = [];
   function warmRoom() {
     var now = Date.now();
     while (warmLog.length && now - warmLog[0] > 60000) warmLog.shift();
-    return 250 - warmLog.length;
+    while (warmBytes.length && now - warmBytes[0][0] > 60000) warmBytes.shift();
+    // alte Karten sind grosse Dateien (bis 200 kB): höchstens 12 MB pro Minute vorladen, das schont auch das Handy-Abo
+    if (warmBytes.reduce(function (a, b) { return a + b[1]; }, 0) > 12e6) return 0;
+    return 400 - warmLog.length;
   }
   function warm() {
     var gen = ++warmGen;
+    if (busy(mapA, poolA) || (mapB && state.mode === "vergl" && busy(mapB, poolB))) { setTimeout(function () { if (gen === warmGen) warm(); }, 400); return; }
     var c = navigator.connection;
     if (c && (c.saveData || /2g$/.test(c.effectiveType || ""))) return;
     var budget = c && c.effectiveType === "3g" ? 100 : 300;
@@ -580,7 +641,9 @@
     if (!list.length || mapA.getZoom() < 11) return;
     var center = state.mode === "vergl" ? state.a : state.i;
     var order = list.map(function (e, n) { return n; }).sort(function (p, q) { return Math.abs(p - center) - Math.abs(q - center); });
-    var queue = [];
+    // zuerst die Landschaft rundherum im gezeigten Jahr, damit das Verschieben ohne Nachladen geht
+    var queue = [], rough = {};
+    (state.mode === "vergl" ? [state.a, state.b] : [state.i]).forEach(function (n) { if (list[n]) queue = queue.concat(tilesFor(list[n], 1, 2).map(function (u) { rough[u] = true; return u; }), tilesFor(list[n], state.mode === "vergl" ? 1 : 2)); });
     order.forEach(function (n) { if (queue.length < budget) queue = queue.concat(tilesFor(list[n])); });
     // danach die andere Art (Karten oder Luftbilder), damit auch der Wechsel sofort geht
     var other = state.lists[state.kind === "k" ? "l" : "k"];
@@ -591,13 +654,13 @@
     var active = 0;
     function next() {
       while (gen === warmGen && !mapA._moving && active < 6 && queue.length) {
-        if (warmRoom() <= 0) { setTimeout(next, 5000); return; }
+        if (warmRoom() <= 0 && !rough[queue[0]]) { setTimeout(next, 5000); return; } // die wenigen groben Bilder laden immer
         var u = queue.shift();
         if (warmed[u]) continue;
         warmed[u] = true;
         warmLog.push(Date.now());
         active++;
-        fetch(u, { mode: "cors", credentials: "same-origin" }).catch(function () {}).then(function () { active--; next(); });
+        fetch(u, { mode: "cors", credentials: "same-origin" }).then(function (r) { return r.blob(); }).then(function (b) { warmBytes.push([Date.now(), b.size]); }).catch(function () {}).then(function () { active--; next(); });
       }
     }
     next();
@@ -612,8 +675,17 @@
   maplibregl.setMaxParallelImageRequests && maplibregl.setMaxParallelImageRequests(24);
   mapA.on("load", function () {
     mapA._zrReady = true;
-    showOn(mapA, poolA, HEUTE_KARTE);
-    restoreFromHash();
+    // Öffnet jemand einen Link mit Ort und Jahr, laden wir gleich dieses Bild und nicht zuerst die heutige Karte
+    var q = new URLSearchParams(location.hash.slice(1)), there = q.get("lat") && q.get("lon");
+    if (there && q.get("art") === "luftbild" && /^\d{4}$/.test(q.get("jahr") || "")) {
+      restoreFromHash();
+      showOn(mapA, poolA, { label: q.get("jahr"), num: Number(q.get("jahr")), layer: "ch.swisstopo.swissimage-product", time: q.get("jahr"), ext: "jpeg", maxz: 20 });
+    } else if (there) {
+      restoreFromHash();
+      setTimeout(function () { if (!poolA._want) showOn(mapA, poolA, HEUTE_KARTE); }, 1500); // nur falls die Jahre auf sich warten lassen
+    } else {
+      showOn(mapA, poolA, HEUTE_KARTE);
+    }
   });
 
   /* ---------- Jahre pro Ort (nur echte Flüge und echte Kartenausgaben) ---------- */
